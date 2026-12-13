@@ -8,6 +8,6 @@
 
 pub use crate::assignment::{Activity, ActivityError, ActivityType, Placement, SplitPolicy};
 pub use crate::temporal::{
-    Block, BlockKind, DTime, DTimeSpan, DayError, DaySchedule, DaySummary, DayTemplate,
-    Interruption, PauseRule, Run, TemplateError, TimeError,
+    Block, BlockKind, DTime, DTimeSpan, DayError, DaySchedule, DayTemplate, Interruption,
+    PauseRule, Run, TemplateError, TimeError,
 };

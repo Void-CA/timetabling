@@ -30,9 +30,9 @@ pub enum DayError {
 
 /// La jornada concreta: una secuencia validada de bloques.
 ///
-/// Es la única fuente de verdad temporal. Las vistas derivadas, como
-/// [`DaySummary`](crate::temporal::summary::DaySummary), se calculan a partir
-/// de ella.
+/// Es la única fuente de verdad temporal. Sus vistas derivadas
+/// ([`DaySchedule::runs`], [`DaySchedule::interruptions`] y
+/// [`DaySchedule::period_starts`]) se calculan a partir de ella.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DaySchedule {
     blocks: Vec<Block>,

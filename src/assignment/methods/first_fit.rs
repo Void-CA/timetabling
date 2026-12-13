@@ -1,5 +1,4 @@
-use crate::temporal::day::{Block, BlockKind};
-use crate::temporal::summary::{DaySummary, Interruption};
+use crate::temporal::day::{Block, BlockKind, DaySchedule, Interruption, Run};
 use crate::temporal::time::{DTime, DTimeSpan};
 
 use super::super::activity::Activity;
@@ -7,29 +6,41 @@ use super::super::feasibility::limits;
 use super::super::placement::Placement;
 
 impl Placement {
-    pub fn find(summary: &DaySummary, activity: &Activity) -> Vec<Placement> {
-        Self::iter(summary, activity).collect()
+    pub fn find(day: &DaySchedule, activity: &Activity) -> Vec<Placement> {
+        let runs = day.runs();
+        let interruptions = day.interruptions();
+
+        Self::iter(&runs, &interruptions, activity).collect()
     }
 
-    pub fn can_host(summary: &DaySummary, activity: &Activity) -> bool {
-        Self::iter(summary, activity).next().is_some()
+    pub fn can_host(day: &DaySchedule, activity: &Activity) -> bool {
+        let runs = day.runs();
+        let interruptions = day.interruptions();
+
+        Self::iter(&runs, &interruptions, activity).next().is_some()
     }
 
     fn iter<'a>(
-        summary: &'a DaySummary,
+        runs: &'a [Run],
+        interruptions: &'a [Interruption],
         activity: &'a Activity,
     ) -> impl Iterator<Item = Placement> + 'a {
-        summary
-            .period_starts()
-            .filter_map(move |start| Self::at(summary, start, activity))
+        runs.iter()
+            .flat_map(|run| run.period_starts())
+            .filter_map(move |start| Self::at(runs, interruptions, start, activity))
     }
 
-    fn at(summary: &DaySummary, start: DTime, activity: &Activity) -> Option<Placement> {
-        let run_index = summary.run_index_at(start)?;
+    fn at(
+        runs: &[Run],
+        interruptions: &[Interruption],
+        start: DTime,
+        activity: &Activity,
+    ) -> Option<Placement> {
+        let run_index = runs.iter().position(|run| run.contains(start))?;
         let duration = activity.duration();
 
-        for end in run_index + 1..=summary.runs().len() {
-            let limits = limits(summary, start, run_index..end, activity)?;
+        for end in run_index + 1..=runs.len() {
+            let limits = limits(runs, interruptions, start, run_index..end, activity)?;
 
             if limits.fits(duration) {
                 let pieces = distribute(limits.capacities(), duration, limits.min_chunk());

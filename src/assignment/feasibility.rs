@@ -1,8 +1,7 @@
 use std::ops::Range;
 
 use super::activity::{Activity, SplitPolicy};
-use crate::temporal::day::BlockKind;
-use crate::temporal::summary::{DaySummary, Interruption};
+use crate::temporal::day::{BlockKind, Interruption, Run};
 use crate::temporal::time::{DTime, DTimeSpan};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,24 +36,25 @@ impl Limits {
 }
 
 pub(crate) fn limits(
-    summary: &DaySummary,
+    runs: &[Run],
+    interruptions: &[Interruption],
     start: DTime,
-    runs: Range<usize>,
+    run_range: Range<usize>,
     activity: &Activity,
 ) -> Option<Limits> {
-    if runs.start >= runs.end || runs.end > summary.runs().len() {
+    if run_range.start >= run_range.end || run_range.end > runs.len() {
         return None;
     }
 
-    if summary.run_index_at(start) != Some(runs.start) {
+    if !runs[run_range.start].contains(start) {
         return None;
     }
 
     let (max_interruptions, breaks, eating_breaks, min_chunk) =
         policy_limits(activity.split_policy());
 
-    let mut capacities = Vec::with_capacity(runs.len());
-    let first = summary.runs()[runs.start].end() - start;
+    let mut capacities = Vec::with_capacity(run_range.len());
+    let first = runs[run_range.start].end() - start;
 
     if first < min_chunk {
         return None;
@@ -62,8 +62,8 @@ pub(crate) fn limits(
 
     capacities.push(first);
 
-    for index in runs.start + 1..runs.end {
-        let duration = summary.runs()[index].duration();
+    for run in &runs[run_range.start + 1..run_range.end] {
+        let duration = run.duration();
 
         if duration < min_chunk {
             return None;
@@ -72,13 +72,13 @@ pub(crate) fn limits(
         capacities.push(duration);
     }
 
-    let interruptions = summary.interruptions()[runs.start..runs.end - 1].to_vec();
+    let crossed = interruptions[run_range.start..run_range.end - 1].to_vec();
 
-    if interruptions.len() as u32 > max_interruptions {
+    if crossed.len() as u32 > max_interruptions {
         return None;
     }
 
-    let allowed = interruptions.iter().all(|interruption| {
+    let allowed = crossed.iter().all(|interruption| {
         interruption
             .blocks()
             .iter()
@@ -97,7 +97,7 @@ pub(crate) fn limits(
         capacity,
         minimum,
         min_chunk,
-        interruptions,
+        interruptions: crossed,
     })
 }
 
