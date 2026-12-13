@@ -10,8 +10,8 @@ pub fn pause(kind: BlockKind, minutes: u32) -> PauseRule {
 
 pub fn ulsa() -> ScheduleTemplate {
     ScheduleTemplate::new(
-        at(8, 0),
-        at(16, 40),
+        at(8, 10),
+        at(17, 0),
         DTimeSpan::from_minutes(50),
         2,
         vec![
