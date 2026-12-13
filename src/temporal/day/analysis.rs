@@ -1,7 +1,8 @@
 use crate::temporal::time::{DTime, DTimeSpan};
 
+use super::block::{Block, BlockKind};
 use super::interruption::Interruption;
-use super::model::{Block, BlockKind, DaySchedule};
+use super::model::DaySchedule;
 use super::run::Run;
 
 impl DaySchedule {

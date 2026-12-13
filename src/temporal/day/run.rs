@@ -1,4 +1,4 @@
-use crate::temporal::day::Block;
+use super::block::Block;
 use crate::temporal::time::{DTime, DTimeSpan};
 
 /// Grupo máximo de bloques académicos contiguos.

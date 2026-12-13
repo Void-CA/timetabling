@@ -1,24 +1,5 @@
+use super::block::Block;
 use crate::temporal::time::{DTime, DTimeSpan};
-
-/// Tipo de un bloque del horario.
-///
-/// `Unavailable` agrupa tanto el tiempo no asignado explícitamente como los
-/// huecos que no están cubiertos por ningún bloque.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum BlockKind {
-    Academic,
-    Break,
-    EatingBreak,
-    Unavailable,
-}
-
-/// Unidad atómica del horario: un intervalo con un tipo.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Block {
-    start: DTime,
-    end: DTime,
-    kind: BlockKind,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DayError {
@@ -36,38 +17,6 @@ pub enum DayError {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DaySchedule {
     blocks: Vec<Block>,
-}
-
-impl Block {
-    pub fn new(start: DTime, end: DTime, kind: BlockKind) -> Result<Self, DayError> {
-        let block = Self { start, end, kind };
-
-        if block.duration().is_zero() {
-            return Err(DayError::EmptyBlock);
-        }
-
-        Ok(block)
-    }
-
-    pub fn start(&self) -> DTime {
-        self.start
-    }
-
-    pub fn end(&self) -> DTime {
-        self.end
-    }
-
-    pub fn duration(&self) -> DTimeSpan {
-        self.end - self.start
-    }
-
-    pub fn kind(&self) -> BlockKind {
-        self.kind
-    }
-
-    pub fn is_academic(&self) -> bool {
-        self.kind == BlockKind::Academic
-    }
 }
 
 impl DaySchedule {

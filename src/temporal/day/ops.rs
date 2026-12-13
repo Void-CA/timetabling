@@ -1,8 +1,9 @@
 use std::fmt;
 use std::ops;
 
+use super::block::{Block, BlockKind};
 use super::interruption::Interruption;
-use super::model::{Block, BlockKind, DayError, DaySchedule};
+use super::model::{DayError, DaySchedule};
 use super::run::Run;
 
 impl ops::Index<usize> for DaySchedule {
