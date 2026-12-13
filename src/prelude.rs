@@ -8,8 +8,7 @@
 
 pub use crate::activity::{Activity, ActivityError, ActivityType, SplitPolicy};
 pub use crate::placement::Placement;
-pub use crate::structure::{
-    Block, BlockKind, DaySummary, Interruption, PauseRule, Run, Schedule, ScheduleError,
-    ScheduleTemplate, TemplateError,
+pub use crate::temporal::{
+    Block, BlockKind, DTime, DTimeSpan, DaySummary, Interruption, PauseRule, Run, Schedule,
+    ScheduleError, ScheduleTemplate, TemplateError, TimeError,
 };
-pub use crate::time::{DTime, DTimeSpan, TimeError};

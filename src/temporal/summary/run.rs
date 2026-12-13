@@ -1,5 +1,5 @@
-use crate::structure::schedule::Block;
-use crate::time::{DTime, DTimeSpan};
+use crate::temporal::schedule::Block;
+use crate::temporal::time::{DTime, DTimeSpan};
 
 /// Grupo máximo de bloques académicos contiguos.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,6 +1,6 @@
 use super::{PauseRule, ScheduleTemplate, TemplateError};
-use crate::structure::schedule::{Block, BlockKind, Schedule};
-use crate::time::{DTime, DTimeSpan};
+use crate::temporal::schedule::{Block, BlockKind, Schedule};
+use crate::temporal::time::{DTime, DTimeSpan};
 
 fn at(hour: u8, minutes: u8) -> DTime {
     DTime::new(hour, minutes, 0).unwrap()

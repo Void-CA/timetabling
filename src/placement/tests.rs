@@ -1,8 +1,8 @@
 use crate::activity::{Activity, ActivityType, SplitPolicy};
-use crate::structure::schedule::{Block, BlockKind, Schedule};
-use crate::structure::summary::DaySummary;
-use crate::structure::template::{PauseRule, ScheduleTemplate};
-use crate::time::{DTime, DTimeSpan};
+use crate::temporal::schedule::{Block, BlockKind, Schedule};
+use crate::temporal::summary::DaySummary;
+use crate::temporal::template::{PauseRule, ScheduleTemplate};
+use crate::temporal::time::{DTime, DTimeSpan};
 
 use super::Placement;
 use super::compatibility::limits;

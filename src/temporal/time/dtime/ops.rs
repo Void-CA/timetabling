@@ -1,6 +1,6 @@
 use std::ops;
 
-use crate::time::DTimeSpan;
+use crate::temporal::time::DTimeSpan;
 
 use super::model::DTime;
 

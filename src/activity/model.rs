@@ -1,4 +1,4 @@
-use crate::time::DTimeSpan;
+use crate::temporal::time::DTimeSpan;
 
 use super::error::ActivityError;
 use super::split::SplitPolicy;

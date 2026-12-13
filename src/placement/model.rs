@@ -1,6 +1,6 @@
-use crate::structure::schedule::Block;
-use crate::structure::summary::Interruption;
-use crate::time::{DTime, DTimeSpan};
+use crate::temporal::schedule::Block;
+use crate::temporal::summary::Interruption;
+use crate::temporal::time::{DTime, DTimeSpan};
 
 /// Asignación concreta de una actividad a un horario.
 ///

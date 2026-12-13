@@ -1,5 +1,5 @@
 use super::DTimeSpan;
-use crate::time::DTime;
+use crate::temporal::time::DTime;
 
 #[test]
 fn construye_desde_cada_unidad() {

@@ -1,7 +1,7 @@
 use crate::activity::Activity;
-use crate::structure::schedule::{Block, BlockKind};
-use crate::structure::summary::{DaySummary, Interruption};
-use crate::time::{DTime, DTimeSpan};
+use crate::temporal::schedule::{Block, BlockKind};
+use crate::temporal::summary::{DaySummary, Interruption};
+use crate::temporal::time::{DTime, DTimeSpan};
 
 use super::compatibility::limits;
 use super::model::Placement;

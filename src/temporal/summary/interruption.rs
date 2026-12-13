@@ -1,5 +1,5 @@
-use crate::structure::schedule::Block;
-use crate::time::{DTime, DTimeSpan};
+use crate::temporal::schedule::Block;
+use crate::temporal::time::{DTime, DTimeSpan};
 
 /// Episodio no académico entre dos runs consecutivos.
 ///

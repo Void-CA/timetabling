@@ -1,5 +1,5 @@
 use super::{DTime, TimeError};
-use crate::time::DTimeSpan;
+use crate::temporal::time::DTimeSpan;
 
 #[test]
 fn valida_componentes() {

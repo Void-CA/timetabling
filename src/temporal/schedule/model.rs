@@ -1,4 +1,4 @@
-use crate::time::{DTime, DTimeSpan};
+use crate::temporal::time::{DTime, DTimeSpan};
 
 /// Tipo de un bloque del horario.
 ///
@@ -31,7 +31,7 @@ pub enum ScheduleError {
 /// La jornada concreta: una secuencia validada de bloques.
 ///
 /// Es la única fuente de verdad temporal. Las vistas derivadas, como
-/// [`DaySummary`](crate::structure::summary::DaySummary), se calculan a partir
+/// [`DaySummary`](crate::temporal::summary::DaySummary), se calculan a partir
 /// de ella.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Schedule {

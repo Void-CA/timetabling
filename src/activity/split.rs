@@ -1,4 +1,4 @@
-use crate::time::DTimeSpan;
+use crate::temporal::time::DTimeSpan;
 
 /// Cómo puede fragmentarse una actividad para ocupar varios tramos.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

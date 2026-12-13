@@ -1,6 +1,6 @@
-use crate::structure::schedule::{Block, BlockKind, Schedule};
-use crate::structure::template::{PauseRule, ScheduleTemplate};
-use crate::time::{DTime, DTimeSpan};
+use crate::temporal::schedule::{Block, BlockKind, Schedule};
+use crate::temporal::template::{PauseRule, ScheduleTemplate};
+use crate::temporal::time::{DTime, DTimeSpan};
 
 use super::{DaySummary, Interruption, Run};
 

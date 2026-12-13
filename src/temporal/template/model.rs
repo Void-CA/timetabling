@@ -1,5 +1,5 @@
-use crate::structure::schedule::{Block, BlockKind, Schedule};
-use crate::time::{DTime, DTimeSpan};
+use crate::temporal::schedule::{Block, BlockKind, Schedule};
+use crate::temporal::time::{DTime, DTimeSpan};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TemplateError {

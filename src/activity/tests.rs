@@ -1,5 +1,5 @@
 use super::{Activity, ActivityError, ActivityType, SplitPolicy};
-use crate::time::DTimeSpan;
+use crate::temporal::time::DTimeSpan;
 
 #[test]
 fn rechaza_duracion_cero() {

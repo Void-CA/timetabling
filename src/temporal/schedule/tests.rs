@@ -1,4 +1,4 @@
-use crate::time::{DTime, DTimeSpan};
+use crate::temporal::time::{DTime, DTimeSpan};
 
 use super::{Block, BlockKind, Schedule, ScheduleError};
 

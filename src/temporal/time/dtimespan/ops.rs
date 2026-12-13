@@ -1,7 +1,7 @@
 use std::iter::Sum;
 use std::ops;
 
-use crate::time::DTime;
+use crate::temporal::time::DTime;
 
 use super::model::DTimeSpan;
 

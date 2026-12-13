@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::time::DTimeSpan;
+use crate::temporal::time::DTimeSpan;
 
 use super::error::ActivityError;
 use super::model::{Activity, ActivityType};

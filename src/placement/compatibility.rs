@@ -1,9 +1,9 @@
 use std::ops::Range;
 
 use crate::activity::{Activity, SplitPolicy};
-use crate::structure::schedule::BlockKind;
-use crate::structure::summary::{DaySummary, Interruption};
-use crate::time::{DTime, DTimeSpan};
+use crate::temporal::schedule::BlockKind;
+use crate::temporal::summary::{DaySummary, Interruption};
+use crate::temporal::time::{DTime, DTimeSpan};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Limits {
