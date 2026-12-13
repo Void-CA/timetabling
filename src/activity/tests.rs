@@ -1,4 +1,4 @@
-use super::{Activity, ActivityError, ActivityType, InterruptionPolicy};
+use super::{Activity, ActivityError, ActivityType, SplitPolicy};
 use crate::time::DTimeSpan;
 
 #[test]
@@ -22,11 +22,11 @@ fn guarda_tipo_y_duracion() {
 fn permite_marcar_interrumpible() {
     let practica = Activity::new(ActivityType::Lab, DTimeSpan::from_minutes(100))
         .unwrap()
-        .interruptible(true);
+        .interruptible();
 
     assert!(practica.is_interruptible());
 
-    let fija = practica.clone().interruptible(false);
+    let fija = practica.clone().contiguous();
 
     assert!(!fija.is_interruptible());
 }
@@ -55,7 +55,7 @@ fn muestra_tipo_y_duracion() {
 
     assert_eq!(conferencia.to_string(), "Conference 01:30:00");
     assert_eq!(
-        conferencia.clone().interruptible(true).to_string(),
+        conferencia.clone().interruptible().to_string(),
         "Conference 01:30:00 (interruptible)"
     );
     assert_eq!(ActivityType::Lab.to_string(), "Lab");
@@ -89,7 +89,7 @@ fn ordena_tipos_de_actividad() {
 fn por_defecto_es_contigua() {
     let clase = Activity::new(ActivityType::Class, DTimeSpan::from_minutes(150)).unwrap();
 
-    assert_eq!(clase.interruption_policy(), InterruptionPolicy::None);
+    assert_eq!(clase.split_policy(), SplitPolicy::Contiguous);
     assert!(!clase.is_interruptible());
 }
 
@@ -97,23 +97,15 @@ fn por_defecto_es_contigua() {
 fn interruptible_construye_una_politica_permisiva() {
     let practica = Activity::new(ActivityType::Lab, DTimeSpan::from_minutes(100))
         .unwrap()
-        .interruptible(true);
+        .interruptible();
 
-    assert_eq!(
-        practica.interruption_policy(),
-        InterruptionPolicy::Breaks {
-            max_interruptions: u32::MAX,
-            breaks: true,
-            eating_breaks: true,
-            min_chunk: DTimeSpan::zero(),
-        }
-    );
+    assert_eq!(practica.split_policy(), SplitPolicy::permissive());
     assert!(practica.is_interruptible());
 }
 
 #[test]
-fn una_politica_explicita_sustituye_al_booleano() {
-    let politica = InterruptionPolicy::Breaks {
+fn una_politica_explicita_sustituye_a_la_permisiva() {
+    let politica = SplitPolicy::Split {
         max_interruptions: 1,
         breaks: true,
         eating_breaks: false,
@@ -122,24 +114,24 @@ fn una_politica_explicita_sustituye_al_booleano() {
 
     let clase = Activity::new(ActivityType::Class, DTimeSpan::from_minutes(150))
         .unwrap()
-        .interruptible(true)
-        .policy(politica);
+        .interruptible()
+        .split(politica);
 
-    assert_eq!(clase.interruption_policy(), politica);
+    assert_eq!(clase.split_policy(), politica);
     assert!(clase.is_interruptible());
 }
 
 #[test]
 fn describe_politicas() {
-    assert_eq!(InterruptionPolicy::None.to_string(), "None");
+    assert_eq!(SplitPolicy::Contiguous.to_string(), "Contiguous");
     assert_eq!(
-        InterruptionPolicy::Breaks {
+        SplitPolicy::Split {
             max_interruptions: 1,
             breaks: true,
             eating_breaks: false,
             min_chunk: DTimeSpan::from_minutes(50),
         }
         .to_string(),
-        "Breaks max_interruptions=1 breaks=true eating_breaks=false min_chunk=00:50:00"
+        "Split max_interruptions=1 breaks=true eating_breaks=false min_chunk=00:50:00"
     );
 }

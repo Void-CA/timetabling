@@ -1,7 +1,7 @@
 use crate::time::DTimeSpan;
 
 use super::error::ActivityError;
-use super::policy::InterruptionPolicy;
+use super::split::SplitPolicy;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ActivityType {
@@ -15,7 +15,7 @@ pub enum ActivityType {
 pub struct Activity {
     kind: ActivityType,
     duration: DTimeSpan,
-    policy: InterruptionPolicy,
+    split: SplitPolicy,
 }
 
 impl Activity {
@@ -27,27 +27,22 @@ impl Activity {
         Ok(Self {
             kind,
             duration,
-            policy: InterruptionPolicy::None,
+            split: SplitPolicy::Contiguous,
         })
     }
 
-    pub fn interruptible(mut self, interruptible: bool) -> Self {
-        self.policy = if interruptible {
-            InterruptionPolicy::Breaks {
-                max_interruptions: u32::MAX,
-                breaks: true,
-                eating_breaks: true,
-                min_chunk: DTimeSpan::zero(),
-            }
-        } else {
-            InterruptionPolicy::None
-        };
-
+    pub fn interruptible(mut self) -> Self {
+        self.split = SplitPolicy::permissive();
         self
     }
 
-    pub fn policy(mut self, policy: InterruptionPolicy) -> Self {
-        self.policy = policy;
+    pub fn contiguous(mut self) -> Self {
+        self.split = SplitPolicy::Contiguous;
+        self
+    }
+
+    pub fn split(mut self, policy: SplitPolicy) -> Self {
+        self.split = policy;
         self
     }
 
@@ -59,11 +54,11 @@ impl Activity {
         self.duration
     }
 
-    pub fn interruption_policy(&self) -> InterruptionPolicy {
-        self.policy
+    pub fn split_policy(&self) -> SplitPolicy {
+        self.split
     }
 
     pub fn is_interruptible(&self) -> bool {
-        self.policy != InterruptionPolicy::None
+        self.split != SplitPolicy::Contiguous
     }
 }

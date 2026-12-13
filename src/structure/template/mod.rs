@@ -4,4 +4,4 @@ mod ops;
 #[cfg(test)]
 mod tests;
 
-pub use self::model::{Pause, PauseKind, ScheduleTemplate, TemplateError};
+pub use self::model::{PauseRule, ScheduleTemplate, TemplateError};

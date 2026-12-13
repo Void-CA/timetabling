@@ -4,7 +4,7 @@ use crate::time::DTimeSpan;
 
 use super::error::ActivityError;
 use super::model::{Activity, ActivityType};
-use super::policy::InterruptionPolicy;
+use super::split::SplitPolicy;
 
 impl fmt::Display for ActivityType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -41,11 +41,11 @@ impl fmt::Display for ActivityError {
     }
 }
 
-impl fmt::Display for InterruptionPolicy {
+impl fmt::Display for SplitPolicy {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            InterruptionPolicy::None => f.write_str("None"),
-            InterruptionPolicy::Breaks {
+            SplitPolicy::Contiguous => f.write_str("Contiguous"),
+            SplitPolicy::Split {
                 max_interruptions,
                 breaks,
                 eating_breaks,
@@ -59,7 +59,7 @@ impl fmt::Display for InterruptionPolicy {
 
                 write!(
                     f,
-                    "Breaks max_interruptions={max} breaks={breaks} eating_breaks={eating_breaks} min_chunk={min_chunk}"
+                    "Split max_interruptions={max} breaks={breaks} eating_breaks={eating_breaks} min_chunk={min_chunk}"
                 )
             }
         }

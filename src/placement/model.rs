@@ -1,44 +1,43 @@
-use crate::structure::interruption::Interruption;
+use crate::structure::schedule::Block;
+use crate::structure::summary::Interruption;
 use crate::time::{DTime, DTimeSpan};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StartPolicy {
-    PeriodBoundaries,
-}
-
+/// Asignación concreta de una actividad a un horario.
+///
+/// Sus partes son bloques académicos absolutos y las interrupciones son los
+/// episodios que atraviesa entre una parte y la siguiente.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Placement {
-    start: DTime,
-    end: DTime,
-    pieces: Vec<DTimeSpan>,
+    parts: Vec<Block>,
     interruptions: Vec<Interruption>,
 }
 
 impl Placement {
-    pub(crate) fn new(
-        start: DTime,
-        end: DTime,
-        pieces: Vec<DTimeSpan>,
-        interruptions: Vec<Interruption>,
-    ) -> Self {
+    pub(crate) fn new(parts: Vec<Block>, interruptions: Vec<Interruption>) -> Self {
+        debug_assert!(!parts.is_empty());
+        debug_assert!(parts.iter().all(Block::is_academic));
+        debug_assert_eq!(parts.len() - 1, interruptions.len());
+
         Self {
-            start,
-            end,
-            pieces,
+            parts,
             interruptions,
         }
     }
 
     pub fn start(&self) -> DTime {
-        self.start
+        self.parts[0].start()
     }
 
     pub fn end(&self) -> DTime {
-        self.end
+        self.parts[self.parts.len() - 1].end()
     }
 
-    pub fn pieces(&self) -> &[DTimeSpan] {
-        &self.pieces
+    pub fn parts(&self) -> &[Block] {
+        &self.parts
+    }
+
+    pub fn pieces(&self) -> impl Iterator<Item = DTimeSpan> + '_ {
+        self.parts.iter().map(Block::duration)
     }
 
     pub fn interruptions(&self) -> &[Interruption] {

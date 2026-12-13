@@ -1,20 +1,8 @@
 use std::fmt;
 
-use super::model::{Pause, PauseKind, TemplateError};
-use crate::structure::SegmentKind;
+use super::model::{PauseRule, TemplateError};
 
-impl fmt::Display for PauseKind {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let name = match self {
-            PauseKind::Break => "Break",
-            PauseKind::EatingBreak => "EatingBreak",
-        };
-
-        f.write_str(name)
-    }
-}
-
-impl fmt::Display for Pause {
+impl fmt::Display for PauseRule {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{} {}", self.kind(), self.duration())
     }
@@ -30,6 +18,9 @@ impl fmt::Display for TemplateError {
                 f.write_str("un grupo debe tener al menos un período académico")
             }
             TemplateError::ZeroPause => f.write_str("una pausa no puede tener duración cero"),
+            TemplateError::InvalidPauseKind => {
+                f.write_str("una pausa solo puede ser un descanso o un almuerzo")
+            }
             TemplateError::PeriodExceedsDay { period, span } => {
                 write!(f, "el período {period} no cabe en una jornada de {span}")
             }
@@ -38,12 +29,3 @@ impl fmt::Display for TemplateError {
 }
 
 impl std::error::Error for TemplateError {}
-
-impl From<PauseKind> for SegmentKind {
-    fn from(kind: PauseKind) -> Self {
-        match kind {
-            PauseKind::Break => SegmentKind::Break,
-            PauseKind::EatingBreak => SegmentKind::EatingBreak,
-        }
-    }
-}

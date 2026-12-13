@@ -6,11 +6,10 @@
 //! use crate::prelude::*;
 //! ```
 
-pub use crate::activity::{Activity, ActivityError, ActivityType, InterruptionPolicy};
-pub use crate::placement::{Limits, Placement, StartPolicy};
+pub use crate::activity::{Activity, ActivityError, ActivityType, SplitPolicy};
+pub use crate::placement::Placement;
 pub use crate::structure::{
-    DayProfile, DayStructure, Interruption, InterruptionSpan, InterruptionSpanKind, Pause,
-    PauseKind, Run, ScheduleTemplate, SegmentError, SegmentKind, StructureError, TemplateError,
-    TimeSegment,
+    Block, BlockKind, DaySummary, Interruption, PauseRule, Run, Schedule, ScheduleError,
+    ScheduleTemplate, TemplateError,
 };
 pub use crate::time::{DTime, DTimeSpan, TimeError};

@@ -1,53 +1,41 @@
 use crate::activity::Activity;
-use crate::structure::profile::DayProfile;
+use crate::structure::schedule::{Block, BlockKind};
+use crate::structure::summary::{DaySummary, Interruption};
 use crate::time::{DTime, DTimeSpan};
 
 use super::compatibility::limits;
-use super::model::{Placement, StartPolicy};
+use super::model::Placement;
 
 impl Placement {
-    pub fn find(profile: &DayProfile, activity: &Activity, starts: StartPolicy) -> Vec<Placement> {
-        Self::iter(profile, activity, starts).collect()
+    pub fn find(summary: &DaySummary, activity: &Activity) -> Vec<Placement> {
+        Self::iter(summary, activity).collect()
     }
 
-    pub fn can_host(profile: &DayProfile, activity: &Activity, starts: StartPolicy) -> bool {
-        Self::iter(profile, activity, starts).next().is_some()
+    pub fn can_host(summary: &DaySummary, activity: &Activity) -> bool {
+        Self::iter(summary, activity).next().is_some()
     }
 
     fn iter<'a>(
-        profile: &'a DayProfile,
+        summary: &'a DaySummary,
         activity: &'a Activity,
-        policy: StartPolicy,
     ) -> impl Iterator<Item = Placement> + 'a {
-        let starts = match policy {
-            StartPolicy::PeriodBoundaries => profile.academic_starts(),
-        };
-
-        starts
-            .iter()
-            .copied()
-            .filter_map(move |start| Self::at(profile, start, activity))
+        summary
+            .period_starts()
+            .filter_map(move |start| Self::at(summary, start, activity))
     }
 
-    fn at(profile: &DayProfile, start: DTime, activity: &Activity) -> Option<Placement> {
-        let run_index = profile.run_index_at(start)?;
+    fn at(summary: &DaySummary, start: DTime, activity: &Activity) -> Option<Placement> {
+        let run_index = summary.run_index_at(start)?;
         let duration = activity.duration();
 
-        for end in run_index + 1..=profile.runs().len() {
-            let limits = limits(profile, start, run_index..end, activity)?;
+        for end in run_index + 1..=summary.runs().len() {
+            let limits = limits(summary, start, run_index..end, activity)?;
 
             if limits.fits(duration) {
                 let pieces = distribute(limits.capacities(), duration, limits.min_chunk());
-                let crossed: DTimeSpan = limits
-                    .interruptions()
-                    .iter()
-                    .map(|interruption| interruption.duration())
-                    .sum();
 
                 return Some(Placement::new(
-                    start,
-                    start + duration + crossed,
-                    pieces,
+                    parts(start, &pieces, limits.interruptions()),
                     limits.interruptions().to_vec(),
                 ));
             }
@@ -59,6 +47,21 @@ impl Placement {
 
         None
     }
+}
+
+fn parts(start: DTime, pieces: &[DTimeSpan], interruptions: &[Interruption]) -> Vec<Block> {
+    let mut parts = Vec::with_capacity(pieces.len());
+    let mut cursor = start;
+
+    for (index, piece) in pieces.iter().enumerate() {
+        let end = cursor + *piece;
+
+        parts.push(Block::new(cursor, end, BlockKind::Academic).expect("el trozo es válido"));
+
+        cursor = interruptions.get(index).map_or(end, Interruption::end);
+    }
+
+    parts
 }
 
 fn distribute(capacities: &[DTimeSpan], total: DTimeSpan, min_chunk: DTimeSpan) -> Vec<DTimeSpan> {

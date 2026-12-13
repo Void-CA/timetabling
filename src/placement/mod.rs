@@ -6,5 +6,4 @@ mod search;
 #[cfg(test)]
 mod tests;
 
-pub use self::compatibility::{Limits, limits};
-pub use self::model::{Placement, StartPolicy};
+pub use self::model::Placement;

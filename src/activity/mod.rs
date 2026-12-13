@@ -1,11 +1,11 @@
 mod error;
 mod model;
 mod ops;
-mod policy;
+mod split;
 
 #[cfg(test)]
 mod tests;
 
 pub use self::error::ActivityError;
 pub use self::model::{Activity, ActivityType};
-pub use self::policy::InterruptionPolicy;
+pub use self::split::SplitPolicy;

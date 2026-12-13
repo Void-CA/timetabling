@@ -8,13 +8,12 @@ pub mod time;
 use crate::helpers::ulsa;
 use crate::prelude::*;
 
-fn report(activity: &Activity, profile: &DayProfile) {
+fn report(activity: &Activity, summary: &DaySummary) {
     println!();
     println!("Actividad: {activity}");
-    println!("  Política:  {}", activity.interruption_policy());
+    println!("  Política:  {}", activity.split_policy());
 
-    let starts = StartPolicy::PeriodBoundaries;
-    let placements = Placement::find(profile, activity, starts);
+    let placements = Placement::find(summary, activity);
 
     println!("  ¿Aloja?    {}", !placements.is_empty());
     println!("  Placements: {}", placements.len());
@@ -26,35 +25,35 @@ fn report(activity: &Activity, profile: &DayProfile) {
 
 fn main() {
     let day = ulsa().build();
-    let profile = day.profile();
+    let summary = day.summary();
 
-    for segment in &day {
-        println!("{segment}");
+    for block in &day {
+        println!("{block}");
     }
 
     println!();
     println!("Jornada:   {} -> {}", day.starts_at(), day.ends_at());
     println!("Extensión: {}", day.total_span());
     println!("Capacidad académica: {}", day.academic_capacity());
-    println!("Tramos académicos: {}", day.academic_segments().count());
+    println!("Bloques académicos: {}", day.academic_blocks().count());
 
     println!();
     println!("Runs contiguos:");
 
-    for run in profile.runs() {
+    for run in summary.runs() {
         println!("  {run}");
     }
 
     println!(
         "Continuidad máxima: {}",
-        profile
+        summary
             .longest_run()
             .map(|run| run.duration().to_string())
             .unwrap_or_else(|| "ninguna".to_string())
     );
     println!(
         "Continuidad media:  {}",
-        profile
+        summary
             .mean_run()
             .map(|span| span.to_string())
             .unwrap_or_else(|| "ninguna".to_string())
@@ -66,7 +65,7 @@ fn main() {
         .expect("actividad válida");
     let flexible = Activity::new(ActivityType::Class, DTimeSpan::from_minutes(150))
         .expect("actividad válida")
-        .policy(InterruptionPolicy::Breaks {
+        .split(SplitPolicy::Split {
             max_interruptions: 1,
             breaks: true,
             eating_breaks: false,
@@ -74,10 +73,10 @@ fn main() {
         });
     let jornada_completa = Activity::new(ActivityType::Meeting, DTimeSpan::from_minutes(400))
         .expect("actividad válida")
-        .interruptible(true);
+        .interruptible();
 
-    report(&clase, &profile);
-    report(&conferencia, &profile);
-    report(&flexible, &profile);
-    report(&jornada_completa, &profile);
+    report(&clase, &summary);
+    report(&conferencia, &summary);
+    report(&flexible, &summary);
+    report(&jornada_completa, &summary);
 }

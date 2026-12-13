@@ -1,24 +1,23 @@
-use crate::structure::{DayStructure, SegmentKind, TimeSegment};
+use crate::structure::schedule::{Block, BlockKind, Schedule};
 use crate::time::{DTime, DTimeSpan};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum PauseKind {
-    Break,
-    EatingBreak,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Pause {
-    kind: PauseKind,
-    duration: DTimeSpan,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TemplateError {
     ZeroPeriod,
     ZeroGroupSize,
     ZeroPause,
+    InvalidPauseKind,
     PeriodExceedsDay { period: DTimeSpan, span: DTimeSpan },
+}
+
+/// Regla de plantilla para insertar un descanso o almuerzo.
+///
+/// No es un [`Block`] porque no tiene una posición absoluta: se materializa al
+/// construir el horario.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PauseRule {
+    kind: BlockKind,
+    duration: DTimeSpan,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,19 +26,23 @@ pub struct ScheduleTemplate {
     end: DTime,
     period: DTimeSpan,
     group_size: u32,
-    pauses: Vec<Pause>,
+    pauses: Vec<PauseRule>,
 }
 
-impl Pause {
-    pub fn new(kind: PauseKind, duration: DTimeSpan) -> Result<Self, TemplateError> {
+impl PauseRule {
+    pub fn new(kind: BlockKind, duration: DTimeSpan) -> Result<Self, TemplateError> {
         if duration.is_zero() {
             return Err(TemplateError::ZeroPause);
+        }
+
+        if !matches!(kind, BlockKind::Break | BlockKind::EatingBreak) {
+            return Err(TemplateError::InvalidPauseKind);
         }
 
         Ok(Self { kind, duration })
     }
 
-    pub fn kind(&self) -> PauseKind {
+    pub fn kind(&self) -> BlockKind {
         self.kind
     }
 
@@ -54,7 +57,7 @@ impl ScheduleTemplate {
         end: DTime,
         period: DTimeSpan,
         group_size: u32,
-        pauses: Vec<Pause>,
+        pauses: Vec<PauseRule>,
     ) -> Result<Self, TemplateError> {
         if period.is_zero() {
             return Err(TemplateError::ZeroPeriod);
@@ -95,7 +98,7 @@ impl ScheduleTemplate {
         self.group_size
     }
 
-    pub fn pauses(&self) -> &[Pause] {
+    pub fn pauses(&self) -> &[PauseRule] {
         &self.pauses
     }
 
@@ -103,11 +106,11 @@ impl ScheduleTemplate {
         self.end - self.start
     }
 
-    pub fn build(&self) -> DayStructure {
+    pub fn build(&self) -> Schedule {
         let span = self.declared_span();
         let group = self.period * self.group_size;
 
-        let mut segments = Vec::new();
+        let mut blocks = Vec::new();
         let mut cursor = self.start;
         let mut elapsed = DTimeSpan::zero();
         let mut pauses = self.pauses.iter();
@@ -118,7 +121,7 @@ impl ScheduleTemplate {
             }
 
             for _ in 0..self.group_size {
-                segments.push(academic(cursor, self.period));
+                blocks.push(academic(cursor, self.period));
                 cursor = cursor + self.period;
                 elapsed = elapsed + self.period;
             }
@@ -131,27 +134,23 @@ impl ScheduleTemplate {
                 break;
             }
 
-            segments.push(segment(
-                cursor,
-                cursor + pause.duration(),
-                pause.kind().into(),
-            ));
+            blocks.push(block(cursor, cursor + pause.duration(), pause.kind()));
             cursor = cursor + pause.duration();
             elapsed = elapsed + pause.duration();
         }
 
         if cursor != self.end {
-            segments.push(segment(cursor, self.end, SegmentKind::Unassigned));
+            blocks.push(block(cursor, self.end, BlockKind::Unavailable));
         }
 
-        DayStructure::new(segments).expect("la plantilla genera una estructura válida")
+        Schedule::new(blocks).expect("la plantilla genera un horario válido")
     }
 }
 
-fn academic(start: DTime, duration: DTimeSpan) -> TimeSegment {
-    segment(start, start + duration, SegmentKind::Academic)
+fn academic(start: DTime, duration: DTimeSpan) -> Block {
+    block(start, start + duration, BlockKind::Academic)
 }
 
-fn segment(start: DTime, end: DTime, kind: SegmentKind) -> TimeSegment {
-    TimeSegment::new(start, end, kind).expect("el tramo generado es válido")
+fn block(start: DTime, end: DTime, kind: BlockKind) -> Block {
+    Block::new(start, end, kind).expect("el bloque generado es válido")
 }
