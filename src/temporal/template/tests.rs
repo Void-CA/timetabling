@@ -1,5 +1,5 @@
-use super::{PauseRule, ScheduleTemplate, TemplateError};
-use crate::temporal::schedule::{Block, BlockKind, Schedule};
+use super::{DayTemplate, PauseRule, TemplateError};
+use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
 fn at(hour: u8, minutes: u8) -> DTime {
@@ -14,8 +14,8 @@ fn block(start: DTime, end: DTime, kind: BlockKind) -> Block {
     Block::new(start, end, kind).unwrap()
 }
 
-fn ulsa() -> ScheduleTemplate {
-    ScheduleTemplate::new(
+fn ulsa() -> DayTemplate {
+    DayTemplate::new(
         at(8, 0),
         at(16, 40),
         DTimeSpan::from_minutes(50),
@@ -31,7 +31,7 @@ fn ulsa() -> ScheduleTemplate {
 
 #[test]
 fn reproduce_la_jornada_de_ulsa() {
-    let expected = Schedule::new(vec![
+    let expected = DaySchedule::new(vec![
         block(at(8, 0), at(8, 50), BlockKind::Academic),
         block(at(8, 50), at(9, 40), BlockKind::Academic),
         block(at(9, 40), at(10, 0), BlockKind::Break),
@@ -92,7 +92,7 @@ fn encadena_cada_grupo_con_su_pausa() {
 
 #[test]
 fn deja_el_remanente_como_unavailable() {
-    let template = ScheduleTemplate::new(
+    let template = DayTemplate::new(
         at(8, 0),
         at(17, 0),
         DTimeSpan::from_minutes(50),
@@ -115,7 +115,7 @@ fn deja_el_remanente_como_unavailable() {
 
 #[test]
 fn se_detiene_cuando_se_agotan_las_pausas() {
-    let template = ScheduleTemplate::new(
+    let template = DayTemplate::new(
         at(8, 0),
         at(10, 40),
         DTimeSpan::from_minutes(50),
@@ -134,7 +134,7 @@ fn se_detiene_cuando_se_agotan_las_pausas() {
 
 #[test]
 fn grupos_de_un_periodo_alternan_pausas() {
-    let template = ScheduleTemplate::new(
+    let template = DayTemplate::new(
         at(8, 0),
         at(10, 0),
         DTimeSpan::from_minutes(50),
@@ -170,7 +170,7 @@ fn expone_sus_parametros() {
 #[test]
 fn rechaza_periodo_cero() {
     assert_eq!(
-        ScheduleTemplate::new(at(8, 0), at(16, 40), DTimeSpan::zero(), 2, vec![]),
+        DayTemplate::new(at(8, 0), at(16, 40), DTimeSpan::zero(), 2, vec![]),
         Err(TemplateError::ZeroPeriod)
     );
 }
@@ -178,7 +178,7 @@ fn rechaza_periodo_cero() {
 #[test]
 fn rechaza_grupo_vacio() {
     assert_eq!(
-        ScheduleTemplate::new(at(8, 0), at(16, 40), DTimeSpan::from_minutes(50), 0, vec![]),
+        DayTemplate::new(at(8, 0), at(16, 40), DTimeSpan::from_minutes(50), 0, vec![]),
         Err(TemplateError::ZeroGroupSize)
     );
 }
@@ -186,7 +186,7 @@ fn rechaza_grupo_vacio() {
 #[test]
 fn rechaza_periodo_mayor_que_la_jornada() {
     assert_eq!(
-        ScheduleTemplate::new(at(8, 0), at(9, 0), DTimeSpan::from_minutes(90), 2, vec![]),
+        DayTemplate::new(at(8, 0), at(9, 0), DTimeSpan::from_minutes(90), 2, vec![]),
         Err(TemplateError::PeriodExceedsDay {
             period: DTimeSpan::from_minutes(90),
             span: DTimeSpan::from_minutes(60),

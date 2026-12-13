@@ -1,4 +1,4 @@
-use crate::temporal::schedule::{Block, BlockKind, Schedule};
+use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,7 +21,7 @@ pub struct PauseRule {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ScheduleTemplate {
+pub struct DayTemplate {
     start: DTime,
     end: DTime,
     period: DTimeSpan,
@@ -51,7 +51,7 @@ impl PauseRule {
     }
 }
 
-impl ScheduleTemplate {
+impl DayTemplate {
     pub fn new(
         start: DTime,
         end: DTime,
@@ -106,7 +106,7 @@ impl ScheduleTemplate {
         self.end - self.start
     }
 
-    pub fn build(&self) -> Schedule {
+    pub fn build(&self) -> DaySchedule {
         let span = self.declared_span();
         let group = self.period * self.group_size;
 
@@ -143,7 +143,7 @@ impl ScheduleTemplate {
             blocks.push(block(cursor, self.end, BlockKind::Unavailable));
         }
 
-        Schedule::new(blocks).expect("la plantilla genera un horario válido")
+        DaySchedule::new(blocks).expect("la plantilla genera un horario válido")
     }
 }
 

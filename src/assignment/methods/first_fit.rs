@@ -1,4 +1,4 @@
-use crate::temporal::schedule::{Block, BlockKind};
+use crate::temporal::day::{Block, BlockKind};
 use crate::temporal::summary::{DaySummary, Interruption};
 use crate::temporal::time::{DTime, DTimeSpan};
 

@@ -4,4 +4,4 @@ mod ops;
 #[cfg(test)]
 mod tests;
 
-pub use self::model::{PauseRule, ScheduleTemplate, TemplateError};
+pub use self::model::{DayTemplate, PauseRule, TemplateError};

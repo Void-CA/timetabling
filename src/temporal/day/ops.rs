@@ -1,9 +1,9 @@
 use std::fmt;
 use std::ops;
 
-use super::model::{Block, BlockKind, Schedule, ScheduleError};
+use super::model::{Block, BlockKind, DayError, DaySchedule};
 
-impl ops::Index<usize> for Schedule {
+impl ops::Index<usize> for DaySchedule {
     type Output = Block;
 
     fn index(&self, index: usize) -> &Self::Output {
@@ -11,7 +11,7 @@ impl ops::Index<usize> for Schedule {
     }
 }
 
-impl<'a> IntoIterator for &'a Schedule {
+impl<'a> IntoIterator for &'a DaySchedule {
     type Item = &'a Block;
     type IntoIter = std::slice::Iter<'a, Block>;
 
@@ -39,19 +39,19 @@ impl fmt::Display for Block {
     }
 }
 
-impl fmt::Display for ScheduleError {
+impl fmt::Display for DayError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ScheduleError::EmptySchedule => f.write_str("un horario no puede estar vacío"),
-            ScheduleError::EmptyBlock => f.write_str("un bloque no puede tener duración cero"),
-            ScheduleError::Overlapping { previous, next } => {
+            DayError::EmptySchedule => f.write_str("un horario no puede estar vacío"),
+            DayError::EmptyBlock => f.write_str("un bloque no puede tener duración cero"),
+            DayError::Overlapping { previous, next } => {
                 write!(f, "el bloque {next} se solapa con el bloque {previous}")
             }
-            ScheduleError::ExceedsDay { duration } => {
+            DayError::ExceedsDay { duration } => {
                 write!(f, "el horario excede un día: {duration}")
             }
         }
     }
 }
 
-impl std::error::Error for ScheduleError {}
+impl std::error::Error for DayError {}

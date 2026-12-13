@@ -1,10 +1,10 @@
-use crate::temporal::schedule::{Block, BlockKind, Schedule};
+use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
 use super::interruption::Interruption;
 use super::run::Run;
 
-/// Vista descriptiva derivada de un [`Schedule`].
+/// Vista descriptiva derivada de un [`DaySchedule`].
 ///
 /// No es fuente de verdad: solo agrupa los bloques académicos en runs y los
 /// bloques no académicos entre runs en interrupciones.
@@ -15,7 +15,7 @@ pub struct DaySummary {
 }
 
 impl DaySummary {
-    pub fn from_schedule(schedule: &Schedule) -> Self {
+    pub fn from_schedule(schedule: &DaySchedule) -> Self {
         let blocks = schedule.blocks();
         let mut runs = Vec::new();
         let mut interruptions = Vec::new();
@@ -90,7 +90,7 @@ impl DaySummary {
     }
 }
 
-impl Schedule {
+impl DaySchedule {
     pub fn summary(&self) -> DaySummary {
         DaySummary::from_schedule(self)
     }

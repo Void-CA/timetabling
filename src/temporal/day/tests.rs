@@ -1,6 +1,6 @@
 use crate::temporal::time::{DTime, DTimeSpan};
 
-use super::{Block, BlockKind, Schedule, ScheduleError};
+use super::{Block, BlockKind, DayError, DaySchedule};
 
 fn at(hour: u8, minutes: u8) -> DTime {
     DTime::new(hour, minutes, 0).unwrap()
@@ -35,14 +35,14 @@ fn jornada() -> Vec<Block> {
 
 #[test]
 fn rechaza_horario_vacio() {
-    assert_eq!(Schedule::new(Vec::new()), Err(ScheduleError::EmptySchedule));
+    assert_eq!(DaySchedule::new(Vec::new()), Err(DayError::EmptySchedule));
 }
 
 #[test]
 fn rechaza_bloque_de_duracion_cero() {
     assert_eq!(
         Block::new(at(8, 0), at(8, 0), BlockKind::Academic),
-        Err(ScheduleError::EmptyBlock)
+        Err(DayError::EmptyBlock)
     );
 }
 
@@ -86,8 +86,8 @@ fn rechaza_solapamiento() {
     ];
 
     assert_eq!(
-        Schedule::new(blocks),
-        Err(ScheduleError::Overlapping {
+        DaySchedule::new(blocks),
+        Err(DayError::Overlapping {
             previous: 0,
             next: 1,
         })
@@ -103,14 +103,14 @@ fn rechaza_horario_mayor_a_un_dia() {
     ];
 
     assert!(matches!(
-        Schedule::new(blocks),
-        Err(ScheduleError::ExceedsDay { .. })
+        DaySchedule::new(blocks),
+        Err(DayError::ExceedsDay { .. })
     ));
 }
 
 #[test]
 fn acepta_bloques_contiguos() {
-    let schedule = Schedule::new(vec![
+    let schedule = DaySchedule::new(vec![
         academic(at(8, 0), at(8, 50)),
         block(at(8, 50), at(9, 0), BlockKind::Break),
         academic(at(9, 0), at(9, 50)),
@@ -122,7 +122,7 @@ fn acepta_bloques_contiguos() {
 
 #[test]
 fn acepta_huecos_sin_capacidad() {
-    let schedule = Schedule::new(vec![
+    let schedule = DaySchedule::new(vec![
         academic(at(8, 0), at(8, 50)),
         academic(at(10, 0), at(10, 50)),
     ])
@@ -133,7 +133,7 @@ fn acepta_huecos_sin_capacidad() {
 
 #[test]
 fn suma_solo_la_capacidad_academica() {
-    let schedule = Schedule::new(jornada()).unwrap();
+    let schedule = DaySchedule::new(jornada()).unwrap();
 
     assert_eq!(schedule.academic_capacity(), DTimeSpan::from_minutes(350));
     assert_eq!(schedule.academic_blocks().count(), 7);
@@ -141,7 +141,7 @@ fn suma_solo_la_capacidad_academica() {
 
 #[test]
 fn calcula_limites_y_extension_de_la_jornada() {
-    let schedule = Schedule::new(jornada()).unwrap();
+    let schedule = DaySchedule::new(jornada()).unwrap();
 
     assert_eq!(schedule.starts_at(), at(8, 0));
     assert_eq!(schedule.ends_at(), at(17, 0));
@@ -150,7 +150,7 @@ fn calcula_limites_y_extension_de_la_jornada() {
 
 #[test]
 fn acepta_jornada_que_cruza_medianoche() {
-    let schedule = Schedule::new(vec![
+    let schedule = DaySchedule::new(vec![
         academic(at(22, 0), at(2, 0)),
         block(at(2, 0), at(2, 30), BlockKind::Break),
         academic(at(2, 30), at(5, 30)),
@@ -165,7 +165,7 @@ fn acepta_jornada_que_cruza_medianoche() {
 
 #[test]
 fn interpreta_salto_largo_como_siguiente_dia() {
-    let schedule = Schedule::new(vec![
+    let schedule = DaySchedule::new(vec![
         academic(at(10, 0), at(10, 50)),
         academic(at(8, 0), at(8, 50)),
     ])
@@ -176,7 +176,7 @@ fn interpreta_salto_largo_como_siguiente_dia() {
 
 #[test]
 fn itera_y_accede_por_indice() {
-    let schedule = Schedule::new(jornada()).unwrap();
+    let schedule = DaySchedule::new(jornada()).unwrap();
 
     assert_eq!(schedule[0].start(), at(8, 0));
 
@@ -194,15 +194,15 @@ fn muestra_bloques_y_errores() {
     assert_eq!(BlockKind::Unavailable.to_string(), "Unavailable");
     assert_eq!(BlockKind::EatingBreak.to_string(), "EatingBreak");
     assert_eq!(
-        ScheduleError::EmptyBlock.to_string(),
+        DayError::EmptyBlock.to_string(),
         "un bloque no puede tener duración cero"
     );
     assert_eq!(
-        ScheduleError::EmptySchedule.to_string(),
+        DayError::EmptySchedule.to_string(),
         "un horario no puede estar vacío"
     );
     assert_eq!(
-        ScheduleError::Overlapping {
+        DayError::Overlapping {
             previous: 0,
             next: 1,
         }

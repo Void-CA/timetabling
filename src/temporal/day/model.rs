@@ -21,7 +21,7 @@ pub struct Block {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ScheduleError {
+pub enum DayError {
     EmptySchedule,
     EmptyBlock,
     Overlapping { previous: usize, next: usize },
@@ -34,16 +34,16 @@ pub enum ScheduleError {
 /// [`DaySummary`](crate::temporal::summary::DaySummary), se calculan a partir
 /// de ella.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Schedule {
+pub struct DaySchedule {
     blocks: Vec<Block>,
 }
 
 impl Block {
-    pub fn new(start: DTime, end: DTime, kind: BlockKind) -> Result<Self, ScheduleError> {
+    pub fn new(start: DTime, end: DTime, kind: BlockKind) -> Result<Self, DayError> {
         let block = Self { start, end, kind };
 
         if block.duration().is_zero() {
-            return Err(ScheduleError::EmptyBlock);
+            return Err(DayError::EmptyBlock);
         }
 
         Ok(block)
@@ -70,10 +70,10 @@ impl Block {
     }
 }
 
-impl Schedule {
-    pub fn new(blocks: Vec<Block>) -> Result<Self, ScheduleError> {
+impl DaySchedule {
+    pub fn new(blocks: Vec<Block>) -> Result<Self, DayError> {
         if blocks.is_empty() {
-            return Err(ScheduleError::EmptySchedule);
+            return Err(DayError::EmptySchedule);
         }
 
         let mut elapsed = DTimeSpan::zero();
@@ -82,7 +82,7 @@ impl Schedule {
             let step = pair[1].start() - pair[0].start();
 
             if step < pair[0].duration() {
-                return Err(ScheduleError::Overlapping {
+                return Err(DayError::Overlapping {
                     previous: index,
                     next: index + 1,
                 });
@@ -91,7 +91,7 @@ impl Schedule {
             elapsed = elapsed + step;
 
             if elapsed.as_seconds() >= DTimeSpan::SECONDS_PER_DAY {
-                return Err(ScheduleError::ExceedsDay {
+                return Err(DayError::ExceedsDay {
                     duration: elapsed + pair[1].duration(),
                 });
             }
@@ -101,7 +101,7 @@ impl Schedule {
         let total = elapsed + last.duration();
 
         if total.as_seconds() > DTimeSpan::SECONDS_PER_DAY {
-            return Err(ScheduleError::ExceedsDay { duration: total });
+            return Err(DayError::ExceedsDay { duration: total });
         }
 
         Ok(Self { blocks })

@@ -1,7 +1,7 @@
 use super::activity::{Activity, ActivityType, SplitPolicy};
-use crate::temporal::schedule::{Block, BlockKind, Schedule};
+use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::summary::DaySummary;
-use crate::temporal::template::{PauseRule, ScheduleTemplate};
+use crate::temporal::template::{DayTemplate, PauseRule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
 use super::Placement;
@@ -24,11 +24,11 @@ fn academic(start: DTime, end: DTime) -> Block {
 }
 
 fn summary(blocks: Vec<Block>) -> DaySummary {
-    Schedule::new(blocks).unwrap().summary()
+    DaySchedule::new(blocks).unwrap().summary()
 }
 
 fn ulsa() -> DaySummary {
-    ScheduleTemplate::new(
+    DayTemplate::new(
         at(8, 0),
         at(16, 40),
         minutes(50),

@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::temporal::schedule::Block;
+use crate::temporal::day::Block;
 use crate::temporal::summary::Interruption;
 use crate::temporal::time::{DTime, DTimeSpan};
 

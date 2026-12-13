@@ -8,8 +8,8 @@ pub fn pause(kind: BlockKind, minutes: u32) -> PauseRule {
     PauseRule::new(kind, DTimeSpan::from_minutes(minutes)).expect("pausa válida")
 }
 
-pub fn ulsa() -> ScheduleTemplate {
-    ScheduleTemplate::new(
+pub fn ulsa() -> DayTemplate {
+    DayTemplate::new(
         at(8, 0),
         at(17, 0),
         DTimeSpan::from_minutes(50),
