@@ -1,10 +1,9 @@
-pub mod activity;
-pub mod helpers;
-pub mod placement;
+pub mod assignment;
+pub mod demo;
 pub mod prelude;
 pub mod temporal;
 
-use crate::helpers::ulsa;
+use crate::demo::ulsa;
 
 fn main() {
     let day = ulsa().build();

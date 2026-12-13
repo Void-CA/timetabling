@@ -1,11 +1,11 @@
-use crate::activity::{Activity, ActivityType, SplitPolicy};
+use super::activity::{Activity, ActivityType, SplitPolicy};
 use crate::temporal::schedule::{Block, BlockKind, Schedule};
 use crate::temporal::summary::DaySummary;
 use crate::temporal::template::{PauseRule, ScheduleTemplate};
 use crate::temporal::time::{DTime, DTimeSpan};
 
 use super::Placement;
-use super::compatibility::limits;
+use super::feasibility::limits;
 
 fn at(hour: u8, minutes: u8) -> DTime {
     DTime::new(hour, minutes, 0).unwrap()

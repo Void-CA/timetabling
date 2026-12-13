@@ -1,10 +1,10 @@
-use crate::activity::Activity;
 use crate::temporal::schedule::{Block, BlockKind};
 use crate::temporal::summary::{DaySummary, Interruption};
 use crate::temporal::time::{DTime, DTimeSpan};
 
-use super::compatibility::limits;
-use super::model::Placement;
+use super::super::activity::Activity;
+use super::super::feasibility::limits;
+use super::super::placement::Placement;
 
 impl Placement {
     pub fn find(summary: &DaySummary, activity: &Activity) -> Vec<Placement> {

@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use crate::activity::{Activity, SplitPolicy};
+use super::activity::{Activity, SplitPolicy};
 use crate::temporal::schedule::BlockKind;
 use crate::temporal::summary::{DaySummary, Interruption};
 use crate::temporal::time::{DTime, DTimeSpan};
