@@ -8,15 +8,26 @@ Explorador web de la estructura temporal de una jornada.
 
 ## Desarrollo
 
-Backend:
+Con Make:
+
+```bash
+make dev
+```
+
+Levanta Axum en `http://127.0.0.1:3000` y Vite en `http://127.0.0.1:5173`.
+
+También se pueden levantar por separado:
+
+```bash
+make backend
+make frontend
+```
+
+O manualmente:
 
 ```bash
 cargo run
 ```
-
-Queda en `http://127.0.0.1:3000`.
-
-Frontend:
 
 ```bash
 cd web
@@ -24,18 +35,25 @@ pnpm install
 pnpm dev
 ```
 
-Queda en `http://127.0.0.1:5173` y hace proxy de `/api` al backend.
-
 ## Producción
 
 ```bash
-cd web
-pnpm build
-cd ..
-cargo run --release
+make serve
 ```
 
+Equivale a compilar el frontend, compilar el backend en release y servirlo todo desde Axum en `http://127.0.0.1:3000`.
+
 Axum sirve `web/dist` y la API en `/api/v1`.
+
+## Comandos
+
+```bash
+make help       # lista los comandos
+make test       # tests Rust + chequeo TypeScript
+make fmt        # cargo fmt
+make clean      # limpia builds
+make distclean  # limpia builds y node_modules
+```
 
 ## API
 
