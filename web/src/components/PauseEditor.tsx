@@ -22,6 +22,8 @@ export function PauseEditor({ pauses, onChange }: PauseEditorProps) {
     onChange([...pauses, { kind: "break", minutes: 20 }]);
   };
 
+  const hasLunch = pauses.some((pause) => pause.kind === "eatingBreak");
+
   return (
     <section className="pause-section">
       <div className="section-heading">
@@ -44,7 +46,12 @@ export function PauseEditor({ pauses, onChange }: PauseEditorProps) {
                 }
               >
                 <option value="break">Break</option>
-                <option value="eatingBreak">Eating break</option>
+                <option
+                  value="eatingBreak"
+                  disabled={hasLunch && pause.kind !== "eatingBreak"}
+                >
+                  Eating break
+                </option>
               </select>
               <input
                 type="number"
@@ -68,9 +75,9 @@ export function PauseEditor({ pauses, onChange }: PauseEditorProps) {
         </div>
       )}
 
-      {pauses.some((pause) => pause.kind === "eatingBreak") ? (
+      {hasLunch ? (
         <p className="muted">
-          La ventana del almuerzo se configura en Reglas.
+          Solo puede haber un almuerzo. Su ventana se configura en Reglas.
         </p>
       ) : null}
     </section>

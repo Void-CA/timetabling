@@ -24,6 +24,11 @@ export interface Scenario {
   pauses: Pause[];
 }
 
+export interface Preset extends Scenario {
+  id: string;
+  name: string;
+}
+
 export interface PauseRequest extends Pause {
   startWindow?: PauseStartWindow;
 }

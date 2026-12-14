@@ -24,7 +24,7 @@ export function Controls({ scenario, onChange, onReset }: ControlsProps) {
       <div className="section-heading">
         <h2>Parámetros</h2>
         <button type="button" className="ghost-button small" onClick={onReset}>
-          ULSA
+          Restablecer
         </button>
       </div>
 
@@ -33,6 +33,7 @@ export function Controls({ scenario, onChange, onReset }: ControlsProps) {
           <span>Inicio</span>
           <input
             type="time"
+            required
             value={scenario.start}
             onChange={(event) => update("start", event.target.value)}
           />
@@ -42,6 +43,7 @@ export function Controls({ scenario, onChange, onReset }: ControlsProps) {
           <span>Fin</span>
           <input
             type="time"
+            required
             value={scenario.end}
             onChange={(event) => update("end", event.target.value)}
           />
@@ -73,6 +75,10 @@ export function Controls({ scenario, onChange, onReset }: ControlsProps) {
           />
         </label>
       </div>
+
+      <p className="muted">
+        La agrupación es preferida; una pausa con ventana puede partir un grupo.
+      </p>
 
       <section className="rules-section">
         <div className="section-heading">
@@ -114,7 +120,7 @@ export function Controls({ scenario, onChange, onReset }: ControlsProps) {
         </div>
 
         <p className="muted">
-          El almuerzo debe iniciar dentro de esta ventana.
+          El almuerzo debe iniciar dentro de esta ventana. Objetivo: 12:00.
         </p>
       </section>
 

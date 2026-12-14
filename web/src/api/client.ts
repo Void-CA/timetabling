@@ -1,5 +1,20 @@
-import type { ApiErrorResponse, GridResponse, Scenario } from "../types";
+import type {
+  ApiErrorResponse,
+  GridResponse,
+  Preset,
+  Scenario,
+} from "../types";
 import { toGridRequest } from "../lib/scenario";
+
+export async function fetchPresets(signal?: AbortSignal): Promise<Preset[]> {
+  const response = await fetch("/api/v1/presets", { signal });
+
+  if (!response.ok) {
+    throw new Error(`No se pudieron cargar los presets (${response.status})`);
+  }
+
+  return (await response.json()) as Preset[];
+}
 
 export async function fetchGrid(
   scenario: Scenario,

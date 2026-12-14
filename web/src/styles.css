@@ -92,6 +92,34 @@ h1 {
   font-size: 0.92rem;
 }
 
+.preset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 6px;
+}
+
+.preset-button {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  padding: 7px 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.preset-button:hover {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.preset-button.active {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+  color: var(--accent-strong);
+}
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
