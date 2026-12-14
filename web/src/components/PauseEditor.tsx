@@ -67,6 +67,12 @@ export function PauseEditor({ pauses, onChange }: PauseEditorProps) {
           ))}
         </div>
       )}
+
+      {pauses.some((pause) => pause.kind === "eatingBreak") ? (
+        <p className="muted">
+          La ventana del almuerzo se configura en Reglas.
+        </p>
+      ) : null}
     </section>
   );
 }

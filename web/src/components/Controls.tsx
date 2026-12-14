@@ -1,4 +1,4 @@
-import type { Scenario } from "../types";
+import type { LunchPolicy, Scenario, StartWindow } from "../types";
 import { PauseEditor } from "./PauseEditor";
 
 interface ControlsProps {
@@ -10,6 +10,13 @@ interface ControlsProps {
 export function Controls({ scenario, onChange, onReset }: ControlsProps) {
   const update = <K extends keyof Scenario>(key: K, value: Scenario[K]) => {
     onChange({ ...scenario, [key]: value });
+  };
+
+  const updateWindow = (key: keyof StartWindow, value: string) => {
+    onChange({
+      ...scenario,
+      lunchWindow: { ...scenario.lunchWindow, [key]: value },
+    });
   };
 
   return (
@@ -54,7 +61,7 @@ export function Controls({ scenario, onChange, onReset }: ControlsProps) {
         </label>
 
         <label className="field">
-          <span>Group size</span>
+          <span>Períodos / grupo</span>
           <input
             type="number"
             min={1}
@@ -66,6 +73,50 @@ export function Controls({ scenario, onChange, onReset }: ControlsProps) {
           />
         </label>
       </div>
+
+      <section className="rules-section">
+        <div className="section-heading">
+          <h3>Reglas</h3>
+        </div>
+
+        <label className="field">
+          <span>Almuerzo</span>
+          <select
+            value={scenario.lunchPolicy}
+            onChange={(event) =>
+              update("lunchPolicy", event.target.value as LunchPolicy)
+            }
+          >
+            <option value="always">Siempre</option>
+            <option value="requiredFrom6Hours">Desde 6 h</option>
+            <option value="optional">Opcional</option>
+          </select>
+        </label>
+
+        <div className="field-grid">
+          <label className="field">
+            <span>Ventana desde</span>
+            <input
+              type="time"
+              value={scenario.lunchWindow.earliest}
+              onChange={(event) => updateWindow("earliest", event.target.value)}
+            />
+          </label>
+
+          <label className="field">
+            <span>Ventana hasta</span>
+            <input
+              type="time"
+              value={scenario.lunchWindow.latest}
+              onChange={(event) => updateWindow("latest", event.target.value)}
+            />
+          </label>
+        </div>
+
+        <p className="muted">
+          El almuerzo debe iniciar dentro de esta ventana.
+        </p>
+      </section>
 
       <PauseEditor
         pauses={scenario.pauses}

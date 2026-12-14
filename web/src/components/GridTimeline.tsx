@@ -1,10 +1,17 @@
 import type { BlockDto, BlockKind } from "../types";
 
 const COLORS: Record<BlockKind, string> = {
-  academic: "#2563eb",
-  break: "#f59e0b",
-  eatingBreak: "#10b981",
-  unavailable: "#94a3b8",
+  academic: "#1f6f4a",
+  break: "#7c9a5e",
+  eatingBreak: "#3d7d68",
+  unavailable: "#9aab9f",
+};
+
+const LABEL_COLORS: Record<BlockKind, string> = {
+  academic: "#f6fbf7",
+  break: "#f6fbf7",
+  eatingBreak: "#f6fbf7",
+  unavailable: "#1d3026",
 };
 
 const LABELS: Record<BlockKind, string> = {
@@ -12,6 +19,13 @@ const LABELS: Record<BlockKind, string> = {
   break: "Break",
   eatingBreak: "Eating break",
   unavailable: "Unavailable",
+};
+
+const SHORT_LABELS: Record<BlockKind, string> = {
+  academic: "A",
+  break: "B",
+  eatingBreak: "E",
+  unavailable: "U",
 };
 
 const LEGEND: BlockKind[] = [
@@ -95,7 +109,7 @@ export function GridTimeline({ blocks }: GridTimelineProps) {
           const left = x(toMinutes(block.start));
           const right = x(toMinutes(block.end));
           const blockWidth = Math.max(1, right - left);
-          const showLabel = blockWidth > 64;
+          const showLabel = blockWidth > 18;
 
           return (
             <g key={`${block.start}-${block.end}-${index}`}>
@@ -118,8 +132,9 @@ export function GridTimeline({ blocks }: GridTimelineProps) {
                   y={82}
                   textAnchor="middle"
                   className="timeline-block-label"
+                  fill={LABEL_COLORS[block.kind]}
                 >
-                  {LABELS[block.kind]}
+                  {SHORT_LABELS[block.kind]}
                 </text>
               ) : null}
             </g>

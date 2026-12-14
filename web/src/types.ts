@@ -2,6 +2,13 @@ export type PauseKind = "break" | "eatingBreak";
 
 export type BlockKind = "academic" | PauseKind | "unavailable";
 
+export type LunchPolicy = "always" | "requiredFrom6Hours" | "optional";
+
+export interface StartWindow {
+  earliest: string;
+  latest: string;
+}
+
 export interface Pause {
   kind: PauseKind;
   minutes: number;
@@ -12,7 +19,22 @@ export interface Scenario {
   end: string;
   periodMinutes: number;
   groupSize: number;
+  lunchPolicy: LunchPolicy;
+  lunchWindow: StartWindow;
   pauses: Pause[];
+}
+
+export interface PauseRequest extends Pause {
+  startWindow?: StartWindow;
+}
+
+export interface GridRequest {
+  start: string;
+  end: string;
+  periodMinutes: number;
+  groupSize: number;
+  lunchPolicy: LunchPolicy;
+  pauses: PauseRequest[];
 }
 
 export interface BlockDto {

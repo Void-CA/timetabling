@@ -10,6 +10,11 @@ const ULSA: Scenario = {
   end: "16:40",
   periodMinutes: 50,
   groupSize: 2,
+  lunchPolicy: "always",
+  lunchWindow: {
+    earliest: "11:00",
+    latest: "13:00",
+  },
   pauses: [
     { kind: "break", minutes: 20 },
     { kind: "eatingBreak", minutes: 80 },
@@ -54,16 +59,11 @@ export function App() {
   return (
     <main className="app">
       <header className="app-header">
-        <div>
-          <p className="eyebrow">Timetabling</p>
-          <h1>Explorador de grilla</h1>
-          <p className="subtitle">
-            Variá la plantilla de la jornada y observá cómo cambia su estructura.
-          </p>
-        </div>
-        <button className="ghost-button" onClick={() => setScenario(ULSA)}>
-          Restablecer ULSA
-        </button>
+        <p className="eyebrow">Timetabling</p>
+        <h1>Explorador de grilla</h1>
+        <p className="subtitle">
+          Ajustá la plantilla y observá la estructura del día.
+        </p>
       </header>
 
       <div className="workspace">
