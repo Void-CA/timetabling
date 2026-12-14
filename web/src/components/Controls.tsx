@@ -1,4 +1,4 @@
-import type { LunchPolicy, Scenario, StartWindow } from "../types";
+import type { LunchPolicy, Scenario, PauseStartWindow } from "../types";
 import { PauseEditor } from "./PauseEditor";
 
 interface ControlsProps {
@@ -12,7 +12,7 @@ export function Controls({ scenario, onChange, onReset }: ControlsProps) {
     onChange({ ...scenario, [key]: value });
   };
 
-  const updateWindow = (key: keyof StartWindow, value: string) => {
+  const updateWindow = (key: keyof PauseStartWindow, value: string) => {
     onChange({
       ...scenario,
       lunchWindow: { ...scenario.lunchWindow, [key]: value },

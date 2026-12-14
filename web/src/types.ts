@@ -4,7 +4,7 @@ export type BlockKind = "academic" | PauseKind | "unavailable";
 
 export type LunchPolicy = "always" | "requiredFrom6Hours" | "optional";
 
-export interface StartWindow {
+export interface PauseStartWindow {
   earliest: string;
   latest: string;
 }
@@ -20,12 +20,12 @@ export interface Scenario {
   periodMinutes: number;
   groupSize: number;
   lunchPolicy: LunchPolicy;
-  lunchWindow: StartWindow;
+  lunchWindow: PauseStartWindow;
   pauses: Pause[];
 }
 
 export interface PauseRequest extends Pause {
-  startWindow?: StartWindow;
+  startWindow?: PauseStartWindow;
 }
 
 export interface GridRequest {

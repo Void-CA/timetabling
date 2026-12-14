@@ -1,3 +1,4 @@
+import { formatClock, timeToMinutes } from "../lib/time";
 import type { BlockDto, BlockKind } from "../types";
 
 const COLORS: Record<BlockKind, string> = {
@@ -39,24 +40,13 @@ interface GridTimelineProps {
   blocks: BlockDto[];
 }
 
-function toMinutes(time: string): number {
-  const [hours, minutes] = time.split(":").map(Number);
-  return hours * 60 + minutes;
-}
-
-function formatHour(minutes: number): string {
-  const hours = Math.floor(minutes / 60) % 24;
-  const rest = minutes % 60;
-  return `${String(hours).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
-}
-
 export function GridTimeline({ blocks }: GridTimelineProps) {
   if (blocks.length === 0) {
     return <div className="empty-state">La plantilla no generó bloques.</div>;
   }
 
-  const start = Math.min(...blocks.map((block) => toMinutes(block.start)));
-  const end = Math.max(...blocks.map((block) => toMinutes(block.end)));
+  const start = Math.min(...blocks.map((block) => timeToMinutes(block.start)));
+  const end = Math.max(...blocks.map((block) => timeToMinutes(block.end)));
   const span = Math.max(1, end - start);
   const width = 1000;
   const height = 170;
@@ -100,14 +90,14 @@ export function GridTimeline({ blocks }: GridTimelineProps) {
               textAnchor="middle"
               className="timeline-label"
             >
-              {formatHour(tick)}
+              {formatClock(tick)}
             </text>
           </g>
         ))}
 
         {blocks.map((block, index) => {
-          const left = x(toMinutes(block.start));
-          const right = x(toMinutes(block.end));
+          const left = x(timeToMinutes(block.start));
+          const right = x(timeToMinutes(block.end));
           const blockWidth = Math.max(1, right - left);
           const showLabel = blockWidth > 18;
 

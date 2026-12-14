@@ -1,33 +1,19 @@
+import { formatDuration } from "../lib/time";
 import type { GridReportDto } from "../types";
 
 interface MetricsPanelProps {
   report: GridReportDto;
 }
 
-function formatMinutes(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-
-  if (hours === 0) {
-    return `${rest} min`;
-  }
-
-  if (rest === 0) {
-    return `${hours} h`;
-  }
-
-  return `${hours} h ${rest} min`;
-}
-
 export function MetricsPanel({ report }: MetricsPanelProps) {
   const items = [
     {
       label: "Extensión",
-      value: formatMinutes(report.totalSpanMinutes),
+      value: formatDuration(report.totalSpanMinutes),
     },
     {
       label: "Capacidad académica",
-      value: formatMinutes(report.academicCapacityMinutes),
+      value: formatDuration(report.academicCapacityMinutes),
     },
     {
       label: "Utilización",
@@ -35,15 +21,15 @@ export function MetricsPanel({ report }: MetricsPanelProps) {
     },
     {
       label: "Break",
-      value: formatMinutes(report.breakMinutes),
+      value: formatDuration(report.breakMinutes),
     },
     {
       label: "Eating break",
-      value: formatMinutes(report.eatingBreakMinutes),
+      value: formatDuration(report.eatingBreakMinutes),
     },
     {
       label: "Unavailable",
-      value: formatMinutes(report.unavailableMinutes),
+      value: formatDuration(report.unavailableMinutes),
     },
     {
       label: "Bloques académicos",
