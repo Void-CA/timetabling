@@ -29,6 +29,26 @@ fn ulsa() -> DayTemplate {
     .unwrap()
 }
 
+fn academic_groups(schedule: &DaySchedule) -> Vec<usize> {
+    let mut groups = Vec::new();
+    let mut count = 0;
+
+    for block in schedule.blocks() {
+        if block.is_academic() {
+            count += 1;
+        } else if count > 0 {
+            groups.push(count);
+            count = 0;
+        }
+    }
+
+    if count > 0 {
+        groups.push(count);
+    }
+
+    groups
+}
+
 fn pauses(schedule: &DaySchedule) -> Vec<Block> {
     schedule
         .blocks()
@@ -181,6 +201,32 @@ fn el_almuerzo_puede_partir_un_grupo() {
 
     assert_eq!(lunch.start(), at(11, 40));
     assert_eq!(pauses(&schedule).len(), 3);
+}
+
+#[test]
+fn prefiere_completar_el_grupo_antes_del_almuerzo() {
+    let template = DayTemplate::new(
+        at(8, 10),
+        at(17, 0),
+        DTimeSpan::from_minutes(50),
+        2,
+        vec![
+            pause(BlockKind::Break, 20),
+            pause(BlockKind::EatingBreak, 80),
+            pause(BlockKind::Break, 20),
+        ],
+    )
+    .unwrap();
+
+    let schedule = template.build().unwrap();
+    let lunch = schedule
+        .blocks()
+        .iter()
+        .find(|block| block.kind() == BlockKind::EatingBreak)
+        .unwrap();
+
+    assert_eq!(lunch.start(), at(11, 50));
+    assert_eq!(academic_groups(&schedule), vec![2, 2, 2, 2]);
 }
 
 #[test]

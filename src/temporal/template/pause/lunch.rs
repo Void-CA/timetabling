@@ -26,4 +26,8 @@ impl LunchPolicy {
         )
         .expect("ventana de almuerzo válida")
     }
+
+    pub fn target() -> DTime {
+        DTime::new(12, 0, 0).expect("hora válida")
+    }
 }
