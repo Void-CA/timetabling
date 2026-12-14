@@ -1,3 +1,4 @@
+use crate::temporal::PauseRule;
 use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
@@ -10,15 +11,6 @@ pub enum TemplateError {
     PeriodExceedsDay { period: DTimeSpan, span: DTimeSpan },
 }
 
-/// Regla de plantilla para insertar un descanso o almuerzo.
-///
-/// No es un [`Block`] porque no tiene una posición absoluta: se materializa al
-/// construir el horario.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PauseRule {
-    kind: BlockKind,
-    duration: DTimeSpan,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DayTemplate {
@@ -29,27 +21,7 @@ pub struct DayTemplate {
     pauses: Vec<PauseRule>,
 }
 
-impl PauseRule {
-    pub fn new(kind: BlockKind, duration: DTimeSpan) -> Result<Self, TemplateError> {
-        if duration.is_zero() {
-            return Err(TemplateError::ZeroPause);
-        }
 
-        if !matches!(kind, BlockKind::Break | BlockKind::EatingBreak) {
-            return Err(TemplateError::InvalidPauseKind);
-        }
-
-        Ok(Self { kind, duration })
-    }
-
-    pub fn kind(&self) -> BlockKind {
-        self.kind
-    }
-
-    pub fn duration(&self) -> DTimeSpan {
-        self.duration
-    }
-}
 
 impl DayTemplate {
     pub fn new(

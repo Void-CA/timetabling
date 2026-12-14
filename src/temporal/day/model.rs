@@ -9,10 +9,6 @@ pub enum DayError {
     ExceedsDay { duration: DTimeSpan },
 }
 
-/// La jornada concreta: una secuencia validada de bloques.
-///
-/// Es la única fuente de verdad temporal. No contiene ventanas, interrupciones
-/// ni métricas derivadas; eso pertenece a los consumidores del horario.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DaySchedule {
     blocks: Vec<Block>,

@@ -1,6 +1,7 @@
 use std::fmt;
 
-use super::model::{PauseRule, TemplateError};
+use super::model::{TemplateError};
+use super::pause::PauseRule;
 
 impl fmt::Display for PauseRule {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
