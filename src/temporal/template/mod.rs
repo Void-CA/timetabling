@@ -6,4 +6,4 @@ mod pause;
 mod tests;
 
 pub use self::model::{DayTemplate, TemplateError};
-pub use self::pause::PauseRule;
+pub use self::pause::{PauseRule, break_pause, eating_break_pause};

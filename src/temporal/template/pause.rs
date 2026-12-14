@@ -31,3 +31,15 @@ impl PauseRule {
         self.duration
     }
 }
+
+pub fn pause(kind: BlockKind, minutes: u32) -> PauseRule {
+    PauseRule::new(kind, DTimeSpan::from_minutes(minutes)).expect("pausa válida")
+}
+
+pub fn break_pause(minutes: u32) -> PauseRule {
+    pause(BlockKind::Break, minutes)
+}
+
+pub fn eating_break_pause(minutes: u32) -> PauseRule {
+    pause(BlockKind::EatingBreak, minutes)
+}

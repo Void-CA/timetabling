@@ -1,12 +1,10 @@
 use crate::prelude::*;
-
+use crate::temporal::{break_pause, eating_break_pause};
 pub fn at(hour: u8, minutes: u8) -> DTime {
     DTime::new(hour, minutes, 0).expect("hora válida")
 }
 
-pub fn pause(kind: BlockKind, minutes: u32) -> PauseRule {
-    PauseRule::new(kind, DTimeSpan::from_minutes(minutes)).expect("pausa válida")
-}
+
 
 pub fn ulsa() -> DayTemplate {
     DayTemplate::new(
@@ -15,9 +13,9 @@ pub fn ulsa() -> DayTemplate {
         DTimeSpan::from_minutes(50),
         2,
         vec![
-            pause(BlockKind::Break, 20),
-            pause(BlockKind::EatingBreak, 80),
-            pause(BlockKind::Break, 20),
+            break_pause(20),
+            eating_break_pause(80),
+            break_pause(20),
         ],
     )
     .expect("plantilla válida")
