@@ -10,6 +10,15 @@ fn construye_desde_cada_unidad() {
 }
 
 #[test]
+fn convierte_minutos_sin_overflow() {
+    assert_eq!(
+        DTimeSpan::checked_from_minutes(1_440),
+        Some(DTimeSpan::from_minutes(1_440))
+    );
+    assert_eq!(DTimeSpan::checked_from_minutes(u32::MAX), None);
+}
+
+#[test]
 fn descompone_en_horas_minutos_segundos() {
     let span = DTimeSpan::from_seconds(5_025);
 

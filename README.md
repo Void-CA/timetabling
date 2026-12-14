@@ -38,21 +38,37 @@ pnpm dev
 ## Producción
 
 ```bash
-make serve
+cd web
+pnpm build
+cd ..
+cargo run --release
 ```
 
-Equivale a compilar el frontend, compilar el backend en release y servirlo todo desde Axum en `http://127.0.0.1:3000`.
-
-Axum sirve `web/dist` y la API en `/api/v1`.
+Axum sirve `web/dist` y la API en `/api/v1` en `http://127.0.0.1:3000`.
 
 ## Comandos
 
+El Makefile es intencionalmente mínimo:
+
 ```bash
 make help       # lista los comandos
-make test       # tests Rust + chequeo TypeScript
-make fmt        # cargo fmt
-make clean      # limpia builds
-make distclean  # limpia builds y node_modules
+make install    # instala dependencias del frontend
+make dev        # levanta backend y frontend
+make backend    # solo Axum
+make frontend   # solo Vite
+make build      # build frontend + Rust release
+```
+
+Tests y limpieza se ejecutan directamente:
+
+```bash
+cargo test
+cd web && pnpm check
+```
+
+```bash
+cargo clean
+rm -rf web/dist
 ```
 
 ## API

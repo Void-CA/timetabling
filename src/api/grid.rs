@@ -9,6 +9,10 @@ use crate::temporal::template::{
 };
 use crate::temporal::time::{DTime, DTimeSpan};
 
+const MAX_MINUTES: u32 = 24 * 60;
+const MAX_PAUSES: usize = 32;
+const MAX_GROUP_SIZE: u32 = 64;
+
 pub(super) async fn grid(Json(request): Json<GridRequest>) -> Result<Json<GridResponse>, ApiError> {
     build_response(request).map(Json)
 }
@@ -17,21 +21,48 @@ fn build_response(request: GridRequest) -> Result<GridResponse, ApiError> {
     let start = parse_time(&request.start, "start")?;
     let end = parse_time(&request.end, "end")?;
     let lunch_policy = parse_lunch_policy(request.lunch_policy.as_deref())?;
+
+    if request.period_minutes > MAX_MINUTES {
+        return Err(ApiError::validation(
+            "period_too_long",
+            "la duración del período no puede superar las 24 horas",
+            "periodMinutes",
+        ));
+    }
+
+    if request.group_size > MAX_GROUP_SIZE {
+        return Err(ApiError::validation(
+            "invalid_group_size",
+            "el tamaño de grupo es demasiado grande",
+            "groupSize",
+        ));
+    }
+
+    if request.pauses.len() > MAX_PAUSES {
+        return Err(ApiError::validation(
+            "too_many_pauses",
+            "la plantilla tiene demasiadas pausas",
+            "pauses",
+        ));
+    }
+
+    let period = DTimeSpan::checked_from_minutes(request.period_minutes).ok_or_else(|| {
+        ApiError::validation(
+            "period_too_long",
+            "la duración del período es inválida",
+            "periodMinutes",
+        )
+    })?;
+
     let pauses = request
         .pauses
         .into_iter()
         .map(parse_pause)
         .collect::<Result<Vec<_>, _>>()?;
 
-    let template = DayTemplate::new(
-        start,
-        end,
-        DTimeSpan::from_minutes(request.period_minutes),
-        request.group_size,
-        pauses,
-    )
-    .map_err(map_template_error)?
-    .with_lunch_policy(lunch_policy);
+    let template = DayTemplate::new(start, end, period, request.group_size, pauses)
+        .map_err(map_template_error)?
+        .with_lunch_policy(lunch_policy);
 
     let day = template.build().map_err(map_template_error)?;
 
@@ -85,7 +116,22 @@ fn parse_pause(pause: PauseRequest) -> Result<PauseRule, ApiError> {
         }
     };
 
-    let duration = DTimeSpan::from_minutes(pause.minutes);
+    if pause.minutes > MAX_MINUTES {
+        return Err(ApiError::validation(
+            "invalid_pause_duration",
+            "la duración de la pausa no puede superar las 24 horas",
+            "pauses",
+        ));
+    }
+
+    let duration = DTimeSpan::checked_from_minutes(pause.minutes).ok_or_else(|| {
+        ApiError::validation(
+            "invalid_pause_duration",
+            "la duración de la pausa es inválida",
+            "pauses",
+        )
+    })?;
+
     let window = match pause.start_window {
         Some(window) => Some(
             PauseStartWindow::new(
@@ -287,5 +333,49 @@ mod tests {
 
         assert_eq!(error.code, "pause_window_missed");
         assert_eq!(error.field, Some("pauses"));
+    }
+
+    #[test]
+    fn rechaza_periodo_excesivo_sin_overflow() {
+        let mut request = ulsa_request();
+        request.period_minutes = u32::MAX;
+
+        let error = build_response(request).unwrap_err();
+
+        assert_eq!(error.code, "period_too_long");
+        assert_eq!(error.field, Some("periodMinutes"));
+    }
+
+    #[test]
+    fn rechaza_pausa_excesiva_sin_overflow() {
+        let mut request = ulsa_request();
+        request.pauses[0].minutes = u32::MAX;
+
+        let error = build_response(request).unwrap_err();
+
+        assert_eq!(error.code, "invalid_pause_duration");
+        assert_eq!(error.field, Some("pauses"));
+    }
+
+    #[test]
+    fn rechaza_demasiadas_pausas() {
+        let mut request = ulsa_request();
+        request.pauses = (0..33).map(|_| pause("break", 20)).collect();
+
+        let error = build_response(request).unwrap_err();
+
+        assert_eq!(error.code, "too_many_pauses");
+        assert_eq!(error.field, Some("pauses"));
+    }
+
+    #[test]
+    fn rechaza_grupo_excesivo() {
+        let mut request = ulsa_request();
+        request.group_size = 65;
+
+        let error = build_response(request).unwrap_err();
+
+        assert_eq!(error.code, "invalid_group_size");
+        assert_eq!(error.field, Some("groupSize"));
     }
 }

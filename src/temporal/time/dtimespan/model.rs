@@ -20,6 +20,13 @@ impl DTimeSpan {
         }
     }
 
+    pub const fn checked_from_minutes(minutes: u32) -> Option<Self> {
+        match minutes.checked_mul(Self::SECONDS_PER_MINUTE) {
+            Some(seconds) => Some(Self { seconds }),
+            None => None,
+        }
+    }
+
     pub const fn from_hours(hours: u32) -> Self {
         Self {
             seconds: hours * Self::SECONDS_PER_HOUR,
