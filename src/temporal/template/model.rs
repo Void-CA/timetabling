@@ -11,7 +11,6 @@ pub enum TemplateError {
     PeriodExceedsDay { period: DTimeSpan, span: DTimeSpan },
 }
 
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DayTemplate {
     start: DTime,
@@ -20,8 +19,6 @@ pub struct DayTemplate {
     group_size: u32,
     pauses: Vec<PauseRule>,
 }
-
-
 
 impl DayTemplate {
     pub fn new(

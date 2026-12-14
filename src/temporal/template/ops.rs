@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::model::{TemplateError};
+use super::model::TemplateError;
 use super::pause::PauseRule;
 
 impl fmt::Display for PauseRule {
