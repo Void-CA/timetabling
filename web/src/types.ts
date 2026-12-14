@@ -1,0 +1,47 @@
+export type PauseKind = "break" | "eatingBreak";
+
+export type BlockKind = "academic" | PauseKind | "unavailable";
+
+export interface Pause {
+  kind: PauseKind;
+  minutes: number;
+}
+
+export interface Scenario {
+  start: string;
+  end: string;
+  periodMinutes: number;
+  groupSize: number;
+  pauses: Pause[];
+}
+
+export interface BlockDto {
+  start: string;
+  end: string;
+  kind: BlockKind;
+  minutes: number;
+}
+
+export interface GridReportDto {
+  totalSpanMinutes: number;
+  academicCapacityMinutes: number;
+  utilization: number;
+  breakMinutes: number;
+  eatingBreakMinutes: number;
+  unavailableMinutes: number;
+  academicBlocks: number;
+  capacityWindows: number;
+}
+
+export interface GridResponse {
+  blocks: BlockDto[];
+  report: GridReportDto;
+}
+
+export interface ApiErrorResponse {
+  error: {
+    code: string;
+    message: string;
+    field?: string;
+  };
+}
