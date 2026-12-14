@@ -1,4 +1,4 @@
-use super::{DayTemplate, LunchPolicy, PauseRule, StartWindow, TemplateError};
+use super::{DayTemplate, LunchPolicy, PauseRule, TemplateError};
 use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
@@ -275,37 +275,6 @@ fn rechaza_periodo_mayor_que_la_jornada() {
 }
 
 #[test]
-fn rechaza_pausa_cero() {
-    assert_eq!(
-        PauseRule::new(BlockKind::Break, DTimeSpan::zero()),
-        Err(TemplateError::ZeroPause)
-    );
-}
-
-#[test]
-fn rechaza_pausa_que_no_sea_descanso_o_almuerzo() {
-    assert_eq!(
-        PauseRule::new(BlockKind::Academic, DTimeSpan::from_minutes(20)),
-        Err(TemplateError::InvalidPauseKind)
-    );
-    assert_eq!(
-        PauseRule::new(BlockKind::Unavailable, DTimeSpan::from_minutes(20)),
-        Err(TemplateError::InvalidPauseKind)
-    );
-}
-
-#[test]
-fn rechaza_ventana_invertida() {
-    assert_eq!(
-        StartWindow::new(at(13, 0), at(11, 0)),
-        Err(TemplateError::InvalidPauseWindow {
-            earliest: at(13, 0),
-            latest: at(11, 0),
-        })
-    );
-}
-
-#[test]
 fn exige_almuerzo_si_la_politica_es_always() {
     let template =
         DayTemplate::new(at(8, 0), at(12, 0), DTimeSpan::from_minutes(50), 2, vec![]).unwrap();
@@ -384,9 +353,7 @@ fn rechaza_ventana_de_almuerzo_inalcanzable() {
 }
 
 #[test]
-fn muestra_pausas_y_errores() {
-    assert_eq!(pause(BlockKind::Break, 20).to_string(), "Break 00:20:00");
-    assert_eq!(BlockKind::EatingBreak.to_string(), "EatingBreak");
+fn muestra_errores_del_template() {
     assert_eq!(
         TemplateError::ZeroGroupSize.to_string(),
         "un grupo debe tener al menos un período académico"

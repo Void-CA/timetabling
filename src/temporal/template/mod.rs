@@ -1,5 +1,4 @@
 mod error;
-mod lunch;
 mod model;
 mod ops;
 mod pause;
@@ -8,6 +7,5 @@ mod pause;
 mod tests;
 
 pub use self::error::TemplateError;
-pub use self::lunch::LunchPolicy;
 pub use self::model::DayTemplate;
-pub use self::pause::{PauseRule, StartWindow, break_pause, eating_break_pause};
+pub use self::pause::{LunchPolicy, PauseRule, PauseStartWindow, break_pause, eating_break_pause};

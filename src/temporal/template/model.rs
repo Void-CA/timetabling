@@ -2,8 +2,7 @@ use crate::temporal::TemplateError;
 use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
-use super::lunch::LunchPolicy;
-use super::pause::PauseRule;
+use super::pause::{LunchPolicy, PauseRule};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DayTemplate {

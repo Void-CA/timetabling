@@ -11,5 +11,5 @@ pub use crate::assignment::{
 };
 pub use crate::temporal::{
     Block, BlockKind, DTime, DTimeSpan, DayError, DaySchedule, DayTemplate, LunchPolicy, PauseRule,
-    StartWindow, TemplateError, TimeError,
+    PauseStartWindow, TemplateError, TimeError,
 };

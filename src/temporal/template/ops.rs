@@ -1,13 +1,6 @@
 use std::fmt;
 
 use super::TemplateError;
-use super::pause::PauseRule;
-
-impl fmt::Display for PauseRule {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} {}", self.kind(), self.duration())
-    }
-}
 
 impl fmt::Display for TemplateError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

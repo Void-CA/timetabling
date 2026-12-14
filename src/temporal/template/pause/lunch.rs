@@ -1,4 +1,5 @@
-use crate::temporal::time::DTimeSpan;
+use super::window::PauseStartWindow;
+use crate::temporal::time::{DTime, DTimeSpan};
 
 /// Política de obligatoriedad del almuerzo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -16,5 +17,13 @@ impl LunchPolicy {
             Self::RequiredIfAtLeast(minimum) => span >= *minimum,
             Self::Optional => false,
         }
+    }
+
+    pub fn default_window() -> PauseStartWindow {
+        PauseStartWindow::new(
+            DTime::new(11, 0, 0).expect("hora válida"),
+            DTime::new(13, 0, 0).expect("hora válida"),
+        )
+        .expect("ventana de almuerzo válida")
     }
 }

@@ -4,7 +4,9 @@ use super::dto::{BlockResponse, GridReportResponse, GridRequest, GridResponse, P
 use super::error::ApiError;
 use crate::evaluation::GridReport;
 use crate::temporal::day::{BlockKind, DaySchedule};
-use crate::temporal::template::{DayTemplate, LunchPolicy, PauseRule, StartWindow, TemplateError};
+use crate::temporal::template::{
+    DayTemplate, LunchPolicy, PauseRule, PauseStartWindow, TemplateError,
+};
 use crate::temporal::time::{DTime, DTimeSpan};
 
 pub(super) async fn grid(Json(request): Json<GridRequest>) -> Result<Json<GridResponse>, ApiError> {
@@ -86,7 +88,7 @@ fn parse_pause(pause: PauseRequest) -> Result<PauseRule, ApiError> {
     let duration = DTimeSpan::from_minutes(pause.minutes);
     let window = match pause.start_window {
         Some(window) => Some(
-            StartWindow::new(
+            PauseStartWindow::new(
                 parse_time(&window.earliest, "pauses")?,
                 parse_time(&window.latest, "pauses")?,
             )
@@ -96,7 +98,7 @@ fn parse_pause(pause: PauseRequest) -> Result<PauseRule, ApiError> {
     };
 
     match window {
-        Some(window) => PauseRule::with_window(kind, duration, Some(window)),
+        Some(window) => PauseRule::with_start_window(kind, duration, Some(window)),
         None => PauseRule::new(kind, duration),
     }
     .map_err(map_template_error)
