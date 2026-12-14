@@ -1,15 +1,9 @@
-use crate::temporal::PauseRule;
+use crate::temporal::TemplateError;
 use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum TemplateError {
-    ZeroPeriod,
-    ZeroGroupSize,
-    ZeroPause,
-    InvalidPauseKind,
-    PeriodExceedsDay { period: DTimeSpan, span: DTimeSpan },
-}
+use super::lunch::LunchPolicy;
+use super::pause::PauseRule;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DayTemplate {
@@ -18,6 +12,7 @@ pub struct DayTemplate {
     period: DTimeSpan,
     group_size: u32,
     pauses: Vec<PauseRule>,
+    lunch_policy: LunchPolicy,
 }
 
 impl DayTemplate {
@@ -48,7 +43,13 @@ impl DayTemplate {
             period,
             group_size,
             pauses,
+            lunch_policy: LunchPolicy::Always,
         })
+    }
+
+    pub fn with_lunch_policy(mut self, policy: LunchPolicy) -> Self {
+        self.lunch_policy = policy;
+        self
     }
 
     pub fn start(&self) -> DTime {
@@ -71,48 +72,114 @@ impl DayTemplate {
         &self.pauses
     }
 
+    pub fn lunch_policy(&self) -> LunchPolicy {
+        self.lunch_policy
+    }
+
     pub fn declared_span(&self) -> DTimeSpan {
         self.end - self.start
     }
 
-    pub fn build(&self) -> DaySchedule {
+    pub fn build(&self) -> Result<DaySchedule, TemplateError> {
         let span = self.declared_span();
-        let group = self.period * self.group_size;
+        let lunch_count = self
+            .pauses
+            .iter()
+            .filter(|pause| pause.kind() == BlockKind::EatingBreak)
+            .count();
+
+        if lunch_count > 1 {
+            return Err(TemplateError::MultipleLunchPauses);
+        }
+
+        if lunch_count == 0 && self.lunch_policy.requires_lunch(span) {
+            return Err(TemplateError::MissingLunch);
+        }
 
         let mut blocks = Vec::new();
         let mut cursor = self.start;
         let mut elapsed = DTimeSpan::zero();
-        let mut pauses = self.pauses.iter();
+        let mut group_count = 0;
+        let mut pause_index = 0;
 
         loop {
-            if elapsed + group > span {
+            if let Some(pause) = self.pauses.get(pause_index) {
+                let can_place_now = match pause.window() {
+                    Some(window) => window.contains(cursor),
+                    None => group_count >= self.group_size,
+                };
+
+                if can_place_now {
+                    if elapsed + pause.duration() > span {
+                        return Err(TemplateError::PauseDoesNotFit {
+                            kind: pause.kind(),
+                            duration: pause.duration(),
+                            remaining: span - elapsed,
+                        });
+                    }
+
+                    blocks.push(block(cursor, cursor + pause.duration(), pause.kind()));
+                    cursor = cursor + pause.duration();
+                    elapsed = elapsed + pause.duration();
+                    group_count = 0;
+                    pause_index += 1;
+                    continue;
+                }
+
+                if let Some(window) = pause.window()
+                    && cursor > window.latest()
+                {
+                    return Err(TemplateError::PauseWindowMissed {
+                        kind: pause.kind(),
+                        earliest: window.earliest(),
+                        latest: window.latest(),
+                    });
+                }
+            }
+
+            if elapsed + self.period > span {
                 break;
             }
 
-            for _ in 0..self.group_size {
-                blocks.push(academic(cursor, self.period));
-                cursor = cursor + self.period;
-                elapsed = elapsed + self.period;
+            if let Some(window) = self.pauses.get(pause_index).and_then(PauseRule::window)
+                && cursor < window.earliest()
+                && cursor + self.period > window.latest()
+            {
+                return Err(TemplateError::PauseWindowMissed {
+                    kind: self.pauses[pause_index].kind(),
+                    earliest: window.earliest(),
+                    latest: window.latest(),
+                });
             }
 
-            let Some(pause) = pauses.next() else {
-                break;
+            blocks.push(academic(cursor, self.period));
+            cursor = cursor + self.period;
+            elapsed = elapsed + self.period;
+            group_count += 1;
+        }
+
+        if let Some(pause) = self.pauses.get(pause_index) {
+            return match pause.window() {
+                Some(window) => Err(TemplateError::PauseWindowMissed {
+                    kind: pause.kind(),
+                    earliest: window.earliest(),
+                    latest: window.latest(),
+                }),
+                None => Err(TemplateError::PauseDoesNotFit {
+                    kind: pause.kind(),
+                    duration: pause.duration(),
+                    remaining: span - elapsed,
+                }),
             };
-
-            if elapsed + pause.duration() > span {
-                break;
-            }
-
-            blocks.push(block(cursor, cursor + pause.duration(), pause.kind()));
-            cursor = cursor + pause.duration();
-            elapsed = elapsed + pause.duration();
         }
 
-        if cursor != self.end {
-            blocks.push(block(cursor, self.end, BlockKind::Unavailable));
+        let remaining = span - elapsed;
+
+        if !remaining.is_zero() {
+            blocks.push(block(cursor, cursor + remaining, BlockKind::Unavailable));
         }
 
-        DaySchedule::new(blocks).expect("la plantilla genera un horario válido")
+        Ok(DaySchedule::new(blocks).expect("la plantilla genera un horario válido"))
     }
 }
 

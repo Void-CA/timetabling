@@ -1,4 +1,4 @@
-use super::{DayTemplate, PauseRule, TemplateError};
+use super::{DayTemplate, LunchPolicy, PauseRule, StartWindow, TemplateError};
 use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
@@ -29,6 +29,15 @@ fn ulsa() -> DayTemplate {
     .unwrap()
 }
 
+fn pauses(schedule: &DaySchedule) -> Vec<Block> {
+    schedule
+        .blocks()
+        .iter()
+        .copied()
+        .filter(|block| matches!(block.kind(), BlockKind::Break | BlockKind::EatingBreak))
+        .collect()
+}
+
 #[test]
 fn reproduce_la_jornada_de_ulsa() {
     let expected = DaySchedule::new(vec![
@@ -46,12 +55,12 @@ fn reproduce_la_jornada_de_ulsa() {
     ])
     .unwrap();
 
-    assert_eq!(ulsa().build(), expected);
+    assert_eq!(ulsa().build().unwrap(), expected);
 }
 
 #[test]
 fn cubre_la_jornada_sin_bloques_vacios() {
-    let schedule = ulsa().build();
+    let schedule = ulsa().build().unwrap();
 
     assert_eq!(schedule.blocks().len(), 11);
     assert_eq!(schedule.academic_blocks().count(), 8);
@@ -69,7 +78,7 @@ fn cubre_la_jornada_sin_bloques_vacios() {
 
 #[test]
 fn encadena_cada_grupo_con_su_pausa() {
-    let schedule = ulsa().build();
+    let schedule = ulsa().build().unwrap();
     let kinds: Vec<BlockKind> = schedule.blocks().iter().map(Block::kind).collect();
 
     assert_eq!(
@@ -105,7 +114,7 @@ fn deja_el_remanente_como_unavailable() {
     )
     .unwrap();
 
-    let schedule = template.build();
+    let schedule = template.build().unwrap();
     let last = schedule.blocks().last().unwrap();
 
     assert_eq!(last.kind(), BlockKind::Unavailable);
@@ -114,26 +123,89 @@ fn deja_el_remanente_como_unavailable() {
 }
 
 #[test]
-fn se_detiene_cuando_se_agotan_las_pausas() {
+fn periodo_corto_coloca_todas_las_pausas() {
     let template = DayTemplate::new(
         at(8, 0),
-        at(10, 40),
-        DTimeSpan::from_minutes(50),
+        at(16, 40),
+        DTimeSpan::from_minutes(5),
         2,
-        vec![pause(BlockKind::Break, 20)],
+        vec![
+            pause(BlockKind::Break, 20),
+            pause(BlockKind::EatingBreak, 80),
+            pause(BlockKind::Break, 20),
+        ],
     )
     .unwrap();
 
-    let schedule = template.build();
-    let last = schedule.blocks().last().unwrap();
+    let schedule = template.build().unwrap();
+    let pauses = pauses(&schedule);
+    let lunch = schedule
+        .blocks()
+        .iter()
+        .find(|block| block.kind() == BlockKind::EatingBreak)
+        .unwrap();
 
-    assert_eq!(schedule.blocks().len(), 4);
-    assert_eq!(last.kind(), BlockKind::Unavailable);
-    assert_eq!(last.duration(), DTimeSpan::from_minutes(40));
+    assert_eq!(pauses.len(), 3);
+    assert!(schedule.academic_blocks().count() > 8);
+    assert_eq!(lunch.start(), at(11, 0));
+    assert_eq!(lunch.duration(), DTimeSpan::from_minutes(80));
+    assert!(
+        schedule
+            .blocks()
+            .iter()
+            .all(|block| block.kind() != BlockKind::Unavailable)
+    );
 }
 
 #[test]
-fn grupos_de_un_periodo_alternan_pausas() {
+fn el_almuerzo_puede_partir_un_grupo() {
+    let template = DayTemplate::new(
+        at(8, 0),
+        at(16, 40),
+        DTimeSpan::from_minutes(50),
+        3,
+        vec![
+            pause(BlockKind::Break, 20),
+            pause(BlockKind::EatingBreak, 80),
+            pause(BlockKind::Break, 20),
+        ],
+    )
+    .unwrap();
+
+    let schedule = template.build().unwrap();
+    let lunch = schedule
+        .blocks()
+        .iter()
+        .find(|block| block.kind() == BlockKind::EatingBreak)
+        .unwrap();
+
+    assert_eq!(lunch.start(), at(11, 40));
+    assert_eq!(pauses(&schedule).len(), 3);
+}
+
+#[test]
+fn ventana_de_almuerzo_es_inclusiva() {
+    let template = DayTemplate::new(
+        at(8, 0),
+        at(16, 40),
+        DTimeSpan::from_minutes(300),
+        1,
+        vec![pause(BlockKind::EatingBreak, 80)],
+    )
+    .unwrap();
+
+    let schedule = template.build().unwrap();
+    let lunch = schedule
+        .blocks()
+        .iter()
+        .find(|block| block.kind() == BlockKind::EatingBreak)
+        .unwrap();
+
+    assert_eq!(lunch.start(), at(13, 0));
+}
+
+#[test]
+fn pausas_sin_ventana_se_insertan_por_grupo() {
     let template = DayTemplate::new(
         at(8, 0),
         at(10, 0),
@@ -141,18 +213,25 @@ fn grupos_de_un_periodo_alternan_pausas() {
         1,
         vec![pause(BlockKind::Break, 20)],
     )
-    .unwrap();
+    .unwrap()
+    .with_lunch_policy(LunchPolicy::Optional);
 
-    let schedule = template.build();
-    let academic: Vec<DTimeSpan> = schedule.academic_blocks().map(Block::duration).collect();
+    let schedule = template.build().unwrap();
 
     assert_eq!(schedule.blocks().len(), 3);
-    assert_eq!(academic, vec![DTimeSpan::from_minutes(50); 2]);
+    assert_eq!(schedule.blocks()[1].kind(), BlockKind::Break);
+    assert_eq!(
+        schedule
+            .academic_blocks()
+            .map(Block::duration)
+            .collect::<Vec<_>>(),
+        vec![DTimeSpan::from_minutes(50); 2]
+    );
 }
 
 #[test]
 fn genera_lo_mismo_en_cada_construccion() {
-    assert_eq!(ulsa().build(), ulsa().build());
+    assert_eq!(ulsa().build().unwrap(), ulsa().build().unwrap());
 }
 
 #[test]
@@ -165,6 +244,7 @@ fn expone_sus_parametros() {
     assert_eq!(template.group_size(), 2);
     assert_eq!(template.pauses().len(), 3);
     assert_eq!(template.declared_span(), DTimeSpan::from_minutes(520));
+    assert_eq!(template.lunch_policy(), LunchPolicy::Always);
 }
 
 #[test]
@@ -215,6 +295,95 @@ fn rechaza_pausa_que_no_sea_descanso_o_almuerzo() {
 }
 
 #[test]
+fn rechaza_ventana_invertida() {
+    assert_eq!(
+        StartWindow::new(at(13, 0), at(11, 0)),
+        Err(TemplateError::InvalidPauseWindow {
+            earliest: at(13, 0),
+            latest: at(11, 0),
+        })
+    );
+}
+
+#[test]
+fn exige_almuerzo_si_la_politica_es_always() {
+    let template =
+        DayTemplate::new(at(8, 0), at(12, 0), DTimeSpan::from_minutes(50), 2, vec![]).unwrap();
+
+    assert_eq!(template.build(), Err(TemplateError::MissingLunch));
+}
+
+#[test]
+fn permite_sin_almuerzo_si_la_jornada_es_corta() {
+    let template = DayTemplate::new(at(8, 0), at(12, 0), DTimeSpan::from_minutes(50), 2, vec![])
+        .unwrap()
+        .with_lunch_policy(LunchPolicy::RequiredIfAtLeast(DTimeSpan::from_hours(6)));
+
+    assert!(template.build().is_ok());
+}
+
+#[test]
+fn exige_almuerzo_si_la_jornada_supera_el_minimo() {
+    let template = DayTemplate::new(at(8, 0), at(16, 0), DTimeSpan::from_minutes(50), 2, vec![])
+        .unwrap()
+        .with_lunch_policy(LunchPolicy::RequiredIfAtLeast(DTimeSpan::from_hours(6)));
+
+    assert_eq!(template.build(), Err(TemplateError::MissingLunch));
+}
+
+#[test]
+fn rechaza_multiples_almuerzos() {
+    let template = DayTemplate::new(
+        at(8, 0),
+        at(16, 40),
+        DTimeSpan::from_minutes(50),
+        2,
+        vec![
+            pause(BlockKind::EatingBreak, 80),
+            pause(BlockKind::EatingBreak, 80),
+        ],
+    )
+    .unwrap();
+
+    assert_eq!(template.build(), Err(TemplateError::MultipleLunchPauses));
+}
+
+#[test]
+fn rechaza_pausa_que_no_cabe() {
+    let template = DayTemplate::new(
+        at(8, 0),
+        at(8, 30),
+        DTimeSpan::from_minutes(10),
+        2,
+        vec![pause(BlockKind::Break, 20)],
+    )
+    .unwrap()
+    .with_lunch_policy(LunchPolicy::Optional);
+
+    assert!(matches!(
+        template.build(),
+        Err(TemplateError::PauseDoesNotFit { .. })
+    ));
+}
+
+#[test]
+fn rechaza_ventana_de_almuerzo_inalcanzable() {
+    let template = DayTemplate::new(
+        at(8, 0),
+        at(16, 40),
+        DTimeSpan::from_minutes(320),
+        2,
+        vec![pause(BlockKind::EatingBreak, 80)],
+    )
+    .unwrap();
+
+    assert!(matches!(
+        template.build(),
+        Err(TemplateError::PauseWindowMissed { .. })
+    ));
+}
+
+#[test]
 fn muestra_pausas_y_errores() {
     assert_eq!(pause(BlockKind::Break, 20).to_string(), "Break 00:20:00");
     assert_eq!(BlockKind::EatingBreak.to_string(), "EatingBreak");
@@ -225,6 +394,19 @@ fn muestra_pausas_y_errores() {
     assert_eq!(
         TemplateError::InvalidPauseKind.to_string(),
         "una pausa solo puede ser un descanso o un almuerzo"
+    );
+    assert_eq!(
+        TemplateError::MissingLunch.to_string(),
+        "la jornada requiere un almuerzo"
+    );
+    assert_eq!(
+        TemplateError::PauseWindowMissed {
+            kind: BlockKind::EatingBreak,
+            earliest: at(11, 0),
+            latest: at(13, 0),
+        }
+        .to_string(),
+        "la pausa EatingBreak debe iniciar entre 11:00 y 13:00"
     );
     assert_eq!(
         TemplateError::PeriodExceedsDay {

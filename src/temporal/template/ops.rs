@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::model::TemplateError;
+use super::TemplateError;
 use super::pause::PauseRule;
 
 impl fmt::Display for PauseRule {
@@ -22,8 +22,38 @@ impl fmt::Display for TemplateError {
             TemplateError::InvalidPauseKind => {
                 f.write_str("una pausa solo puede ser un descanso o un almuerzo")
             }
+            TemplateError::InvalidPauseWindow { earliest, latest } => {
+                write!(
+                    f,
+                    "la ventana de inicio {earliest}–{latest} no tiene un orden válido"
+                )
+            }
             TemplateError::PeriodExceedsDay { period, span } => {
                 write!(f, "el período {period} no cabe en una jornada de {span}")
+            }
+            TemplateError::PauseDoesNotFit {
+                kind,
+                duration,
+                remaining,
+            } => {
+                write!(
+                    f,
+                    "la pausa {kind} de {duration} no cabe; quedan {remaining} de jornada"
+                )
+            }
+            TemplateError::PauseWindowMissed {
+                kind,
+                earliest,
+                latest,
+            } => {
+                write!(
+                    f,
+                    "la pausa {kind} debe iniciar entre {earliest} y {latest}"
+                )
+            }
+            TemplateError::MissingLunch => f.write_str("la jornada requiere un almuerzo"),
+            TemplateError::MultipleLunchPauses => {
+                f.write_str("solo puede haber un almuerzo en la plantilla")
             }
         }
     }

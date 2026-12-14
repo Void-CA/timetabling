@@ -7,6 +7,8 @@ pub struct GridRequest {
     pub end: String,
     pub period_minutes: u32,
     pub group_size: u32,
+    #[serde(default)]
+    pub lunch_policy: Option<String>,
     pub pauses: Vec<PauseRequest>,
 }
 
@@ -15,6 +17,15 @@ pub struct GridRequest {
 pub struct PauseRequest {
     pub kind: String,
     pub minutes: u32,
+    #[serde(default)]
+    pub start_window: Option<WindowRequest>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowRequest {
+    pub earliest: String,
+    pub latest: String,
 }
 
 #[derive(Debug, Serialize)]

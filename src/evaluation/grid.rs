@@ -91,6 +91,7 @@ mod tests {
         )
         .unwrap()
         .build()
+        .unwrap()
     }
 
     #[test]
@@ -117,7 +118,8 @@ mod tests {
             vec![break_pause(20), eating_break_pause(80), break_pause(20)],
         )
         .unwrap()
-        .build();
+        .build()
+        .unwrap();
         let report = GridReport::from_schedule(&day);
 
         assert_eq!(report.unavailable_time, DTimeSpan::from_minutes(20));

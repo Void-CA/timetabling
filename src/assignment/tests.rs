@@ -54,6 +54,7 @@ fn ulsa() -> DaySchedule {
     )
     .unwrap()
     .build()
+    .unwrap()
 }
 
 fn class(duration: u32) -> Activity {
