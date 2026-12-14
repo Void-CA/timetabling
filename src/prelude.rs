@@ -9,5 +9,5 @@
 pub use crate::assignment::{Activity, ActivityError, ActivityType, Placement, SplitPolicy};
 pub use crate::temporal::{
     Block, BlockKind, DTime, DTimeSpan, DayError, DaySchedule, DayTemplate, Interruption,
-    PauseRule, Run, TemplateError, TimeError,
+    PauseRule, TemplateError, TimeError,
 };

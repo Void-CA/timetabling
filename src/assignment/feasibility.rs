@@ -1,7 +1,8 @@
 use std::ops::Range;
 
 use super::activity::{Activity, SplitPolicy};
-use crate::temporal::day::{BlockKind, Interruption, Run};
+use super::plan::Plan;
+use crate::temporal::day::{BlockKind, Interruption};
 use crate::temporal::time::{DTime, DTimeSpan};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,25 +37,26 @@ impl Limits {
 }
 
 pub(crate) fn limits(
-    runs: &[Run],
-    interruptions: &[Interruption],
+    plan: &Plan,
     start: DTime,
-    run_range: Range<usize>,
+    window_range: Range<usize>,
     activity: &Activity,
 ) -> Option<Limits> {
-    if run_range.start >= run_range.end || run_range.end > runs.len() {
+    let windows = plan.windows();
+
+    if window_range.start >= window_range.end || window_range.end > windows.len() {
         return None;
     }
 
-    if !runs[run_range.start].contains(start) {
+    if !windows[window_range.start].contains(start) {
         return None;
     }
 
     let (max_interruptions, breaks, eating_breaks, min_chunk) =
         policy_limits(activity.split_policy());
 
-    let mut capacities = Vec::with_capacity(run_range.len());
-    let first = runs[run_range.start].end() - start;
+    let mut capacities = Vec::with_capacity(window_range.len());
+    let first = windows[window_range.start].end() - start;
 
     if first < min_chunk {
         return None;
@@ -62,8 +64,8 @@ pub(crate) fn limits(
 
     capacities.push(first);
 
-    for run in &runs[run_range.start + 1..run_range.end] {
-        let duration = run.duration();
+    for window in &windows[window_range.start + 1..window_range.end] {
+        let duration = window.duration();
 
         if duration < min_chunk {
             return None;
@@ -72,7 +74,7 @@ pub(crate) fn limits(
         capacities.push(duration);
     }
 
-    let crossed = interruptions[run_range.start..run_range.end - 1].to_vec();
+    let crossed = plan.interruptions()[window_range.start..window_range.end - 1].to_vec();
 
     if crossed.len() as u32 > max_interruptions {
         return None;

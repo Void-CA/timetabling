@@ -3,6 +3,7 @@ pub mod activity;
 mod feasibility;
 mod methods;
 mod placement;
+mod plan;
 
 #[cfg(test)]
 mod tests;

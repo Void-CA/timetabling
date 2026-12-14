@@ -1,10 +1,12 @@
+use std::fmt;
+
 use super::block::Block;
 use crate::temporal::time::{DTime, DTimeSpan};
 
-/// Episodio no académico entre dos runs consecutivos.
+/// Episodio no académico entre dos ventanas académicas consecutivas.
 ///
-/// Sus bloques cubren todo el intervalo entre el final de un run y el inicio
-/// del siguiente, incluidos los huecos sintetizados como `Unavailable`.
+/// Sus bloques cubren todo el intervalo entre el final de una ventana y el
+/// inicio de la siguiente, incluidos los huecos sintetizados como `Unavailable`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Interruption {
     blocks: Vec<Block>,
@@ -37,5 +39,19 @@ impl Interruption {
 
     pub fn duration(&self) -> DTimeSpan {
         self.end() - self.start()
+    }
+}
+
+impl fmt::Display for Interruption {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for (index, block) in self.blocks().iter().enumerate() {
+            if index > 0 {
+                f.write_str(" + ")?;
+            }
+
+            write!(f, "{} {}", block.kind(), block.duration())?;
+        }
+
+        Ok(())
     }
 }

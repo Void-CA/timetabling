@@ -11,9 +11,8 @@ pub enum DayError {
 
 /// La jornada concreta: una secuencia validada de bloques.
 ///
-/// Es la única fuente de verdad temporal. Sus vistas derivadas
-/// ([`DaySchedule::runs`], [`DaySchedule::interruptions`] y
-/// [`DaySchedule::period_starts`]) se calculan a partir de ella.
+/// Es la única fuente de verdad temporal. No contiene ventanas, interrupciones
+/// ni métricas derivadas; eso pertenece a los consumidores del horario.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DaySchedule {
     blocks: Vec<Block>,

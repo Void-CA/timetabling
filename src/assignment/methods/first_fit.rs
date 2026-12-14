@@ -1,46 +1,44 @@
-use crate::temporal::day::{Block, BlockKind, DaySchedule, Interruption, Run};
-use crate::temporal::time::{DTime, DTimeSpan};
-
 use super::super::activity::Activity;
 use super::super::feasibility::limits;
 use super::super::placement::Placement;
+use super::super::plan::Plan;
+use crate::temporal::day::{Block, BlockKind, DaySchedule, Interruption};
+use crate::temporal::time::{DTime, DTimeSpan};
 
 impl Placement {
     pub fn find(day: &DaySchedule, activity: &Activity) -> Vec<Placement> {
-        let runs = day.runs();
-        let interruptions = day.interruptions();
+        let plan = Plan::from_day(day);
 
-        Self::iter(&runs, &interruptions, activity).collect()
+        Self::iter(day, &plan, activity).collect()
     }
 
     pub fn can_host(day: &DaySchedule, activity: &Activity) -> bool {
-        let runs = day.runs();
-        let interruptions = day.interruptions();
+        let plan = Plan::from_day(day);
 
-        Self::iter(&runs, &interruptions, activity).next().is_some()
+        Self::iter(day, &plan, activity).next().is_some()
     }
 
     fn iter<'a>(
-        runs: &'a [Run],
-        interruptions: &'a [Interruption],
+        day: &'a DaySchedule,
+        plan: &'a Plan,
         activity: &'a Activity,
     ) -> impl Iterator<Item = Placement> + 'a {
-        runs.iter()
-            .flat_map(|run| run.period_starts())
-            .filter_map(move |start| Self::at(runs, interruptions, start, activity))
+        day.blocks()
+            .iter()
+            .filter(|block| block.is_academic())
+            .map(Block::start)
+            .filter_map(move |start| Self::at(plan, start, activity))
     }
 
-    fn at(
-        runs: &[Run],
-        interruptions: &[Interruption],
-        start: DTime,
-        activity: &Activity,
-    ) -> Option<Placement> {
-        let run_index = runs.iter().position(|run| run.contains(start))?;
+    fn at(plan: &Plan, start: DTime, activity: &Activity) -> Option<Placement> {
+        let window_index = plan
+            .windows()
+            .iter()
+            .position(|window| window.contains(start))?;
         let duration = activity.duration();
 
-        for end in run_index + 1..=runs.len() {
-            let limits = limits(runs, interruptions, start, run_index..end, activity)?;
+        for end in window_index + 1..=plan.windows().len() {
+            let limits = limits(plan, start, window_index..end, activity)?;
 
             if limits.fits(duration) {
                 let pieces = distribute(limits.capacities(), duration, limits.min_chunk());
