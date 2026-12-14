@@ -1,4 +1,4 @@
-use super::{DayTemplate, LunchPolicy, PauseRule, TemplateError};
+use super::{DayTemplate, LunchPolicy, PauseRule, PauseStartWindow, TemplateError};
 use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
@@ -230,6 +230,37 @@ fn prefiere_completar_el_grupo_antes_del_almuerzo() {
 }
 
 #[test]
+fn no_inserta_pausas_consecutivas() {
+    let lunch_window = PauseStartWindow::new(at(10, 50), at(12, 0)).unwrap();
+    let template = DayTemplate::new(
+        at(8, 0),
+        at(16, 40),
+        DTimeSpan::from_minutes(50),
+        3,
+        vec![
+            pause(BlockKind::Break, 20),
+            PauseRule::with_start_window(
+                BlockKind::EatingBreak,
+                DTimeSpan::from_minutes(80),
+                Some(lunch_window),
+            )
+            .unwrap(),
+        ],
+    )
+    .unwrap()
+    .with_lunch_policy(LunchPolicy::Optional);
+
+    let schedule = template.build().unwrap();
+    let lunch = schedule
+        .blocks()
+        .iter()
+        .find(|block| block.kind() == BlockKind::EatingBreak)
+        .unwrap();
+
+    assert_eq!(lunch.start(), at(11, 40));
+}
+
+#[test]
 fn ventana_de_almuerzo_es_inclusiva() {
     let template = DayTemplate::new(
         at(8, 0),
@@ -326,6 +357,21 @@ fn exige_almuerzo_si_la_politica_es_always() {
         DayTemplate::new(at(8, 0), at(12, 0), DTimeSpan::from_minutes(50), 2, vec![]).unwrap();
 
     assert_eq!(template.build(), Err(TemplateError::MissingLunch));
+}
+
+#[test]
+fn la_politica_de_seis_horas_incluye_el_limite() {
+    let exact = DayTemplate::new(at(8, 0), at(14, 0), DTimeSpan::from_minutes(50), 2, vec![])
+        .unwrap()
+        .with_lunch_policy(LunchPolicy::RequiredIfAtLeast(DTimeSpan::from_hours(6)));
+
+    assert_eq!(exact.build(), Err(TemplateError::MissingLunch));
+
+    let shorter = DayTemplate::new(at(8, 0), at(13, 59), DTimeSpan::from_minutes(50), 2, vec![])
+        .unwrap()
+        .with_lunch_policy(LunchPolicy::RequiredIfAtLeast(DTimeSpan::from_hours(6)));
+
+    assert!(shorter.build().is_ok());
 }
 
 #[test]

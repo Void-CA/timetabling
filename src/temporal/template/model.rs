@@ -227,7 +227,7 @@ impl DayTemplate {
         let mut best_fallback: Option<(u32, usize)> = None;
         let mut saw_window_boundary = false;
 
-        if window.contains(current_cursor) {
+        if current_group > 0 && window.contains(current_cursor) {
             saw_window_boundary = true;
 
             if current_elapsed + pause.duration() <= span {
