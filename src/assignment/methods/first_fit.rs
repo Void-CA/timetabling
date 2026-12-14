@@ -1,8 +1,9 @@
 use super::super::activity::Activity;
 use super::super::feasibility::limits;
+use super::super::interruption::Interruption;
 use super::super::placement::Placement;
 use super::super::plan::Plan;
-use crate::temporal::day::{Block, BlockKind, DaySchedule, Interruption};
+use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
 impl Placement {

@@ -1,4 +1,5 @@
-use crate::temporal::day::{Block, BlockKind, DaySchedule, Interruption};
+use super::interruption::Interruption;
+use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

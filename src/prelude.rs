@@ -6,8 +6,10 @@
 //! use crate::prelude::*;
 //! ```
 
-pub use crate::assignment::{Activity, ActivityError, ActivityType, Placement, SplitPolicy};
+pub use crate::assignment::{
+    Activity, ActivityError, ActivityType, Interruption, Placement, SplitPolicy,
+};
 pub use crate::temporal::{
-    Block, BlockKind, DTime, DTimeSpan, DayError, DaySchedule, DayTemplate, Interruption,
-    PauseRule, TemplateError, TimeError,
+    Block, BlockKind, DTime, DTimeSpan, DayError, DaySchedule, DayTemplate, PauseRule,
+    TemplateError, TimeError,
 };

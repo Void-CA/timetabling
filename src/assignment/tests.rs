@@ -3,8 +3,9 @@ use std::ops::Range;
 use super::Placement;
 use super::activity::{Activity, ActivityType, SplitPolicy};
 use super::feasibility::{Limits, limits as window_limits};
+use super::interruption::Interruption;
 use super::plan::Plan;
-use crate::temporal::day::{Block, BlockKind, DaySchedule, Interruption};
+use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::template::{DayTemplate, PauseRule};
 use crate::temporal::time::{DTime, DTimeSpan};
 

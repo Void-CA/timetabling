@@ -1,6 +1,7 @@
 use std::fmt;
 
-use crate::temporal::day::{Block, Interruption};
+use super::interruption::Interruption;
+use crate::temporal::day::Block;
 use crate::temporal::time::{DTime, DTimeSpan};
 
 /// Asignación concreta de una actividad a un horario.

@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::block::Block;
+use crate::temporal::day::Block;
 use crate::temporal::time::{DTime, DTimeSpan};
 
 /// Episodio no académico entre dos ventanas académicas consecutivas.

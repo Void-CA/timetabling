@@ -1,8 +1,9 @@
 use std::ops::Range;
 
 use super::activity::{Activity, SplitPolicy};
+use super::interruption::Interruption;
 use super::plan::Plan;
-use crate::temporal::day::{BlockKind, Interruption};
+use crate::temporal::day::BlockKind;
 use crate::temporal::time::{DTime, DTimeSpan};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
