@@ -75,8 +75,12 @@ rm -rf web/dist
 
 ```http
 GET  /api/v1/health
+GET  /api/v1/presets
 POST /api/v1/grid
 ```
+
+`GET /api/v1/presets` devuelve los presets compartidos por la UI y el backend
+(`ULSA 2026`, `ULSA 2027`).
 
 Ejemplo:
 

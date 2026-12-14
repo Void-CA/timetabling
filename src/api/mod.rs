@@ -1,6 +1,10 @@
 mod dto;
 mod error;
 mod grid;
+mod presets;
+
+#[cfg(test)]
+mod tests;
 
 use axum::Json;
 use axum::Router;
@@ -12,6 +16,7 @@ pub fn router() -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/grid", post(grid::grid))
+        .route("/presets", get(presets::presets))
 }
 
 async fn health() -> Json<HealthResponse> {
