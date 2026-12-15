@@ -12,8 +12,9 @@ El modelo de dominio está documentado en
 se construye desde biblioteca (constructores y `Institution::builder`) o
 mediante parámetros de API/UI, sin importación de archivos. Incluye entidades
 institucionales (áreas, materias, cohortes, grupos, secciones, docentes y
-espacios), calendario semanal con bloques reservados, excepciones por sección
-y reglas duras de validación.
+espacios), calendario semanal con bloques reservados, excepciones por sección,
+reglas duras de validación y una capa de evaluación con carga docente,
+utilización, cobertura de demanda y cota orientativa de capacidad.
 
 Los horarios en `docs/as-is/` son únicamente material de análisis de
 referencia; no forman parte del runtime ni de la entrada del sistema.

@@ -126,14 +126,28 @@ Excepciones confirmadas en ULSA:
 10. Consistencia de docente por sección y, si la sección lo fija, coincidencia.
 11. Ninguna sesión dentro de un bloque reservado institucional.
 
-## 5. Indicadores blandos
+## 5. Evaluación y diagnóstico
 
-- Carga docente semanal: recomendada `20` períodos; alerta por encima de `30`.
-  Se reporta, no invalida el plan.
-- Preferencia: evitar que un mismo docente dicte dos materias distintas al
-  mismo grupo.
-- Escenarios: `baseline` + deltas tipados (aulas, docentes, secciones/grupos,
-  plantilla temporal y reservas); misma batería de métricas para comparar.
+La capa `institution::evaluation` consume el análisis del validador (mismas
+asignaciones resueltas, sin duplicar reglas) y produce un `EvaluationReport`:
+
+- **Carga docente**: períodos semanales por docente y estado según
+  `TeacherLoadPolicy` (`WithinRecommended`, `AboveRecommended`, `Alert`).
+  Recomendada `20`, alerta por encima de `30`; se reporta, no invalida el plan.
+- **Preferencia blanda**: docentes que dictan dos materias distintas a un mismo
+  `StudentGroup`.
+- **Utilización**: por espacio y por docente (`used_periods`,
+  `available_periods`, `ratio`), contando solo bloques académicos disponibles
+  según calendario, disponibilidad declarada y reservas institucionales.
+- **Uso por franja/día**: `SlotUsage` por bloque académico y día.
+- **Cobertura y déficit**: `SectionCoverage` por sección (sesiones/períodos
+  requeridos, programados y sin ubicar) y `DemandSummary` agregado.
+- **Cota orientativa de capacidad**: `CapacitySummary` con períodos requeridos
+  y programados frente a capacidad semanal de espacios y docentes y pico
+  simultáneo. Es una cota superior orientativa, no un diagnóstico óptimo.
+- **Escenarios**: pendientes; serán `baseline` + deltas tipados (aulas,
+  docentes, secciones/grupos, plantilla temporal y reservas) comparados con la
+  misma batería de métricas.
 
 ## 6. Entrada, validación y diagnóstico
 
