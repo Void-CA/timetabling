@@ -1,3 +1,6 @@
 /target
 /web/node_modules
 /web/dist
+
+# Datos personales de estudiantes (no versionar)
+docs/as-is/sources/students/*.csv
