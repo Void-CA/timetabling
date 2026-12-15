@@ -1,0 +1,17 @@
+pub mod builder;
+pub mod model;
+pub mod plan;
+pub mod validation;
+
+#[cfg(test)]
+mod tests;
+
+pub use self::builder::InstitutionBuilder;
+pub use self::model::{
+    Area, AvailabilityWindow, Cohort, Institution, Section, Space, StudentGroup, Subject, Teacher,
+    TeacherLoadPolicy, session_layout, valid_session_layout_override,
+};
+pub use self::plan::{SessionAssignment, WeeklyPlan};
+pub use self::validation::{
+    AssignmentRef, ModelError, OverlapKind, UnplacedSession, ValidationReport, Validator, Violation,
+};
