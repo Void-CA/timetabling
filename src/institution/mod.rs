@@ -1,4 +1,5 @@
 pub mod builder;
+mod error;
 pub mod model;
 pub mod plan;
 pub mod validation;
@@ -7,11 +8,12 @@ pub mod validation;
 mod tests;
 
 pub use self::builder::InstitutionBuilder;
+pub use self::error::ModelError;
 pub use self::model::{
     Area, AvailabilityWindow, Cohort, Institution, Section, Space, StudentGroup, Subject, Teacher,
     TeacherLoadPolicy, session_layout, valid_session_layout_override,
 };
 pub use self::plan::{SessionAssignment, WeeklyPlan};
 pub use self::validation::{
-    AssignmentRef, ModelError, OverlapKind, UnplacedSession, ValidationReport, Validator, Violation,
+    AssignmentRef, OverlapKind, UnplacedSession, ValidationReport, Validator, Violation,
 };
