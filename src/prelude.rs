@@ -10,9 +10,11 @@ pub use crate::assignment::{
     Activity, ActivityError, ActivityType, Interruption, Placement, SplitPolicy,
 };
 pub use crate::institution::{
-    Area, AvailabilityWindow, Cohort, Institution, InstitutionBuilder, Section, SessionAssignment,
-    Space, StudentGroup, Subject, Teacher, TeacherLoadPolicy, ValidationReport, Validator,
-    WeeklyPlan, session_layout, valid_session_layout_override,
+    Area, AvailabilityWindow, CapacitySummary, Cohort, DemandSummary, EvaluationReport,
+    Institution, InstitutionBuilder, Section, SectionCoverage, SessionAssignment, SlotUsage, Space,
+    SpaceUtilization, StudentGroup, Subject, Teacher, TeacherGroupPreference, TeacherLoad,
+    TeacherLoadPolicy, TeacherLoadStatus, TeacherUtilization, ValidationReport, Validator,
+    WeeklyPlan, evaluate, session_layout, valid_session_layout_override,
 };
 pub use crate::temporal::{
     Block, BlockKind, DTime, DTimeSpan, DayError, DaySchedule, DayTemplate, LunchPolicy, PauseRule,

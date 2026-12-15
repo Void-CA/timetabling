@@ -6,6 +6,7 @@ use crate::temporal::{
     eating_break_pause,
 };
 
+mod evaluation;
 mod exceptions;
 mod model;
 mod session;

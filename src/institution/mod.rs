@@ -1,5 +1,6 @@
 pub mod builder;
 mod error;
+pub mod evaluation;
 pub mod model;
 pub mod plan;
 pub mod validation;
@@ -9,6 +10,10 @@ mod tests;
 
 pub use self::builder::InstitutionBuilder;
 pub use self::error::ModelError;
+pub use self::evaluation::{
+    CapacitySummary, DemandSummary, EvaluationReport, SectionCoverage, SlotUsage, SpaceUtilization,
+    TeacherGroupPreference, TeacherLoad, TeacherLoadStatus, TeacherUtilization, evaluate,
+};
 pub use self::model::{
     Area, AvailabilityWindow, Cohort, Institution, Section, Space, StudentGroup, Subject, Teacher,
     TeacherLoadPolicy, session_layout, valid_session_layout_override,
