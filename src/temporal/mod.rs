@@ -1,6 +1,7 @@
 pub mod day;
 pub mod template;
 pub mod time;
+pub mod week;
 
 pub use self::day::{Block, BlockKind, DayError, DaySchedule};
 pub use self::template::{
@@ -8,3 +9,4 @@ pub use self::template::{
     eating_break_pause,
 };
 pub use self::time::{DTime, DTimeSpan, TimeError};
+pub use self::week::{ReservedWindow, WeekCalendar, Weekday};
