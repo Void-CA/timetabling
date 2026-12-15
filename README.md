@@ -1,10 +1,22 @@
 # timetabling
 
-Explorador web de la estructura temporal de una jornada.
+Explorador web de la estructura temporal de una jornada y base de un modelo
+institucional para planificación académica y análisis de capacidad.
 
 - Backend: Rust + Axum.
-- Core: `temporal`, `assignment`, `evaluation`.
+- Core: `temporal`, `institution`, `assignment`, `evaluation`.
 - Frontend: React + Vite + TypeScript.
+
+El modelo de dominio está documentado en
+[`docs/domain-spec.md`](docs/domain-spec.md). Es un modelo **paramétrico**:
+se construye desde biblioteca (constructores y `Institution::builder`) o
+mediante parámetros de API/UI, sin importación de archivos. Incluye entidades
+institucionales (áreas, materias, cohortes, grupos, secciones, docentes y
+espacios), calendario semanal con bloques reservados, excepciones por sección
+y reglas duras de validación.
+
+Los horarios en `docs/as-is/` son únicamente material de análisis de
+referencia; no forman parte del runtime ni de la entrada del sistema.
 
 ## Desarrollo
 
