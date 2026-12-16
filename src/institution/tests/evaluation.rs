@@ -214,14 +214,12 @@ fn calcula_utilizacion_y_uso_por_franja() {
 }
 
 #[test]
-fn calcula_cota_de_capacidad_y_excluye_reservas() {
+fn calcula_cota_de_disponibilidad_y_excluye_reservas() {
     let report = evaluate(&base_institution(), &valid_plan());
-    assert_eq!(report.capacity.required_periods, 7);
-    assert_eq!(report.capacity.scheduled_periods, 7);
-    assert_eq!(report.capacity.space_period_capacity, 96);
-    assert_eq!(report.capacity.teacher_period_capacity, 96);
-    assert_eq!(report.capacity.peak_space_capacity, 2);
-    assert_eq!(report.capacity.peak_teacher_capacity, 2);
+    assert_eq!(report.availability_bounds.space_period_bound, 96);
+    assert_eq!(report.availability_bounds.teacher_period_bound, 96);
+    assert_eq!(report.availability_bounds.peak_space_bound, 2);
+    assert_eq!(report.availability_bounds.peak_teacher_bound, 2);
 
     let mut institution = base_institution();
     institution.calendar = calendar().with_reserved(vec![ReservedWindow::new(
@@ -234,8 +232,8 @@ fn calcula_cota_de_capacidad_y_excluye_reservas() {
 
     assert!(report.is_valid());
     assert_eq!(report.slot_usage.len(), 46);
-    assert_eq!(report.capacity.space_period_capacity, 92);
-    assert_eq!(report.capacity.teacher_period_capacity, 92);
+    assert_eq!(report.availability_bounds.space_period_bound, 92);
+    assert_eq!(report.availability_bounds.teacher_period_bound, 92);
 }
 
 #[test]
@@ -261,7 +259,7 @@ fn respeta_disponibilidad_en_utilizacion_y_capacidad() {
     assert_eq!(t1.available_periods, 4);
     assert!(approx(t1.ratio, 3.0 / 4.0));
     // t2 sigue disponible en los 48 slots; t1 solo en 4.
-    assert_eq!(report.capacity.teacher_period_capacity, 52);
+    assert_eq!(report.availability_bounds.teacher_period_bound, 52);
 }
 
 #[test]
@@ -277,5 +275,8 @@ fn evaluacion_con_modelo_invalido_no_produce_metricas() {
     assert!(report.space_utilization.is_empty());
     assert!(report.coverage.is_empty());
     assert_eq!(report.demand, DemandSummary::default());
-    assert_eq!(report.capacity, CapacitySummary::default());
+    assert_eq!(
+        report.availability_bounds,
+        AvailabilityBoundSummary::default()
+    );
 }

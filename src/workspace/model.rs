@@ -1,15 +1,17 @@
 use crate::institution::model::Institution;
 use crate::institution::plan::WeeklyPlan;
 
+use super::provenance::ProvenanceRegistry;
+
 /// Unidad de trabajo de la aplicación: institución base + plan semanal activo.
-///
-/// Los escenarios y la persistencia se incorporarán en esta misma capa.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Workspace {
     pub id: String,
     pub name: String,
     pub institution: Institution,
     pub plan: WeeklyPlan,
+    #[serde(default)]
+    pub provenance: ProvenanceRegistry,
 }
 
 impl Workspace {
@@ -24,6 +26,19 @@ impl Workspace {
             name: name.into(),
             institution,
             plan,
+            provenance: ProvenanceRegistry::new(),
         }
     }
+
+    pub fn with_provenance(mut self, provenance: ProvenanceRegistry) -> Self {
+        self.provenance = provenance;
+        self
+    }
+}
+
+/// Workspace junto con su revisión de persistencia para concurrencia optimista.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkspaceRecord {
+    pub workspace: Workspace,
+    pub revision: u64,
 }

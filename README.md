@@ -14,7 +14,9 @@ mediante parámetros de API/UI, sin importación de archivos. Incluye entidades
 institucionales (áreas, materias, cohortes, grupos, secciones, docentes y
 espacios), calendario semanal con bloques reservados, excepciones por sección,
 reglas duras de validación y una capa de evaluación con carga docente,
-utilización, cobertura de demanda y cota orientativa de capacidad.
+utilización, cobertura de demanda y cotas de disponibilidad. La capacidad
+institucional todavía no está implementada: las cotas actuales solo consideran
+disponibilidad de recursos y no compatibilidad, demanda ni restricciones.
 
 La interfaz web usa un **navbar superior** y una vista **Resumen tipo bento**
 como landing, con un seed paramétrico de ULSA editable. Las secciones son
@@ -107,13 +109,19 @@ POST /api/v1/workspace/reset
 ```
 
 - `GET /api/v1/workspace` devuelve `id`, `name`, `storage` (`sqlite` o
-  `memory`), `parameters` (institución + plan) y `results` derivados:
-  `temporal` (bloques/reporte de la jornada base y días activos), `validation`,
-  `schedule` y `evaluation`.
+  `memory`), `revision`, `provenance` (metadata sidecar), `parameters`
+  (institución + plan) y `results` derivados: `temporal` (bloques/reporte de la
+  jornada base y días activos), `validation`, `schedule` y `evaluation`.
+  `evaluation.availabilityBounds` es una cota de disponibilidad, no capacidad
+  institucional.
 - El calendario se parametriza con una **jornada base**, `excludedWeekdays`
   (universo lunes–domingo) y `reserved` generales.
-- `PUT /api/v1/workspace` recibe `{ name?, parameters: { institution, plan } }`.
+- `PUT /api/v1/workspace` recibe `{ name?, expectedRevision, parameters }`.
+  La revisión se comprueba condicionalmente en el repositorio; si no coincide
+  responde `409 workspace_conflict` sin sobrescribir.
 - `POST /api/v1/workspace/reset` restaura el seed paramétrico de ULSA.
+- El workspace persistido usa un documento con `schemaVersion` y migración al
+  cargar datos legacy; ver `docs/model-review.md` para definiciones y límites.
 
 Ejemplo:
 

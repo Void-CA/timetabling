@@ -386,12 +386,12 @@ fn flujo_completo_institucional_valido() {
     assert_eq!(support.used_periods, 0);
     assert_eq!(support.available_periods, 4);
 
-    assert_eq!(report.capacity.required_periods, 17);
-    assert_eq!(report.capacity.scheduled_periods, 17);
-    assert_eq!(report.capacity.space_period_capacity, 90);
-    assert_eq!(report.capacity.teacher_period_capacity, 94);
-    assert_eq!(report.capacity.peak_space_capacity, 3);
-    assert_eq!(report.capacity.peak_teacher_capacity, 4);
+    assert_eq!(report.demand.required_periods, 17);
+    assert_eq!(report.demand.scheduled_periods, 17);
+    assert_eq!(report.availability_bounds.space_period_bound, 90);
+    assert_eq!(report.availability_bounds.teacher_period_bound, 94);
+    assert_eq!(report.availability_bounds.peak_space_bound, 3);
+    assert_eq!(report.availability_bounds.peak_teacher_bound, 4);
 }
 
 fn conflict_plan() -> WeeklyPlan {
@@ -574,7 +574,7 @@ fn muestra_tabla_semanal_y_reportes_legibles() {
     assert!(report.contains("Utilización de espacios:"));
     assert!(report.contains("Utilización de docentes:"));
     assert!(report.contains("Uso por franja:"));
-    assert!(report.contains("Capacidad orientativa:"));
+    assert!(report.contains("Cota de disponibilidad"));
     assert!(report.contains("t-mate"));
     assert!(report.contains("Dentro de lo recomendado"));
 

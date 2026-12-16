@@ -91,8 +91,8 @@ export function CalendarView() {
           <div className="grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-4">
             <MetricCard label="Jornada" value={formatDuration(temporal.report.totalSpanMinutes)} />
             <MetricCard
-              label="Capacidad académica"
-              value={formatDuration(temporal.report.academicCapacityMinutes)}
+              label="Capacidad temporal"
+              value={formatDuration(temporal.report.temporalCapacityMinutes)}
             />
             <MetricCard
               label="Utilización"

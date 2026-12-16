@@ -1,4 +1,6 @@
+pub mod availability;
 pub mod builder;
+pub mod compatibility;
 pub mod display;
 mod error;
 pub mod evaluation;
@@ -13,8 +15,9 @@ pub use self::builder::InstitutionBuilder;
 pub use self::display::WeeklyTableView;
 pub use self::error::ModelError;
 pub use self::evaluation::{
-    CapacitySummary, DemandSummary, EvaluationReport, SectionCoverage, SlotUsage, SpaceUtilization,
-    TeacherGroupPreference, TeacherLoad, TeacherLoadStatus, TeacherUtilization, evaluate,
+    AvailabilityBoundSummary, DemandSummary, EvaluationReport, SectionCoverage, SlotUsage,
+    SpaceUtilization, TeacherGroupPreference, TeacherLoad, TeacherLoadStatus, TeacherUtilization,
+    evaluate,
 };
 pub use self::model::{
     Area, AvailabilityWindow, Cohort, Institution, Section, Space, StudentGroup, Subject, Teacher,

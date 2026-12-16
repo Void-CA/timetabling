@@ -21,13 +21,13 @@ pub(super) fn router() -> Router<ApiState> {
 }
 
 async fn get_workspace(State(state): State<ApiState>) -> Result<Json<WorkspaceResponse>, ApiError> {
-    let workspace = state
+    let record = state
         .workspaces
         .get(DEFAULT_WORKSPACE_ID)
         .map_err(map_workspace_error)?;
 
     Ok(Json(convert::workspace_response(
-        &workspace,
+        &record,
         state.workspaces.storage_kind(),
     )))
 }
@@ -36,16 +36,26 @@ async fn update_workspace(
     State(state): State<ApiState>,
     Json(request): Json<WorkspaceUpdateRequest>,
 ) -> Result<Json<WorkspaceResponse>, ApiError> {
-    let WorkspaceUpdateRequest { name, parameters } = request;
+    let WorkspaceUpdateRequest {
+        name,
+        expected_revision,
+        parameters,
+    } = request;
     let institution = convert::institution_from_dto(parameters.institution)?;
     let plan = convert::plan_from_dto(parameters.plan)?;
-    let workspace = state
+    let record = state
         .workspaces
-        .update(DEFAULT_WORKSPACE_ID, name, institution, plan)
+        .update(
+            DEFAULT_WORKSPACE_ID,
+            expected_revision,
+            name,
+            institution,
+            plan,
+        )
         .map_err(map_workspace_error)?;
 
     Ok(Json(convert::workspace_response(
-        &workspace,
+        &record,
         state.workspaces.storage_kind(),
     )))
 }
@@ -53,13 +63,13 @@ async fn update_workspace(
 async fn reset_workspace(
     State(state): State<ApiState>,
 ) -> Result<Json<WorkspaceResponse>, ApiError> {
-    let workspace = state
+    let record = state
         .workspaces
         .reset_default()
         .map_err(map_workspace_error)?;
 
     Ok(Json(convert::workspace_response(
-        &workspace,
+        &record,
         state.workspaces.storage_kind(),
     )))
 }
@@ -68,6 +78,9 @@ fn map_workspace_error(error: WorkspaceError) -> ApiError {
     match error {
         WorkspaceError::NotFound(_) => {
             ApiError::not_found("workspace_not_found", error.to_string())
+        }
+        WorkspaceError::Conflict { .. } => {
+            ApiError::conflict("workspace_conflict", error.to_string())
         }
         WorkspaceError::Storage(_) => {
             ApiError::internal("workspace_storage_error", error.to_string())

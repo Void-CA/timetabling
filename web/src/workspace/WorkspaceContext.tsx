@@ -80,6 +80,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       saveWorkspace(
         {
           name: workspace.name,
+          expectedRevision: workspace.revision,
           parameters: { institution, plan },
         },
         controller.signal,
@@ -92,7 +93,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           setLastSavedAt(new Date());
           setWorkspace((previous) =>
             previous
-              ? { ...previous, storage: response.storage, results: response.results }
+              ? {
+                  ...previous,
+                  storage: response.storage,
+                  revision: response.revision,
+                  provenance: response.provenance,
+                  results: response.results,
+                }
               : response,
           );
         })

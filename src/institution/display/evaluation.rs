@@ -153,18 +153,18 @@ impl fmt::Display for EvaluationReport {
         lines.push(render_table(&["Día", "Horario", "Sesiones"], &slot_rows));
 
         lines.push(String::new());
-        lines.push("Capacidad orientativa:".to_string());
+        lines.push(
+            "Cota de disponibilidad (solo disponibilidad; no es capacidad institucional):"
+                .to_string(),
+        );
         lines.push(format!(
-            "  Períodos requeridos: {} · programados: {}",
-            self.capacity.required_periods, self.capacity.scheduled_periods
+            "  Espacios: {} períodos-espacio/semana · pico simultáneo: {}",
+            self.availability_bounds.space_period_bound, self.availability_bounds.peak_space_bound
         ));
         lines.push(format!(
-            "  Espacios: {} períodos-disponibles/semana · pico simultáneo: {}",
-            self.capacity.space_period_capacity, self.capacity.peak_space_capacity
-        ));
-        lines.push(format!(
-            "  Docentes: {} períodos-disponibles/semana · pico simultáneo: {}",
-            self.capacity.teacher_period_capacity, self.capacity.peak_teacher_capacity
+            "  Docentes: {} períodos-docente/semana · pico simultáneo: {}",
+            self.availability_bounds.teacher_period_bound,
+            self.availability_bounds.peak_teacher_bound
         ));
 
         lines.push(String::new());

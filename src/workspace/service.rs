@@ -5,7 +5,7 @@ use crate::institution::model::Institution;
 use crate::institution::plan::WeeklyPlan;
 
 use super::error::WorkspaceError;
-use super::model::Workspace;
+use super::model::{Workspace, WorkspaceRecord};
 use super::repository::{
     MemoryWorkspaceRepository, SqliteWorkspaceRepository, WorkspaceRepository,
 };
@@ -26,7 +26,8 @@ impl WorkspaceService {
         let repository = Arc::new(MemoryWorkspaceRepository::new());
         let service = Self::new(repository);
         service
-            .save(ulsa_default_workspace())
+            .repository
+            .save(ulsa_default_workspace(), None)
             .expect("el repositorio en memoria acepta el seed inicial");
         service
     }
@@ -37,7 +38,7 @@ impl WorkspaceService {
         let service = Self::new(repository);
 
         if service.repository.get(DEFAULT_WORKSPACE_ID)?.is_none() {
-            service.save(ulsa_default_workspace())?;
+            service.repository.save(ulsa_default_workspace(), None)?;
         }
 
         Ok(service)
@@ -47,43 +48,38 @@ impl WorkspaceService {
         self.repository.storage_kind()
     }
 
-    pub fn list(&self) -> Result<Vec<Workspace>, WorkspaceError> {
+    pub fn list(&self) -> Result<Vec<WorkspaceRecord>, WorkspaceError> {
         self.repository.list()
     }
 
-    pub fn get(&self, id: &str) -> Result<Workspace, WorkspaceError> {
+    pub fn get(&self, id: &str) -> Result<WorkspaceRecord, WorkspaceError> {
         self.repository
             .get(id)?
             .ok_or_else(|| WorkspaceError::NotFound(id.to_string()))
     }
 
-    pub fn save(&self, workspace: Workspace) -> Result<(), WorkspaceError> {
-        self.repository.save(workspace)
-    }
-
     pub fn update(
         &self,
         id: &str,
+        expected_revision: u64,
         name: Option<String>,
         institution: Institution,
         plan: WeeklyPlan,
-    ) -> Result<Workspace, WorkspaceError> {
+    ) -> Result<WorkspaceRecord, WorkspaceError> {
         let existing = self.get(id)?;
         let workspace = Workspace {
-            id: existing.id,
-            name: name.unwrap_or(existing.name),
+            id: existing.workspace.id,
+            name: name.unwrap_or(existing.workspace.name),
             institution,
             plan,
+            provenance: existing.workspace.provenance,
         };
 
-        self.save(workspace.clone())?;
-        Ok(workspace)
+        self.repository.save(workspace, Some(expected_revision))
     }
 
-    pub fn reset_default(&self) -> Result<Workspace, WorkspaceError> {
-        let workspace = ulsa_default_workspace();
-        self.save(workspace.clone())?;
-        Ok(workspace)
+    pub fn reset_default(&self) -> Result<WorkspaceRecord, WorkspaceError> {
+        self.repository.save(ulsa_default_workspace(), None)
     }
 }
 

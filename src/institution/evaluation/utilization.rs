@@ -1,11 +1,12 @@
 use std::collections::BTreeMap;
 
+use crate::institution::availability::resource_available;
 use crate::institution::model::Institution;
 use crate::institution::validation::Resolved;
 use crate::temporal::{DTime, Weekday};
 
 use super::ratio;
-use super::slots::{AcademicSlot, is_available};
+use super::slots::AcademicSlot;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SpaceUtilization {
@@ -50,7 +51,7 @@ pub(super) fn space_utilization(
             let available_periods = slots
                 .iter()
                 .filter(|slot| {
-                    is_available(
+                    resource_available(
                         space.availability.as_deref(),
                         slot.weekday,
                         slot.start,
@@ -94,7 +95,7 @@ pub(super) fn teacher_utilization(
             let available_periods = slots
                 .iter()
                 .filter(|slot| {
-                    is_available(
+                    resource_available(
                         teacher.availability.as_deref(),
                         slot.weekday,
                         slot.start,

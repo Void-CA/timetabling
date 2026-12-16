@@ -48,6 +48,15 @@ async fn devuelve_el_workspace_ulsa_por_defecto() {
     assert_eq!(json["id"], "default");
     assert_eq!(json["name"], "ULSA — semana ejemplo");
     assert_eq!(json["storage"], "memory");
+    assert_eq!(json["revision"], 1);
+    assert_eq!(
+        json["provenance"]["parameter:calendar.pattern"]["source"]["kind"],
+        "assumption"
+    );
+    assert_eq!(
+        json["provenance"]["parameter:calendar.pattern"]["confidence"],
+        "low"
+    );
     assert_eq!(json["results"]["validation"]["valid"], true);
     assert_eq!(
         json["results"]["validation"]["violations"]
@@ -89,6 +98,10 @@ async fn devuelve_el_workspace_ulsa_por_defecto() {
     let temporal = &json["results"]["temporal"];
     assert_eq!(temporal["blocks"].as_array().unwrap().len(), 11);
     assert_eq!(temporal["report"]["academicBlocks"], 8);
+    assert_eq!(temporal["report"]["temporalCapacityMinutes"], 400);
+    let evaluation = &json["results"]["evaluation"];
+    assert!(evaluation["availabilityBounds"].is_object());
+    assert!(evaluation["capacity"].is_null());
     let active_days = temporal["activeDays"].as_array().unwrap();
     assert_eq!(active_days.len(), 4);
     assert_eq!(active_days[0]["weekday"], "Monday");
@@ -112,6 +125,7 @@ async fn actualiza_el_workspace_y_persiste_en_memoria() {
 
     let body = json!({
         "name": "ULSA — editado",
+        "expectedRevision": original["revision"],
         "parameters": {
             "institution": original["parameters"]["institution"],
             "plan": plan,
@@ -121,6 +135,11 @@ async fn actualiza_el_workspace_y_persiste_en_memoria() {
 
     assert_eq!(status, StatusCode::OK, "{updated}");
     assert_eq!(updated["name"], "ULSA — editado");
+    assert_eq!(updated["revision"], 2);
+    assert_eq!(
+        updated["provenance"]["parameter:calendar.pattern"]["source"]["kind"],
+        "assumption"
+    );
     assert_eq!(updated["results"]["validation"]["valid"], false);
     assert_eq!(updated["results"]["schedule"].as_array().unwrap().len(), 6);
     assert_eq!(
@@ -165,6 +184,7 @@ async fn reinicia_el_workspace_al_seed_ulsa() {
     let original = get_workspace(&app).await;
     let body = json!({
         "name": "Otro nombre",
+        "expectedRevision": original["revision"],
         "parameters": original["parameters"],
     });
     let (status, _) = request(&app, Method::PUT, "/workspace", Some(body)).await;
@@ -174,6 +194,7 @@ async fn reinicia_el_workspace_al_seed_ulsa() {
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(reset["name"], "ULSA — semana ejemplo");
+    assert_eq!(reset["revision"], 3);
     assert_eq!(
         reset["parameters"]["plan"]["assignments"]
             .as_array()
@@ -192,6 +213,7 @@ async fn rechaza_parametros_invalidos_en_el_workspace() {
     institution["areas"][0]["id"] = json!("");
 
     let body = json!({
+        "expectedRevision": original["revision"],
         "parameters": {
             "institution": institution,
             "plan": original["parameters"]["plan"],
@@ -205,6 +227,7 @@ async fn rechaza_parametros_invalidos_en_el_workspace() {
     let mut institution = original["parameters"]["institution"].clone();
     institution["calendar"]["pattern"]["start"] = json!("no-es-hora");
     let body = json!({
+        "expectedRevision": original["revision"],
         "parameters": {
             "institution": institution,
             "plan": original["parameters"]["plan"],
@@ -214,4 +237,38 @@ async fn rechaza_parametros_invalidos_en_el_workspace() {
 
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(error["error"]["code"], "invalid_time");
+}
+
+#[tokio::test]
+async fn rechaza_escritura_con_revision_obsoleta() {
+    let app = router();
+    let original = get_workspace(&app).await;
+
+    let body = json!({
+        "name": "Primera edición",
+        "expectedRevision": original["revision"],
+        "parameters": {
+            "institution": original["parameters"]["institution"],
+            "plan": original["parameters"]["plan"],
+        },
+    });
+    let (status, updated) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+    assert_eq!(updated["revision"], 2);
+
+    let stale_body = json!({
+        "name": "Edición obsoleta",
+        "expectedRevision": original["revision"],
+        "parameters": {
+            "institution": original["parameters"]["institution"],
+            "plan": original["parameters"]["plan"],
+        },
+    });
+    let (status, error) = request(&app, Method::PUT, "/workspace", Some(stale_body)).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(error["error"]["code"], "workspace_conflict");
+
+    let persisted = get_workspace(&app).await;
+    assert_eq!(persisted["name"], "Primera edición");
+    assert_eq!(persisted["revision"], 2);
 }

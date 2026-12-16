@@ -1,7 +1,10 @@
+use std::collections::BTreeMap;
+
 use crate::evaluation::GridReport;
 use crate::institution::evaluation::{
-    CapacitySummary, DemandSummary, EvaluationReport, SectionCoverage, SlotUsage, SpaceUtilization,
-    TeacherGroupPreference, TeacherLoad, TeacherLoadStatus, TeacherUtilization, evaluate,
+    AvailabilityBoundSummary, DemandSummary, EvaluationReport, SectionCoverage, SlotUsage,
+    SpaceUtilization, TeacherGroupPreference, TeacherLoad, TeacherLoadStatus, TeacherUtilization,
+    evaluate,
 };
 use crate::institution::model::{
     Area, AvailabilityWindow, Cohort, Institution, Section, Space, StudentGroup, Subject, Teacher,
@@ -15,13 +18,17 @@ use crate::temporal::pattern::DayPattern;
 use crate::temporal::template::{DayTemplate, PauseRule};
 use crate::temporal::time::DTimeSpan;
 use crate::temporal::week::{ReservedWindow, WeekCalendar, Weekday};
-use crate::workspace::Workspace;
+use crate::workspace::{
+    ConfidenceLevel, DataSourceKind, ProvenanceRecord, ProvenanceRegistry, Workspace,
+    WorkspaceRecord,
+};
 
 use super::dto::{
-    AreaDto, AvailabilityWindowDto, CalendarDto, CapacityResponse, CohortDto, DayPatternDto,
-    DemandResponse, EvaluationResponse, InstitutionDto, PauseDto, ReservedWindowDto,
-    ScheduleEntryResponse, SectionCoverageResponse, SectionDto, SessionAssignmentDto,
-    SlotUsageResponse, SpaceDto, SpaceUtilizationResponse, StudentGroupDto, SubjectDto, TeacherDto,
+    AreaDto, AvailabilityBoundsResponse, AvailabilityWindowDto, CalendarDto, CohortDto,
+    DataSourceResponse, DayPatternDto, DemandResponse, EvaluationResponse, InstitutionDto,
+    PauseDto, ProvenanceRecordResponse, ReservedWindowDto, ScheduleEntryResponse,
+    SectionCoverageResponse, SectionDto, SessionAssignmentDto, SlotUsageResponse, SpaceDto,
+    SpaceUtilizationResponse, StudentGroupDto, SubjectDto, TeacherDto,
     TeacherGroupPreferenceResponse, TeacherLoadPolicyDto, TeacherLoadResponse,
     TeacherUtilizationResponse, TemporalBlockDto, TemporalDayViewDto, TemporalReportDto,
     TemporalResultsDto, UnplacedSessionResponse, ValidationResponse, WeeklyPlanDto, WindowDto,
@@ -34,9 +41,10 @@ use crate::api::common::{
 use crate::api::error::ApiError;
 
 pub(super) fn workspace_response(
-    workspace: &Workspace,
+    record: &WorkspaceRecord,
     storage: &'static str,
 ) -> WorkspaceResponse {
+    let workspace = &record.workspace;
     let validation = Validator::validate(&workspace.institution, &workspace.plan);
     let evaluation = evaluate(&workspace.institution, &workspace.plan);
 
@@ -44,6 +52,8 @@ pub(super) fn workspace_response(
         id: workspace.id.clone(),
         name: workspace.name.clone(),
         storage: storage.to_string(),
+        revision: record.revision,
+        provenance: provenance_to_dto(&workspace.provenance),
         parameters: WorkspaceParametersDto {
             institution: institution_to_dto(&workspace.institution),
             plan: plan_to_dto(&workspace.plan),
@@ -444,7 +454,7 @@ fn temporal_results_to_dto(workspace: &Workspace) -> TemporalResultsDto {
         blocks,
         report: TemporalReportDto {
             total_span_minutes: report.total_span.as_minutes(),
-            academic_capacity_minutes: report.academic_capacity.as_minutes(),
+            temporal_capacity_minutes: report.academic_capacity.as_minutes(),
             utilization: report.utilization,
             break_minutes: report.break_time.as_minutes(),
             eating_break_minutes: report.eating_break_time.as_minutes(),
@@ -502,7 +512,7 @@ fn evaluation_to_dto(report: &EvaluationReport) -> EvaluationResponse {
             .map(teacher_utilization_to_dto)
             .collect(),
         slot_usage: report.slot_usage.iter().map(slot_usage_to_dto).collect(),
-        capacity: capacity_to_dto(&report.capacity),
+        availability_bounds: availability_bounds_to_dto(&report.availability_bounds),
     }
 }
 
@@ -583,14 +593,12 @@ fn slot_usage_to_dto(slot: &SlotUsage) -> SlotUsageResponse {
     }
 }
 
-fn capacity_to_dto(capacity: &CapacitySummary) -> CapacityResponse {
-    CapacityResponse {
-        required_periods: capacity.required_periods,
-        scheduled_periods: capacity.scheduled_periods,
-        space_period_capacity: capacity.space_period_capacity,
-        teacher_period_capacity: capacity.teacher_period_capacity,
-        peak_space_capacity: capacity.peak_space_capacity,
-        peak_teacher_capacity: capacity.peak_teacher_capacity,
+fn availability_bounds_to_dto(bounds: &AvailabilityBoundSummary) -> AvailabilityBoundsResponse {
+    AvailabilityBoundsResponse {
+        space_period_bound: bounds.space_period_bound,
+        teacher_period_bound: bounds.teacher_period_bound,
+        peak_space_bound: bounds.peak_space_bound,
+        peak_teacher_bound: bounds.peak_teacher_bound,
     }
 }
 
@@ -655,4 +663,34 @@ fn schedule_to_dto(workspace: &Workspace) -> Vec<ScheduleEntryResponse> {
         .into_iter()
         .map(|(_, _, _, _, entry)| entry)
         .collect()
+}
+
+fn provenance_to_dto(registry: &ProvenanceRegistry) -> BTreeMap<String, ProvenanceRecordResponse> {
+    registry
+        .entries()
+        .map(|(key, record)| (key.to_string(), provenance_record_to_dto(record)))
+        .collect()
+}
+
+fn provenance_record_to_dto(record: &ProvenanceRecord) -> ProvenanceRecordResponse {
+    let source_kind = match record.source.kind {
+        DataSourceKind::InstitutionalDocument => "institutionalDocument",
+        DataSourceKind::Observation => "observation",
+        DataSourceKind::Inference => "inference",
+        DataSourceKind::Assumption => "assumption",
+    };
+    let confidence = match record.confidence {
+        ConfidenceLevel::Low => "low",
+        ConfidenceLevel::Medium => "medium",
+        ConfidenceLevel::High => "high",
+    };
+
+    ProvenanceRecordResponse {
+        source: DataSourceResponse {
+            kind: source_kind.to_string(),
+            reference: record.source.reference.clone(),
+        },
+        confidence: confidence.to_string(),
+        note: record.note.clone(),
+    }
 }

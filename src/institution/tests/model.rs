@@ -1,6 +1,6 @@
 use super::*;
 use crate::institution::ModelError;
-use crate::temporal::{DayPattern, WeekCalendar, Weekday};
+use crate::temporal::{BlockKind, DayPattern, ReservedWindow, WeekCalendar, Weekday};
 
 #[test]
 fn reporta_errores_de_integridad_del_modelo() {
@@ -68,4 +68,77 @@ fn reporta_calendario_vacio_si_todos_los_dias_estan_excluidos() {
 
     let errors = Validator::model(&institution);
     assert!(errors.contains(&ModelError::EmptyCalendar));
+}
+
+#[test]
+fn construye_institucion_operativamente_inviable_pero_estructuralmente_valida() {
+    let institution = Institution::builder(calendar())
+        .area(Area::new("mat", "Matemática").unwrap())
+        .area(Area::new("comp", "Computación").unwrap())
+        .subject(Subject::new("mate", "Matemática", "mat").unwrap())
+        .cohort(Cohort::new("c1", "Cohorte").unwrap())
+        .student_group(StudentGroup::new("g1", "c1", 50).unwrap())
+        .space(Space::new("small", "Aula pequeña", 10, set(&["aula"]), None).unwrap())
+        .teacher(Teacher::new("t1", "Docente", set(&["comp"]), None, None).unwrap())
+        .section(
+            Section::new(
+                "s1",
+                "mate",
+                vec!["g1".into()],
+                0,
+                2,
+                Some("t1".into()),
+                set(&["aula"]),
+            )
+            .unwrap(),
+        )
+        .build()
+        .expect("la configuración es estructuralmente válida");
+
+    let plan = WeeklyPlan::new(vec![SessionAssignment::new(
+        "s1",
+        0,
+        Weekday::Monday,
+        at(8, 0),
+        "small",
+        "t1",
+    )]);
+    let report = Validator::validate(&institution, &plan);
+
+    assert!(report.model_errors.is_empty());
+    assert!(
+        report
+            .violations
+            .iter()
+            .any(|violation| matches!(violation, Violation::SpaceTooSmall { .. }))
+    );
+    assert!(
+        report
+            .violations
+            .iter()
+            .any(|violation| matches!(violation, Violation::TeacherNotQualified { .. }))
+    );
+}
+
+#[test]
+fn distingue_pausas_reservas_y_exclusiones() {
+    let calendar = calendar().with_reserved(vec![ReservedWindow::new(
+        Weekday::Monday,
+        at(15, 0),
+        at(16, 40),
+        "actividad institucional",
+    )]);
+    let blocks = calendar.pattern().schedule().blocks();
+
+    assert!(blocks.iter().any(|block| block.kind() == BlockKind::Break));
+    assert!(
+        blocks
+            .iter()
+            .any(|block| block.kind() == BlockKind::EatingBreak)
+    );
+    assert_eq!(blocks.len(), 11);
+    assert!(calendar.is_excluded(Weekday::Sunday));
+    assert!(calendar.day(Weekday::Sunday).is_none());
+    assert_eq!(calendar.active_weekdays().count(), 6);
+    assert_eq!(calendar.reserved().len(), 1);
 }

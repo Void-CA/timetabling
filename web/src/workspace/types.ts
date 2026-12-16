@@ -19,6 +19,7 @@ export interface ApiErrorResponse {
 
 export interface WorkspaceUpdateRequest {
   name?: string;
+  expectedRevision: number;
   parameters: WorkspaceParametersDto;
 }
 
@@ -27,10 +28,31 @@ export interface WorkspaceParametersDto {
   plan: WeeklyPlanDto;
 }
 
+export type DataSourceKind =
+  | "institutionalDocument"
+  | "observation"
+  | "inference"
+  | "assumption";
+
+export type ConfidenceLevel = "low" | "medium" | "high";
+
+export interface DataSourceDto {
+  kind: DataSourceKind;
+  reference: string | null;
+}
+
+export interface ProvenanceRecordDto {
+  source: DataSourceDto;
+  confidence: ConfidenceLevel;
+  note: string | null;
+}
+
 export interface WorkspaceResponse {
   id: string;
   name: string;
   storage: "sqlite" | "memory" | string;
+  revision: number;
+  provenance: Record<string, ProvenanceRecordDto>;
   parameters: WorkspaceParametersDto;
   results: WorkspaceResultsDto;
 }
@@ -63,7 +85,7 @@ export interface TemporalBlockDto {
 
 export interface TemporalReportDto {
   totalSpanMinutes: number;
-  academicCapacityMinutes: number;
+  temporalCapacityMinutes: number;
   utilization: number;
   breakMinutes: number;
   eatingBreakMinutes: number;
@@ -231,7 +253,7 @@ export interface EvaluationDto {
   spaceUtilization: SpaceUtilizationDto[];
   teacherUtilization: TeacherUtilizationDto[];
   slotUsage: SlotUsageDto[];
-  capacity: CapacityDto;
+  availabilityBounds: AvailabilityBoundsDto;
 }
 
 export interface DemandDto {
@@ -289,11 +311,9 @@ export interface SlotUsageDto {
   sessions: number;
 }
 
-export interface CapacityDto {
-  requiredPeriods: number;
-  scheduledPeriods: number;
-  spacePeriodCapacity: number;
-  teacherPeriodCapacity: number;
-  peakSpaceCapacity: number;
-  peakTeacherCapacity: number;
+export interface AvailabilityBoundsDto {
+  spacePeriodBound: number;
+  teacherPeriodBound: number;
+  peakSpaceBound: number;
+  peakTeacherBound: number;
 }

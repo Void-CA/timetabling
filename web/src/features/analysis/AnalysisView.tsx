@@ -1,7 +1,7 @@
 import { cx } from "../../ui/cx";
 import { PageHeading } from "../../ui/PageHeading";
 import { panelClass } from "../../ui/Panel";
-import { CapacityTable } from "./components/CapacityTable";
+import { AvailabilityBoundsTable } from "./components/AvailabilityBoundsTable";
 import { CoverageTable } from "./components/CoverageTable";
 import { DemandCards } from "./components/DemandCards";
 import { SlotUsageTable } from "./components/SlotUsageTable";
@@ -29,7 +29,7 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
       <PageHeading
         eyebrow="05 · Evaluación"
         title="Análisis"
-        description="Diagnóstico de cobertura, carga docente, uso y capacidad."
+        description="Diagnóstico de cobertura, carga docente, uso de recursos y disponibilidad."
       />
 
       <Subnav items={ANALYSIS_TABS} active={tab} onChange={onTabChange} label="Reportes de análisis" />
@@ -40,8 +40,12 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
             <DemandCards demand={evaluation.demand} />
             <div className="grid gap-5 lg:grid-cols-2">
               <div className="grid content-start gap-3">
-                <h4 className="text-sm font-semibold text-ink">Capacidad orientativa</h4>
-                <CapacityTable capacity={evaluation.capacity} />
+                <h4 className="text-sm font-semibold text-ink">Cota de disponibilidad</h4>
+                <AvailabilityBoundsTable bounds={evaluation.availabilityBounds} />
+                <p className="text-xs leading-relaxed text-ink-faint">
+                  Cota superior basada solo en disponibilidad de recursos. No considera
+                  compatibilidad, demanda ni capacidad institucional.
+                </p>
               </div>
               <div className="grid content-start gap-3">
                 <h4 className="text-sm font-semibold text-ink">Alertas blandas</h4>
@@ -74,8 +78,12 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
         {tab === "capacity" ? (
           <div className="grid gap-5">
             <section className="grid content-start gap-3">
-              <h4 className="text-sm font-semibold text-ink">Capacidad orientativa</h4>
-              <CapacityTable capacity={evaluation.capacity} />
+              <h4 className="text-sm font-semibold text-ink">Cota de disponibilidad</h4>
+              <AvailabilityBoundsTable bounds={evaluation.availabilityBounds} />
+              <p className="text-xs leading-relaxed text-ink-faint">
+                Cota superior basada solo en disponibilidad de recursos. No considera
+                compatibilidad, demanda ni capacidad institucional.
+              </p>
             </section>
             <section className="grid content-start gap-3">
               <h4 className="text-sm font-semibold text-ink">

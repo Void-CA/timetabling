@@ -143,9 +143,16 @@ asignaciones resueltas, sin duplicar reglas) y produce un `EvaluationReport`:
 - **Uso por franja/día**: `SlotUsage` por bloque académico y día.
 - **Cobertura y déficit**: `SectionCoverage` por sección (sesiones/períodos
   requeridos, programados y sin ubicar) y `DemandSummary` agregado.
-- **Cota orientativa de capacidad**: `CapacitySummary` con períodos requeridos
-  y programados frente a capacidad semanal de espacios y docentes y pico
-  simultáneo. Es una cota superior orientativa, no un diagnóstico óptimo.
+- **Cota de disponibilidad**: `AvailabilityBoundSummary` con
+  `space_period_bound`, `teacher_period_bound`, `peak_space_bound` y
+  `peak_teacher_bound`. Es una cota superior calculada solo con disponibilidad
+  de recursos por franja; **no** es capacidad institucional: no considera
+  compatibilidad, capacidad física de aulas, demanda, cargas docentes ni
+  distribución de sesiones. Los períodos requeridos/programados viven en
+  `DemandSummary`.
+- **Capacidad temporal**: los minutos académicos disponibles del calendario se
+  reportan aparte (`TemporalReport`) y no deben confundirse con capacidad
+  institucional.
 - **Escenarios**: pendientes; serán `baseline` + deltas tipados (aulas,
   docentes, secciones/grupos, plantilla temporal y reservas) comparados con la
   misma batería de métricas.
@@ -159,10 +166,24 @@ asignaciones resueltas, sin duplicar reglas) y produce un `EvaluationReport`:
 - `WeeklyPlan`: conjunto de asignaciones
   `{ section_id, session_index, weekday, start, space_id, teacher_id }`.
 - El validador separa:
-  - errores de integridad del modelo (IDs duplicados, referencias rotas,
-    cargas inválidas, overrides inválidos, reservas inválidas, etc.);
-  - violaciones duras del plan;
+  - errores de integridad estructural del modelo (IDs duplicados, referencias
+    rotas, cargas inválidas, overrides inválidos, reservas inválidas, etc.);
+  - violaciones duras del plan (incluyen disponibilidad y compatibilidad entre
+    recursos y secciones);
   - sesiones requeridas sin ubicar (`unplaced`), con su sección e índice.
+- `Institution::builder(...).build()` solo rechaza errores estructurales. Una
+  institución estructuralmente válida puede ser operativamente inviable (por
+  ejemplo, sin docentes habilitados o con aulas demasiado pequeñas): se
+  construye y el `ValidationReport` reporta las violaciones correspondientes.
+- Disponibilidad, compatibilidad y capacidad son conceptos distintos:
+  - disponibilidad: ventanas temporales declaradas de un recurso;
+  - compatibilidad: habilitación docente, tags de espacio y ajuste de
+    matrícula;
+  - capacidad temporal: minutos académicos del calendario;
+  - cota de disponibilidad: conteo de recursos disponibles por franja;
+  - capacidad institucional: todavía no implementada.
+- Pausas (`Break`/`EatingBreak`), reservas (`ReservedWindow`) y días excluidos
+  son conceptos independientes; no se fusionan en una entidad genérica.
 - Un plan es válido si no hay errores de modelo, ni violaciones duras, ni
   sesiones sin ubicar. El diagnóstico v1 es: sesiones sin ubicar + uso agregado
   por recurso y franja. La cota global de cuello de botella queda para después.
@@ -172,11 +193,22 @@ asignaciones resueltas, sin duplicar reglas) y produce un `EvaluationReport`:
 - El dominio de cálculo es puro y sin estado: `Institution + WeeklyPlan ->
   ValidationReport + EvaluationReport`.
 - La capa de aplicación `workspace` mantiene el estado del producto:
-  `Workspace { id, name, institution, plan }` detrás del trait
+  `Workspace { id, name, institution, plan, provenance }` detrás del trait
   `WorkspaceRepository`, con `SqliteWorkspaceRepository` como persistencia
   principal (`TIMETABLING_DB`, default `timetabling.sqlite`) y
   `MemoryWorkspaceRepository` para tests/uso efímero. El backend carga el
   workspace existente o crea el seed si la base está vacía.
+- La procedencia es metadata sidecar (`ProvenanceRegistry`) indexada por
+  entidad o parámetro, fuera del dominio; sobrevive a serialización, migración
+  y actualizaciones del workspace. El seed de ULSA declara sus datos como
+  supuestos de ejemplo.
+- La persistencia usa un documento versionado (`CURRENT_SCHEMA_VERSION = 1`),
+  con migración reproducible de payloads legacy y revisión optimista. `PUT`
+  exige `expectedRevision`; una revisión obsoleta devuelve conflicto sin
+  sobrescribir.
+- El seed de ULSA usa una jornada base 08:00–16:40 como escenario de ejemplo;
+  la referencia 08:10–17:00 se documenta como escenario alternativo y no se
+  asume equivalente. Ver `docs/model-review.md`.
 - El workspace por defecto se inicializa con un **seed paramétrico de ULSA**
   construido con `Institution::builder` (calendario lunes–jueves, miércoles
   reservado, excepciones de Dibujo Técnico e Inglés, plan semanal). Es editable
@@ -188,13 +220,16 @@ asignaciones resueltas, sin duplicar reglas) y produce un `EvaluationReport`:
   formato de entrada ni un objetivo del runtime.
 - ULSA es una instancia configurable con parámetros, no código específico.
 - API: `GET /api/v1/workspace`, `PUT /api/v1/workspace` y
-  `POST /api/v1/workspace/reset`. La respuesta separa `parameters` (institución
-  + plan) de `results` (`temporal` con bloques/reporte de la jornada base y
-  días activos, `validation`,
-  `schedule` y `evaluation`). `calendar` tiene `pattern`, `excludedWeekdays` y
-  `reserved`; `results.temporal` tiene `blocks`, `report` y `activeDays`. Los
-  endpoints antiguos `/grid` y `/presets` se retiraron: la grilla es ahora una
-  vista derivada del calendario del workspace.
+  `POST /api/v1/workspace/reset`. La respuesta separa `id`, `name`, `storage`,
+  `revision` y `provenance`, y `parameters` (institución + plan) de `results`
+  (`temporal` con bloques/reporte de la jornada base y días activos,
+  `validation`, `schedule` y `evaluation`). `PUT` recibe `expectedRevision` y
+  responde `409 workspace_conflict` si la revisión no coincide. `calendar`
+  tiene `pattern`, `excludedWeekdays` y `reserved`; `results.temporal` tiene
+  `blocks`, `report` (con `temporalCapacityMinutes`) y `activeDays`;
+  `results.evaluation` expone `availabilityBounds`, no capacidad institucional.
+  Los endpoints antiguos `/grid` y `/presets` se retiraron: la grilla es ahora
+  una vista derivada del calendario del workspace.
 - La UI web consume esos parámetros, edita el modelo/plan y muestra validación,
   asignación semanal y evaluación.
 

@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use crate::institution::compatibility::teacher_qualified_for_subject;
 use crate::institution::model::{Institution, Section, Subject, Teacher};
 use crate::institution::plan::SessionAssignment;
 
@@ -38,7 +39,7 @@ pub(super) fn validate_section_teacher(
     }
 
     if let Some(subject) = subjects.get(section.subject_id.as_str())
-        && !teacher.areas.contains(&subject.area_id)
+        && !teacher_qualified_for_subject(teacher, subject)
     {
         violations.push(Violation::TeacherNotQualified {
             teacher_id: teacher.id.clone(),

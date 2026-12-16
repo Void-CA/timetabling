@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -5,6 +7,7 @@ use serde::{Deserialize, Serialize};
 pub struct WorkspaceUpdateRequest {
     #[serde(default)]
     pub name: Option<String>,
+    pub expected_revision: u64,
     pub parameters: WorkspaceParametersDto,
 }
 
@@ -21,6 +24,8 @@ pub struct WorkspaceResponse {
     pub id: String,
     pub name: String,
     pub storage: String,
+    pub revision: u64,
+    pub provenance: BTreeMap<String, ProvenanceRecordResponse>,
     pub parameters: WorkspaceParametersDto,
     pub results: WorkspaceResultsDto,
 }
@@ -55,7 +60,7 @@ pub struct TemporalBlockDto {
 #[serde(rename_all = "camelCase")]
 pub struct TemporalReportDto {
     pub total_span_minutes: u32,
-    pub academic_capacity_minutes: u32,
+    pub temporal_capacity_minutes: u32,
     pub utilization: f32,
     pub break_minutes: u32,
     pub eating_break_minutes: u32,
@@ -310,7 +315,7 @@ pub struct EvaluationResponse {
     pub space_utilization: Vec<SpaceUtilizationResponse>,
     pub teacher_utilization: Vec<TeacherUtilizationResponse>,
     pub slot_usage: Vec<SlotUsageResponse>,
-    pub capacity: CapacityResponse,
+    pub availability_bounds: AvailabilityBoundsResponse,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -384,11 +389,24 @@ pub struct SlotUsageResponse {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct CapacityResponse {
-    pub required_periods: u32,
-    pub scheduled_periods: u32,
-    pub space_period_capacity: u32,
-    pub teacher_period_capacity: u32,
-    pub peak_space_capacity: u32,
-    pub peak_teacher_capacity: u32,
+pub struct AvailabilityBoundsResponse {
+    pub space_period_bound: u32,
+    pub teacher_period_bound: u32,
+    pub peak_space_bound: u32,
+    pub peak_teacher_bound: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProvenanceRecordResponse {
+    pub source: DataSourceResponse,
+    pub confidence: String,
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DataSourceResponse {
+    pub kind: String,
+    pub reference: Option<String>,
 }

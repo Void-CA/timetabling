@@ -10,7 +10,7 @@ pub use crate::assignment::{
     Activity, ActivityError, ActivityType, Interruption, Placement, SplitPolicy,
 };
 pub use crate::institution::{
-    Area, AvailabilityWindow, CapacitySummary, Cohort, DemandSummary, EvaluationReport,
+    Area, AvailabilityBoundSummary, AvailabilityWindow, Cohort, DemandSummary, EvaluationReport,
     Institution, InstitutionBuilder, Section, SectionCoverage, SessionAssignment, SlotUsage, Space,
     SpaceUtilization, StudentGroup, Subject, Teacher, TeacherGroupPreference, TeacherLoad,
     TeacherLoadPolicy, TeacherLoadStatus, TeacherUtilization, ValidationReport, Validator,

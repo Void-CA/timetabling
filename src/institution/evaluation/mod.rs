@@ -1,11 +1,11 @@
-mod capacity;
+mod availability;
 mod coverage;
 mod report;
 mod slots;
 mod teacher_load;
 mod utilization;
 
-pub use self::capacity::CapacitySummary;
+pub use self::availability::AvailabilityBoundSummary;
 pub use self::coverage::{DemandSummary, SectionCoverage};
 pub use self::report::EvaluationReport;
 pub use self::teacher_load::{TeacherGroupPreference, TeacherLoad, TeacherLoadStatus};
@@ -39,7 +39,7 @@ pub fn evaluate(institution: &Institution, plan: &WeeklyPlan) -> EvaluationRepor
             slot_usage: Vec::new(),
             coverage: Vec::new(),
             demand: DemandSummary::default(),
-            capacity: CapacitySummary::default(),
+            availability_bounds: AvailabilityBoundSummary::default(),
         };
     }
 
@@ -51,12 +51,7 @@ pub fn evaluate(institution: &Institution, plan: &WeeklyPlan) -> EvaluationRepor
     let slot_usage = utilization::slot_usage(&slots, &resolved);
     let coverage = coverage::section_coverage(institution, &resolved, &unplaced);
     let demand = coverage::demand_summary(&coverage);
-    let capacity = capacity::capacity_summary(
-        institution,
-        &slots,
-        demand.required_periods,
-        demand.scheduled_periods,
-    );
+    let availability_bounds = availability::availability_bounds(institution, &slots);
 
     EvaluationReport {
         validation,
@@ -67,7 +62,7 @@ pub fn evaluate(institution: &Institution, plan: &WeeklyPlan) -> EvaluationRepor
         slot_usage,
         coverage,
         demand,
-        capacity,
+        availability_bounds,
     }
 }
 
