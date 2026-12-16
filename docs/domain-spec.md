@@ -31,8 +31,11 @@ como flujo de usuario.
 - `AcademicPeriod`: período de referencia de la configuración (ej. `2027-1`).
 - `DayPattern`: estructura de un día tipo, heredada del `DayTemplate` actual
   (inicio, fin, duración de período, pausas con ventana, política de almuerzo).
-- `WeekCalendar`: días habilitados (lunes a sábado, parametrizable) mapeados a
-  un `DayPattern`, más reservas institucionales.
+- `DayPattern`: plantilla temporal nombrada y reutilizable (`name`, `DayTemplate`
+  y `DaySchedule` derivada). Es la conexión formal entre la grilla y el dominio
+  institucional.
+- `WeekCalendar`: patrones nombrados (`name → DayPattern`), mapa semanal
+  `weekday → pattern name` y reservas institucionales.
 - `ReservedWindow`: `{ weekday, start, end, purpose }`. Bloque reservado para
   actividades no académicas (reuniones docentes, clubes, actividades
   extracurriculares u otras). Ejemplo ULSA: miércoles 15:00–16:40 reservado
@@ -166,14 +169,32 @@ asignaciones resueltas, sin duplicar reglas) y produce un `EvaluationReport`:
   sesiones sin ubicar. El diagnóstico v1 es: sesiones sin ubicar + uso agregado
   por recurso y franja. La cota global de cuello de botella queda para después.
 
-## 7. Parametrización y datos de referencia
+## 7. Aplicación, parametrización y datos de referencia
 
+- El dominio de cálculo es puro y sin estado: `Institution + WeeklyPlan ->
+  ValidationReport + EvaluationReport`.
+- La capa de aplicación `workspace` mantiene el estado del producto:
+  `Workspace { id, name, institution, plan }` en un
+  `MemoryWorkspaceRepository` detrás del trait `WorkspaceRepository` (luego
+  reemplazable por persistencia sin tocar dominio ni UI).
+- El workspace por defecto se inicializa con un **seed paramétrico de ULSA**
+  construido con `Institution::builder` (calendario lunes–jueves, miércoles
+  reservado, excepciones de Dibujo Técnico e Inglés, plan semanal). Es editable
+  y no se carga desde archivos.
 - El producto funciona siempre a partir de parámetros configurados por el
   usuario/institución; no depende de archivos ni de datos scrapeados.
 - Los JSON/CSV de `docs/as-is/` y del proyecto `calendar_parser` son material
   de investigación para estudiar estructuras y validar el modelo. No son un
   formato de entrada ni un objetivo del runtime.
 - ULSA es una instancia configurable con parámetros, no código específico.
+- API: `GET /api/v1/workspace`, `PUT /api/v1/workspace` y
+  `POST /api/v1/workspace/reset`. La respuesta separa `parameters` (institución
+  + plan) de `results` (`temporal` con bloques/reporte por patrón, `validation`,
+  `schedule` y `evaluation`). Los endpoints antiguos `/grid` y `/presets` se
+  retiraron: la grilla es ahora una vista derivada del calendario del
+  workspace.
+- La UI web consume esos parámetros, edita el modelo/plan y muestra validación,
+  asignación semanal y evaluación.
 
 ## 8. Evidencia del as-is (IIC-2026, 4 años)
 
