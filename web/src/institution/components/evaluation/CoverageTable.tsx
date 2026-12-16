@@ -1,5 +1,6 @@
 import { percent, sectionLabel, subjectName } from "../../lib";
 import type { EvaluationDto, InstitutionDto } from "../../types";
+import { DataTable } from "../../../ui/DataTable";
 
 export function CoverageTable({
   institution,
@@ -9,35 +10,19 @@ export function CoverageTable({
   evaluation: EvaluationDto;
 }) {
   return (
-    <div className="table-wrap">
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th>Sección</th>
-            <th>Materia</th>
-            <th>Sesiones</th>
-            <th>Períodos</th>
-            <th>Sin ubicar</th>
-            <th>Cobertura</th>
-          </tr>
-        </thead>
-        <tbody>
-          {evaluation.coverage.map((section) => (
-            <tr key={section.sectionId}>
-              <td>{sectionLabel(institution, section.sectionId)}</td>
-              <td>{subjectName(institution, section.subjectId)}</td>
-              <td>
-                {section.scheduledSessions}/{section.requiredSessions}
-              </td>
-              <td>
-                {section.scheduledPeriods}/{section.requiredPeriods}
-              </td>
-              <td>{section.unplacedSessions}</td>
-              <td>{percent(section.completionRatio)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      headers={["Sección", "Materia", "Sesiones", "Períodos", "Sin ubicar", "Cobertura"]}
+      rows={evaluation.coverage.map((section) => ({
+        key: section.sectionId,
+        cells: [
+          sectionLabel(institution, section.sectionId),
+          subjectName(institution, section.subjectId),
+          `${section.scheduledSessions}/${section.requiredSessions}`,
+          `${section.scheduledPeriods}/${section.requiredPeriods}`,
+          section.unplacedSessions,
+          percent(section.completionRatio),
+        ],
+      }))}
+    />
   );
 }

@@ -7,6 +7,7 @@ import {
   weekdayLabel,
 } from "../lib";
 import type { InstitutionDto, ScheduleEntryDto } from "../types";
+import { DataTable, tableDangerRowClass } from "../../ui/DataTable";
 
 interface ScheduleViewProps {
   institution: InstitutionDto;
@@ -15,43 +16,28 @@ interface ScheduleViewProps {
 
 export function ScheduleView({ institution, schedule }: ScheduleViewProps) {
   if (schedule.length === 0) {
-    return <p className="muted">Sin sesiones asignadas.</p>;
+    return <p className="text-sm text-ink-faint">Sin sesiones asignadas.</p>;
   }
 
   return (
-    <div className="table-wrap">
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th>Día</th>
-            <th>Horario</th>
-            <th>Materia</th>
-            <th>Sección</th>
-            <th>Grupos</th>
-            <th>Docente</th>
-            <th>Espacio</th>
-          </tr>
-        </thead>
-        <tbody>
-          {schedule.map((entry, index) => (
-            <tr
-              key={`${entry.sectionId}-${entry.sessionIndex}-${index}`}
-              className={entry.end ? undefined : "invalid-row"}
-            >
-              <td>{weekdayLabel(entry.weekday)}</td>
-              <td className="nowrap">
-                {entry.start}
-                {entry.end ? `–${entry.end}` : " → ?"}
-              </td>
-              <td>{subjectName(institution, entry.subjectId)}</td>
-              <td>{sectionLabel(institution, entry.sectionId)}</td>
-              <td>{entry.groupIds.map((id) => groupLabel(institution, id)).join(", ") || "—"}</td>
-              <td>{teacherName(institution, entry.teacherId)}</td>
-              <td>{spaceName(institution, entry.spaceId)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      headers={["Día", "Horario", "Materia", "Sección", "Grupos", "Docente", "Espacio"]}
+      rows={schedule.map((entry, index) => ({
+        key: `${entry.sectionId}-${entry.sessionIndex}-${index}`,
+        className: entry.end ? undefined : tableDangerRowClass,
+        cells: [
+          weekdayLabel(entry.weekday),
+          <span className="whitespace-nowrap tabular-nums">
+            {entry.start}
+            {entry.end ? `–${entry.end}` : " → ?"}
+          </span>,
+          subjectName(institution, entry.subjectId),
+          sectionLabel(institution, entry.sectionId),
+          entry.groupIds.map((id) => groupLabel(institution, id)).join(", ") || "—",
+          teacherName(institution, entry.teacherId),
+          spaceName(institution, entry.spaceId),
+        ],
+      }))}
+    />
   );
 }

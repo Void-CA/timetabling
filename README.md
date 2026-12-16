@@ -5,7 +5,7 @@ institucional para planificación académica y análisis de capacidad.
 
 - Backend: Rust + Axum.
 - Core: `temporal`, `institution`, `workspace`, `assignment`, `evaluation`.
-- Frontend: React + Vite + TypeScript.
+- Frontend: React + Vite + TypeScript + Tailwind CSS v4.
 
 El modelo de dominio está documentado en
 [`docs/domain-spec.md`](docs/domain-spec.md). Es un modelo **paramétrico**:

@@ -1,10 +1,21 @@
+import { Plus, X } from "lucide-react";
 import { WEEKDAYS } from "../../lib";
 import type { ReservedWindowDto, Weekday } from "../../types";
+import { cx } from "../../../ui/cx";
+import { Button } from "../../../ui/Button";
+import {
+  compactInputClass,
+  compactSelectClass,
+  compactTimeClass,
+} from "../../../ui/Field";
 
 interface GeneralReservationsEditorProps {
   reserved: ReservedWindowDto[];
   onChange: (reserved: ReservedWindowDto[]) => void;
 }
+
+const ROW_GRID =
+  "grid grid-cols-[minmax(0,1fr)_80px_80px_28px] items-center gap-1.5 sm:grid-cols-[96px_76px_76px_minmax(0,1fr)_28px]";
 
 export function GeneralReservationsEditor({
   reserved,
@@ -31,28 +42,38 @@ export function GeneralReservationsEditor({
   };
 
   return (
-    <section className="config-section">
-      <div className="config-section-head">
-        <h3>Reservas generales</h3>
-        <button type="button" className="config-action" onClick={add}>
-          + Reserva
-        </button>
+    <section className="grid gap-3 p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold text-ink">Reservas generales</h3>
+        <Button variant="action" size="xs" onClick={add}>
+          <Plus className="size-3.5" aria-hidden="true" />
+          Reserva
+        </Button>
       </div>
 
       {reserved.length === 0 ? (
-        <p className="config-empty">Sin reservas configuradas.</p>
+        <p className="text-xs text-ink-faint">Sin reservas configuradas.</p>
       ) : (
-        <div className="config-table">
-          <div className="config-table-head reservation-table-grid">
+        <div className="grid gap-1.5">
+          <div
+            className={`${ROW_GRID} hidden px-1 text-[10px] font-semibold uppercase tracking-[0.07em] text-ink-faint sm:grid`}
+          >
             <span>Día</span>
             <span>Desde</span>
             <span>Hasta</span>
             <span>Motivo</span>
-            <span />
+            <span aria-hidden="true" />
           </div>
           {reserved.map((window, index) => (
-            <div className="config-table-row reservation-table-grid" key={index}>
+            <div
+              className={cx(
+                ROW_GRID,
+                "rounded-lg border border-line bg-surface p-2 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0",
+              )}
+              key={index}
+            >
               <select
+                className={cx(compactSelectClass, "col-start-1 row-start-1")}
                 aria-label="Día de la reserva"
                 value={window.weekday}
                 onChange={(event) =>
@@ -67,32 +88,37 @@ export function GeneralReservationsEditor({
               </select>
               <input
                 type="time"
+                className={cx(compactTimeClass, "col-start-2 row-start-1")}
                 aria-label="Inicio de reserva"
                 value={window.start}
                 onChange={(event) => update(index, { start: event.target.value })}
               />
               <input
                 type="time"
+                className={cx(compactTimeClass, "col-start-3 row-start-1")}
                 aria-label="Fin de reserva"
                 value={window.end}
                 onChange={(event) => update(index, { end: event.target.value })}
               />
               <input
+                className={cx(
+                  compactInputClass,
+                  "col-span-4 col-start-1 row-start-2 sm:col-span-1 sm:col-start-4 sm:row-start-1",
+                )}
                 aria-label="Motivo de la reserva"
                 placeholder="Motivo"
                 value={window.purpose}
                 onChange={(event) => update(index, { purpose: event.target.value })}
               />
-              <button
-                type="button"
-                className="config-remove"
+              <Button
+                variant="ghostDanger"
+                size="iconSm"
+                className="col-start-4 row-start-1 sm:col-start-5 sm:row-start-1"
                 aria-label="Eliminar reserva"
-                onClick={() =>
-                  onChange(reserved.filter((_, current) => current !== index))
-                }
+                onClick={() => onChange(reserved.filter((_, current) => current !== index))}
               >
-                ×
-              </button>
+                <X className="size-3.5" aria-hidden="true" />
+              </Button>
             </div>
           ))}
         </div>

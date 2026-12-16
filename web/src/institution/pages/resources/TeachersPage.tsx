@@ -1,8 +1,16 @@
+import { Trash2 } from "lucide-react";
 import { areaName, nextId } from "../../lib";
 import { MasterDetail } from "../../shared/MasterDetail";
 import type { TeacherDto } from "../../types";
 import { useWorkspace } from "../../WorkspaceContext";
 import { AvailabilityEditor } from "../../components/AvailabilityEditor";
+import { Button } from "../../../ui/Button";
+import {
+  Field,
+  checkboxChipClass,
+  fieldGridClass,
+  inputClass,
+} from "../../../ui/Field";
 
 export function TeachersPage() {
   const { workspace, updateInstitution } = useWorkspace();
@@ -34,25 +42,28 @@ export function TeachersPage() {
       })}
       addLabel="Docente"
       renderDetail={(teacher, _index, update, remove) => (
-        <div className="detail-form">
-          <div className="detail-heading">
-            <h3>{teacher.name || "Docente sin nombre"}</h3>
-            <button type="button" className="danger-button" onClick={remove}>
+        <div className="grid gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h3 className="text-base font-semibold tracking-tight text-ink">
+              {teacher.name || "Docente sin nombre"}
+            </h3>
+            <Button variant="danger" size="sm" onClick={remove}>
+              <Trash2 className="size-3.5" aria-hidden="true" />
               Eliminar docente
-            </button>
+            </Button>
           </div>
 
-          <div className="field-grid">
-            <label className="field">
-              <span>Nombre</span>
+          <div className={fieldGridClass}>
+            <Field label="Nombre">
               <input
+                className={inputClass}
                 value={teacher.name}
                 onChange={(event) => update({ name: event.target.value })}
               />
-            </label>
-            <label className="field">
-              <span>Tope duro semanal (opcional)</span>
+            </Field>
+            <Field label="Tope duro semanal (opcional)">
               <input
+                className={inputClass}
                 type="number"
                 min={1}
                 placeholder="sin tope"
@@ -64,15 +75,18 @@ export function TeachersPage() {
                   })
                 }
               />
-            </label>
+            </Field>
           </div>
 
-          <div className="detail-block">
-            <span className="mini-label">Áreas habilitadas</span>
-            <div className="area-checks">
+          <div className="grid gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
+              Áreas habilitadas
+            </span>
+            <div className="flex flex-wrap gap-1.5">
               {institution.areas.map((area) => (
-                <label className="checkbox-chip" key={area.id}>
+                <label className={checkboxChipClass} key={area.id}>
                   <input
+                    className="size-3.5"
                     type="checkbox"
                     checked={teacher.areas.includes(area.id)}
                     onChange={(event) =>

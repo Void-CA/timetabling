@@ -1,3 +1,6 @@
+import { cx } from "../../ui/cx";
+import { PageHeading } from "../../ui/PageHeading";
+import { panelClass } from "../../ui/Panel";
 import { AreasPage } from "../pages/academic/AreasPage";
 import { CohortsPage } from "../pages/academic/CohortsPage";
 import { GroupsPage } from "../pages/academic/GroupsPage";
@@ -21,18 +24,16 @@ const TABS: { id: AcademicTab; label: string }[] = [
 
 export function AcademicView({ tab, onTabChange }: AcademicViewProps) {
   return (
-    <section className="page-section">
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">02 · Capa académica</p>
-          <h2>Académico</h2>
-          <p className="muted">Catálogo, cohortes, grupos y oferta por sección.</p>
-        </div>
-      </div>
+    <section className="grid gap-5">
+      <PageHeading
+        eyebrow="02 · Capa académica"
+        title="Académico"
+        description="Catálogo, cohortes, grupos y oferta por sección."
+      />
 
       <Subnav items={TABS} active={tab} onChange={onTabChange} label="Catálogo académico" />
 
-      <div className="panel view-panel">
+      <div className={cx(panelClass, "min-w-0 p-5 sm:p-6")}>
         {tab === "areas" ? <AreasPage /> : null}
         {tab === "subjects" ? <SubjectsPage /> : null}
         {tab === "cohorts" ? <CohortsPage /> : null}

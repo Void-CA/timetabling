@@ -1,5 +1,6 @@
 import { percent, spaceName, teacherName } from "../../lib";
 import type { EvaluationDto, InstitutionDto } from "../../types";
+import { DataTable } from "../../../ui/DataTable";
 
 export function UtilizationTables({
   institution,
@@ -9,60 +10,38 @@ export function UtilizationTables({
   evaluation: EvaluationDto;
 }) {
   return (
-    <div className="view-stack">
-      <div className="report-columns">
-        <section className="report-block">
-          <h4>Espacios</h4>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Espacio</th>
-                  <th>Usados</th>
-                  <th>Disponibles</th>
-                  <th>Uso</th>
-                </tr>
-              </thead>
-              <tbody>
-                {evaluation.spaceUtilization.map((space) => (
-                  <tr key={space.spaceId}>
-                    <td>{spaceName(institution, space.spaceId)}</td>
-                    <td>{space.usedPeriods}</td>
-                    <td>{space.availablePeriods}</td>
-                    <td>{percent(space.ratio)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+    <div className="grid gap-5 lg:grid-cols-2">
+      <section className="grid content-start gap-3">
+        <h4 className="text-sm font-semibold text-ink">Espacios</h4>
+        <DataTable
+          headers={["Espacio", "Usados", "Disponibles", "Uso"]}
+          rows={evaluation.spaceUtilization.map((space) => ({
+            key: space.spaceId,
+            cells: [
+              spaceName(institution, space.spaceId),
+              space.usedPeriods,
+              space.availablePeriods,
+              percent(space.ratio),
+            ],
+          }))}
+        />
+      </section>
 
-        <section className="report-block">
-          <h4>Docentes</h4>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Docente</th>
-                  <th>Usados</th>
-                  <th>Disponibles</th>
-                  <th>Uso</th>
-                </tr>
-              </thead>
-              <tbody>
-                {evaluation.teacherUtilization.map((teacher) => (
-                  <tr key={teacher.teacherId}>
-                    <td>{teacherName(institution, teacher.teacherId)}</td>
-                    <td>{teacher.usedPeriods}</td>
-                    <td>{teacher.availablePeriods}</td>
-                    <td>{percent(teacher.ratio)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
+      <section className="grid content-start gap-3">
+        <h4 className="text-sm font-semibold text-ink">Docentes</h4>
+        <DataTable
+          headers={["Docente", "Usados", "Disponibles", "Uso"]}
+          rows={evaluation.teacherUtilization.map((teacher) => ({
+            key: teacher.teacherId,
+            cells: [
+              teacherName(institution, teacher.teacherId),
+              teacher.usedPeriods,
+              teacher.availablePeriods,
+              percent(teacher.ratio),
+            ],
+          }))}
+        />
+      </section>
     </div>
   );
 }

@@ -1,7 +1,10 @@
+import { Trash2 } from "lucide-react";
 import { nextId } from "../../lib";
 import { MasterDetail } from "../../shared/MasterDetail";
 import type { AreaDto } from "../../types";
 import { useWorkspace } from "../../WorkspaceContext";
+import { Button } from "../../../ui/Button";
+import { Field, inputClass } from "../../../ui/Field";
 
 export function AreasPage() {
   const { workspace, updateInstitution } = useWorkspace();
@@ -21,21 +24,26 @@ export function AreasPage() {
       createItem={() => ({ id: nextId(institution.areas, "area"), name: "Nueva área" })}
       addLabel="Área"
       renderDetail={(area, _index, update, remove) => (
-        <div className="detail-form">
-          <div className="detail-heading">
-            <h3>{area.name || "Área sin nombre"}</h3>
-            <button type="button" className="danger-button" onClick={remove}>
+        <div className="grid gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h3 className="text-base font-semibold tracking-tight text-ink">
+              {area.name || "Área sin nombre"}
+            </h3>
+            <Button variant="danger" size="sm" onClick={remove}>
+              <Trash2 className="size-3.5" aria-hidden="true" />
               Eliminar área
-            </button>
+            </Button>
           </div>
-          <label className="field">
-            <span>Nombre</span>
+          <Field label="Nombre">
             <input
+              className={inputClass}
               value={area.name}
               onChange={(event) => update({ name: event.target.value })}
             />
-          </label>
-          <p className="detail-meta">La usan {usedBy(area.id)} materias.</p>
+          </Field>
+          <p className="text-xs leading-relaxed text-ink-faint">
+            La usan {usedBy(area.id)} materias.
+          </p>
         </div>
       )}
     />

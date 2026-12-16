@@ -1,5 +1,7 @@
+import { Check, X } from "lucide-react";
 import { WEEKDAYS } from "../../lib";
 import type { Weekday } from "../../types";
+import { cx } from "../../../ui/cx";
 
 const SHORT_LABELS: Record<Weekday, string> = {
   Monday: "Lun",
@@ -25,7 +27,7 @@ export function ExcludedDaysEditor({ excluded, onChange }: ExcludedDaysEditorPro
   };
 
   return (
-    <div className="day-toggle-list">
+    <div className="flex flex-wrap gap-1.5">
       {WEEKDAYS.map((day) => {
         const isExcluded = excluded.includes(day.value);
         return (
@@ -34,7 +36,12 @@ export function ExcludedDaysEditor({ excluded, onChange }: ExcludedDaysEditorPro
             type="button"
             aria-pressed={isExcluded}
             aria-label={`${day.label}: ${isExcluded ? "excluido" : "activo"}`}
-            className={isExcluded ? "day-toggle excluded" : "day-toggle active"}
+            className={cx(
+              "inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
+              isExcluded
+                ? "border-warning-line bg-warning-bg text-warning hover:border-warning"
+                : "border-brand-200 bg-brand-50 text-brand-800 hover:border-brand-600",
+            )}
             onClick={() => toggle(day.value)}
             title={
               isExcluded
@@ -42,7 +49,11 @@ export function ExcludedDaysEditor({ excluded, onChange }: ExcludedDaysEditorPro
                 : "Día activo: clic para excluirlo"
             }
           >
-            <span aria-hidden="true">{isExcluded ? "×" : "✓"}</span>
+            {isExcluded ? (
+              <X className="size-3.5" aria-hidden="true" />
+            ) : (
+              <Check className="size-3.5" aria-hidden="true" />
+            )}
             {SHORT_LABELS[day.value]}
           </button>
         );

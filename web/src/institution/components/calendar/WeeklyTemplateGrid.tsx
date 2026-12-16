@@ -6,6 +6,7 @@ import type {
   TemporalBlockKind,
   TemporalDayViewDto,
 } from "../../types";
+import { cx } from "../../../ui/cx";
 
 const LABELS: Record<TemporalBlockKind, string> = {
   academic: "Académico",
@@ -20,6 +21,24 @@ const LEGEND: { kind: TemporalBlockKind; label: string }[] = [
   { kind: "eatingBreak", label: "Almuerzo" },
   { kind: "unavailable", label: "No disponible" },
 ];
+
+const KIND_CELL: Record<TemporalBlockKind, string> = {
+  academic: "border-kind-academic-line bg-kind-academic-bg text-kind-academic-text",
+  break: "border-kind-break-line bg-kind-break-bg text-kind-break-text",
+  eatingBreak: "border-kind-eating-line bg-kind-eating-bg text-kind-eating-text",
+  unavailable:
+    "border-kind-unavailable-line bg-kind-unavailable-bg text-kind-unavailable-text",
+};
+
+const KIND_SWATCH: Record<TemporalBlockKind, string> = {
+  academic: "bg-kind-academic-text",
+  break: "bg-kind-break-text",
+  eatingBreak: "bg-kind-eating-text",
+  unavailable: "bg-kind-unavailable-text",
+};
+
+const RESERVED_CELL = "border-warning-line bg-warning-bg text-warning";
+const RESERVED_SWATCH = "bg-warning";
 
 interface WeeklyTemplateGridProps {
   blocks: TemporalBlockDto[];
@@ -42,14 +61,23 @@ function findReservation(
 
 export function WeeklyTemplateGrid({ blocks, days }: WeeklyTemplateGridProps) {
   return (
-    <div className="weekly-grid-panel">
-      <div className="weekly-grid-scroll">
-        <table className="weekly-grid">
+    <div className="grid gap-3">
+      <div className="overflow-x-auto pb-1">
+        <table className="w-full min-w-[600px] table-fixed border-separate border-spacing-1">
           <thead>
             <tr>
-              <th scope="col">Horario</th>
+              <th
+                scope="col"
+                className="w-24 pb-1 text-left align-bottom text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-faint"
+              >
+                Horario
+              </th>
               {days.map((day) => (
-                <th key={day.weekday} scope="col">
+                <th
+                  key={day.weekday}
+                  scope="col"
+                  className="pb-1 text-center text-xs font-semibold text-ink-muted"
+                >
                   {weekdayLabel(day.weekday)}
                 </th>
               ))}
@@ -58,21 +86,21 @@ export function WeeklyTemplateGrid({ blocks, days }: WeeklyTemplateGridProps) {
           <tbody>
             {blocks.map((block, index) => (
               <tr key={`${block.start}-${block.end}-${index}`}>
-                <th scope="row" className="weekly-grid-time">
+                <th
+                  scope="row"
+                  className="whitespace-nowrap pr-1 text-left align-middle text-[11px] font-medium tabular-nums text-ink-faint"
+                >
                   {block.start}–{block.end}
                 </th>
                 {days.map((day) => {
                   const reservation = findReservation(block, day);
                   return (
-                    <td key={day.weekday}>
+                    <td key={day.weekday} className="p-0">
                       <div
-                        className={[
-                          "weekly-grid-cell",
-                          `kind-${block.kind}`,
-                          reservation ? "reserved" : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" ")}
+                        className={cx(
+                          "flex min-h-9 items-center justify-center rounded-lg border px-1.5 py-1 text-center text-[11px] font-semibold leading-tight",
+                          reservation ? RESERVED_CELL : KIND_CELL[block.kind],
+                        )}
                         title={
                           reservation
                             ? `Reservado: ${reservation.start}–${reservation.end} · ${reservation.purpose}`
@@ -90,15 +118,18 @@ export function WeeklyTemplateGrid({ blocks, days }: WeeklyTemplateGridProps) {
         </table>
       </div>
 
-      <div className="weekly-grid-legend">
+      <div className="flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-ink-muted">
         {LEGEND.map((item) => (
-          <span className="legend-item" key={item.kind}>
-            <span className={`legend-swatch kind-${item.kind}`} />
+          <span className="inline-flex items-center gap-1.5" key={item.kind}>
+            <span
+              className={cx("size-2.5 rounded-sm", KIND_SWATCH[item.kind])}
+              aria-hidden="true"
+            />
             {item.label}
           </span>
         ))}
-        <span className="legend-item">
-          <span className="legend-swatch reserved" />
+        <span className="inline-flex items-center gap-1.5">
+          <span className={cx("size-2.5 rounded-sm", RESERVED_SWATCH)} aria-hidden="true" />
           Reservado
         </span>
       </div>

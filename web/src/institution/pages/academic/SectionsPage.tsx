@@ -1,8 +1,18 @@
 import { useEffect, useState } from "react";
+import { Trash2 } from "lucide-react";
 import { groupLabel, nextId, sectionLabel, splitList, teacherName } from "../../lib";
 import { MasterDetail } from "../../shared/MasterDetail";
 import type { SectionDto } from "../../types";
 import { useWorkspace } from "../../WorkspaceContext";
+import { Button } from "../../../ui/Button";
+import {
+  Field,
+  checkboxChipClass,
+  checkboxLabelClass,
+  fieldGridClass,
+  inputClass,
+  selectClass,
+} from "../../../ui/Field";
 
 export function SectionsPage() {
   const { workspace, updateInstitution } = useWorkspace();
@@ -43,18 +53,21 @@ export function SectionsPage() {
         };
 
         return (
-          <div className="detail-form">
-            <div className="detail-heading">
-              <h3>{sectionLabel(institution, section.id)}</h3>
-              <button type="button" className="danger-button" onClick={remove}>
+          <div className="grid gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h3 className="text-base font-semibold tracking-tight text-ink">
+                {sectionLabel(institution, section.id)}
+              </h3>
+              <Button variant="danger" size="sm" onClick={remove}>
+                <Trash2 className="size-3.5" aria-hidden="true" />
                 Eliminar sección
-              </button>
+              </Button>
             </div>
 
-            <div className="field-grid">
-              <label className="field">
-                <span>Materia</span>
+            <div className={fieldGridClass}>
+              <Field label="Materia">
                 <select
+                  className={selectClass}
                   value={section.subjectId}
                   onChange={(event) => update({ subjectId: event.target.value })}
                 >
@@ -64,13 +77,15 @@ export function SectionsPage() {
                     </option>
                   ))}
                 </select>
-              </label>
-              <label className="field">
-                <span>Docente</span>
+              </Field>
+              <Field label="Docente">
                 <select
+                  className={selectClass}
                   value={section.teacherId ?? ""}
                   onChange={(event) =>
-                    update({ teacherId: event.target.value === "" ? null : event.target.value })
+                    update({
+                      teacherId: event.target.value === "" ? null : event.target.value,
+                    })
                   }
                 >
                   <option value="">Cualquiera habilitado</option>
@@ -80,10 +95,10 @@ export function SectionsPage() {
                     </option>
                   ))}
                 </select>
-              </label>
-              <label className="field">
-                <span>Carga semanal (períodos)</span>
+              </Field>
+              <Field label="Carga semanal (períodos)">
                 <input
+                  className={inputClass}
                   type="number"
                   min={1}
                   value={section.weeklyPeriods}
@@ -91,10 +106,10 @@ export function SectionsPage() {
                     update({ weeklyPeriods: Number(event.target.value) })
                   }
                 />
-              </label>
-              <label className="field">
-                <span>Alumnos irregulares</span>
+              </Field>
+              <Field label="Alumnos irregulares">
                 <input
+                  className={inputClass}
                   type="number"
                   min={0}
                   value={section.irregularStudents}
@@ -102,15 +117,18 @@ export function SectionsPage() {
                     update({ irregularStudents: Number(event.target.value) })
                   }
                 />
-              </label>
+              </Field>
             </div>
 
-            <div className="detail-block">
-              <span className="mini-label">Grupos inscriptos</span>
-              <div className="group-checks">
+            <div className="grid gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
+                Grupos inscriptos
+              </span>
+              <div className="flex flex-wrap gap-1.5">
                 {institution.studentGroups.map((group) => (
-                  <label className="checkbox-chip" key={group.id}>
+                  <label className={checkboxChipClass} key={group.id}>
                     <input
+                      className="size-3.5"
                       type="checkbox"
                       checked={section.studentGroupIds.includes(group.id)}
                       onChange={(event) => toggleGroup(group.id, event.target.checked)}
@@ -121,24 +139,25 @@ export function SectionsPage() {
               </div>
             </div>
 
-            <div className="field-grid">
-              <label className="field">
-                <span>Tags requeridos</span>
+            <div className={fieldGridClass}>
+              <Field label="Tags requeridos">
                 <input
+                  className={inputClass}
                   placeholder="aula, proyector"
                   value={section.requiredTags.join(", ")}
                   onChange={(event) => update({ requiredTags: splitList(event.target.value) })}
                 />
-              </label>
+              </Field>
               <LayoutOverrideInput
                 value={section.sessionLayoutOverride}
                 onChange={(layout) => update({ sessionLayoutOverride: layout })}
               />
             </div>
 
-            <div className="detail-block">
-              <label className="checkbox-label">
+            <div className="grid gap-3 border-t border-line pt-4">
+              <label className={checkboxLabelClass}>
                 <input
+                  className="mt-0.5 size-3.5"
                   type="checkbox"
                   checked={section.allowSameDaySessions}
                   onChange={(event) =>
@@ -147,9 +166,9 @@ export function SectionsPage() {
                 />
                 Permitir más de una sesión el mismo día (excepción)
               </label>
-              <label className="field">
-                <span>Motivo de la excepción</span>
+              <Field label="Motivo de la excepción">
                 <input
+                  className={inputClass}
                   placeholder="ej. taller de dibujo"
                   value={section.exceptionReason ?? ""}
                   onChange={(event) =>
@@ -158,7 +177,7 @@ export function SectionsPage() {
                     })
                   }
                 />
-              </label>
+              </Field>
             </div>
           </div>
         );
@@ -195,9 +214,9 @@ function LayoutOverrideInput({
   };
 
   return (
-    <label className="field">
-      <span>Layout de sesiones (override)</span>
+    <Field label="Layout de sesiones (override)">
       <input
+        className={inputClass}
         placeholder="por defecto"
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -209,6 +228,6 @@ function LayoutOverrideInput({
           }
         }}
       />
-    </label>
+    </Field>
   );
 }

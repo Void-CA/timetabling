@@ -1,7 +1,10 @@
+import { Trash2 } from "lucide-react";
 import { groupLabel, nextId } from "../../lib";
 import { MasterDetail } from "../../shared/MasterDetail";
 import type { StudentGroupDto } from "../../types";
 import { useWorkspace } from "../../WorkspaceContext";
+import { Button } from "../../../ui/Button";
+import { Field, fieldGridClass, inputClass, selectClass } from "../../../ui/Field";
 
 export function GroupsPage() {
   const { workspace, updateInstitution } = useWorkspace();
@@ -22,17 +25,20 @@ export function GroupsPage() {
       })}
       addLabel="Grupo"
       renderDetail={(group, _index, update, remove) => (
-        <div className="detail-form">
-          <div className="detail-heading">
-            <h3>{groupLabel(institution, group.id)}</h3>
-            <button type="button" className="danger-button" onClick={remove}>
+        <div className="grid gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h3 className="text-base font-semibold tracking-tight text-ink">
+              {groupLabel(institution, group.id)}
+            </h3>
+            <Button variant="danger" size="sm" onClick={remove}>
+              <Trash2 className="size-3.5" aria-hidden="true" />
               Eliminar grupo
-            </button>
+            </Button>
           </div>
-          <div className="field-grid">
-            <label className="field">
-              <span>Cohorte</span>
+          <div className={fieldGridClass}>
+            <Field label="Cohorte">
               <select
+                className={selectClass}
                 value={group.cohortId}
                 onChange={(event) => update({ cohortId: event.target.value })}
               >
@@ -42,18 +48,18 @@ export function GroupsPage() {
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="field">
-              <span>Tamaño</span>
+            </Field>
+            <Field label="Tamaño">
               <input
+                className={inputClass}
                 type="number"
                 min={1}
                 value={group.size}
                 onChange={(event) => update({ size: Number(event.target.value) })}
               />
-            </label>
+            </Field>
           </div>
-          <p className="detail-meta">
+          <p className="text-xs leading-relaxed text-ink-faint">
             Unidad atómica de estudiantes para matrícula y solapes.
           </p>
         </div>

@@ -1,8 +1,11 @@
+import { Trash2 } from "lucide-react";
 import { nextId, splitList } from "../../lib";
 import { MasterDetail } from "../../shared/MasterDetail";
 import type { SpaceDto } from "../../types";
 import { useWorkspace } from "../../WorkspaceContext";
 import { AvailabilityEditor } from "../../components/AvailabilityEditor";
+import { Button } from "../../../ui/Button";
+import { Field, fieldGridClass, inputClass } from "../../../ui/Field";
 
 export function SpacesPage() {
   const { workspace, updateInstitution } = useWorkspace();
@@ -27,41 +30,44 @@ export function SpacesPage() {
       })}
       addLabel="Espacio"
       renderDetail={(space, _index, update, remove) => (
-        <div className="detail-form">
-          <div className="detail-heading">
-            <h3>{space.name || "Espacio sin nombre"}</h3>
-            <button type="button" className="danger-button" onClick={remove}>
+        <div className="grid gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h3 className="text-base font-semibold tracking-tight text-ink">
+              {space.name || "Espacio sin nombre"}
+            </h3>
+            <Button variant="danger" size="sm" onClick={remove}>
+              <Trash2 className="size-3.5" aria-hidden="true" />
               Eliminar espacio
-            </button>
+            </Button>
           </div>
 
-          <div className="field-grid">
-            <label className="field">
-              <span>Nombre</span>
+          <div className={fieldGridClass}>
+            <Field label="Nombre">
               <input
+                className={inputClass}
                 value={space.name}
                 onChange={(event) => update({ name: event.target.value })}
               />
-            </label>
-            <label className="field">
-              <span>Capacidad</span>
+            </Field>
+            <Field label="Capacidad">
               <input
+                className={inputClass}
                 type="number"
                 min={1}
                 value={space.capacity}
                 onChange={(event) => update({ capacity: Number(event.target.value) })}
               />
-            </label>
+            </Field>
           </div>
 
-          <label className="field">
-            <span>Tags / características</span>
+          <Field label="Tags / características">
             <input
+              className={inputClass}
               placeholder="aula, proyector, lab"
               value={space.tags.join(", ")}
               onChange={(event) => update({ tags: splitList(event.target.value) })}
             />
-          </label>
+          </Field>
 
           <AvailabilityEditor
             windows={space.availability}

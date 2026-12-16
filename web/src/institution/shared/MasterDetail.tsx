@@ -1,4 +1,7 @@
+import { Plus } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { Button } from "../../ui/Button";
+import { cx } from "../../ui/cx";
 
 interface MasterDetailProps<T> {
   items: T[];
@@ -60,18 +63,17 @@ export function MasterDetail<T>({
   };
 
   return (
-    <div className="master-detail">
-      <aside className="master-pane">
-        <div className="master-toolbar">
-          <button type="button" className="add-button" onClick={add}>
-            + {addLabel}
-          </button>
-        </div>
+    <div className="grid items-start gap-5 md:grid-cols-[minmax(210px,250px)_minmax(0,1fr)] md:gap-6">
+      <aside className="grid min-w-0 content-start gap-3">
+        <Button variant="soft" size="sm" className="w-full" onClick={add}>
+          <Plus className="size-3.5" aria-hidden="true" />
+          {addLabel}
+        </Button>
 
         {items.length === 0 ? (
-          <p className="muted master-empty">{emptyListText}</p>
+          <p className="px-1 text-xs text-ink-faint">{emptyListText}</p>
         ) : (
-          <div className="master-list">
+          <div className="grid max-h-[560px] gap-1 overflow-y-auto pr-1">
             {items.map((item, index) => {
               const id = getId(item);
               const active = id === selectedId;
@@ -79,11 +81,32 @@ export function MasterDetail<T>({
                 <button
                   key={id}
                   type="button"
-                  className={active ? "master-item active" : "master-item"}
+                  className={cx(
+                    "grid w-full cursor-pointer gap-0.5 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors",
+                    active
+                      ? "border-brand-600 bg-brand-50 shadow-sm"
+                      : "border-transparent text-ink-muted hover:border-line hover:bg-surface-soft",
+                  )}
                   onClick={() => setSelectedId(id)}
                 >
-                  <strong>{getTitle(item, index)}</strong>
-                  {getMeta ? <span>{getMeta(item, index)}</span> : null}
+                  <strong
+                    className={cx(
+                      "truncate text-[13px] font-semibold",
+                      active ? "text-brand-800" : "text-ink",
+                    )}
+                  >
+                    {getTitle(item, index)}
+                  </strong>
+                  {getMeta ? (
+                    <span
+                      className={cx(
+                        "truncate text-xs",
+                        active ? "text-brand-700" : "text-ink-faint",
+                      )}
+                    >
+                      {getMeta(item, index)}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -91,11 +114,11 @@ export function MasterDetail<T>({
         )}
       </aside>
 
-      <div className="detail-pane">
+      <div className="min-w-0 border-t border-line pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
         {selected ? (
           renderDetail(selected, selectedIndex, updateSelected, removeSelected)
         ) : (
-          <p className="muted">Seleccioná un elemento o agregá uno nuevo.</p>
+          <p className="text-sm text-ink-faint">Seleccioná un elemento o agregá uno nuevo.</p>
         )}
       </div>
     </div>

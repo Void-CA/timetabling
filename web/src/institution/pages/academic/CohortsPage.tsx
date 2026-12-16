@@ -1,7 +1,10 @@
+import { Trash2 } from "lucide-react";
 import { nextId } from "../../lib";
 import { MasterDetail } from "../../shared/MasterDetail";
 import type { CohortDto } from "../../types";
 import { useWorkspace } from "../../WorkspaceContext";
+import { Button } from "../../../ui/Button";
+import { Field, inputClass } from "../../../ui/Field";
 
 export function CohortsPage() {
   const { workspace, updateInstitution } = useWorkspace();
@@ -24,21 +27,24 @@ export function CohortsPage() {
       })}
       addLabel="Cohorte"
       renderDetail={(cohort, _index, update, remove) => (
-        <div className="detail-form">
-          <div className="detail-heading">
-            <h3>{cohort.name || "Cohorte sin nombre"}</h3>
-            <button type="button" className="danger-button" onClick={remove}>
+        <div className="grid gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h3 className="text-base font-semibold tracking-tight text-ink">
+              {cohort.name || "Cohorte sin nombre"}
+            </h3>
+            <Button variant="danger" size="sm" onClick={remove}>
+              <Trash2 className="size-3.5" aria-hidden="true" />
               Eliminar cohorte
-            </button>
+            </Button>
           </div>
-          <label className="field">
-            <span>Nombre</span>
+          <Field label="Nombre">
             <input
+              className={inputClass}
               value={cohort.name}
               onChange={(event) => update({ name: event.target.value })}
             />
-          </label>
-          <p className="detail-meta">
+          </Field>
+          <p className="text-xs leading-relaxed text-ink-faint">
             Etiqueta organizativa (carrera / año). Tiene {groupCount(cohort.id)} grupos.
           </p>
         </div>

@@ -1,7 +1,10 @@
+import { Trash2 } from "lucide-react";
 import { areaName, nextId } from "../../lib";
 import { MasterDetail } from "../../shared/MasterDetail";
 import type { SubjectDto } from "../../types";
 import { useWorkspace } from "../../WorkspaceContext";
+import { Button } from "../../../ui/Button";
+import { Field, fieldGridClass, inputClass, selectClass } from "../../../ui/Field";
 
 export function SubjectsPage() {
   const { workspace, updateInstitution } = useWorkspace();
@@ -22,24 +25,27 @@ export function SubjectsPage() {
       })}
       addLabel="Materia"
       renderDetail={(subject, _index, update, remove) => (
-        <div className="detail-form">
-          <div className="detail-heading">
-            <h3>{subject.name || "Materia sin nombre"}</h3>
-            <button type="button" className="danger-button" onClick={remove}>
+        <div className="grid gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h3 className="text-base font-semibold tracking-tight text-ink">
+              {subject.name || "Materia sin nombre"}
+            </h3>
+            <Button variant="danger" size="sm" onClick={remove}>
+              <Trash2 className="size-3.5" aria-hidden="true" />
               Eliminar materia
-            </button>
+            </Button>
           </div>
-          <div className="field-grid">
-            <label className="field">
-              <span>Nombre</span>
+          <div className={fieldGridClass}>
+            <Field label="Nombre">
               <input
+                className={inputClass}
                 value={subject.name}
                 onChange={(event) => update({ name: event.target.value })}
               />
-            </label>
-            <label className="field">
-              <span>Área principal</span>
+            </Field>
+            <Field label="Área principal">
               <select
+                className={selectClass}
                 value={subject.areaId}
                 onChange={(event) => update({ areaId: event.target.value })}
               >
@@ -49,9 +55,9 @@ export function SubjectsPage() {
                   </option>
                 ))}
               </select>
-            </label>
+            </Field>
           </div>
-          <p className="detail-meta">
+          <p className="text-xs leading-relaxed text-ink-faint">
             La habilitación docente se valida por esta área principal.
           </p>
         </div>

@@ -1,29 +1,23 @@
 import { weekdayLabel } from "../../lib";
 import type { SlotUsageDto } from "../../types";
+import { DataTable, tableMutedRowClass } from "../../../ui/DataTable";
 
 export function SlotUsageTable({ slots }: { slots: SlotUsageDto[] }) {
   return (
-    <div className="table-wrap">
-      <table className="data-table compact">
-        <thead>
-          <tr>
-            <th>Día</th>
-            <th>Horario</th>
-            <th>Sesiones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {slots.map((slot, index) => (
-            <tr key={index} className={slot.sessions === 0 ? "muted-row" : undefined}>
-              <td>{weekdayLabel(slot.weekday)}</td>
-              <td className="nowrap">
-                {slot.start}–{slot.end}
-              </td>
-              <td>{slot.sessions}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      compact
+      headers={["Día", "Horario", "Sesiones"]}
+      rows={slots.map((slot, index) => ({
+        key: index,
+        className: slot.sessions === 0 ? tableMutedRowClass : undefined,
+        cells: [
+          weekdayLabel(slot.weekday),
+          <span className="whitespace-nowrap tabular-nums">
+            {slot.start}–{slot.end}
+          </span>,
+          slot.sessions,
+        ],
+      }))}
+    />
   );
 }

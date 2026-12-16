@@ -1,3 +1,6 @@
+import { cx } from "../../ui/cx";
+import { PageHeading } from "../../ui/PageHeading";
+import { panelClass } from "../../ui/Panel";
 import { SpacesPage } from "../pages/resources/SpacesPage";
 import { TeachersPage } from "../pages/resources/TeachersPage";
 import type { ResourceTab } from "../routes";
@@ -15,18 +18,16 @@ const TABS: { id: ResourceTab; label: string }[] = [
 
 export function ResourcesView({ tab, onTabChange }: ResourcesViewProps) {
   return (
-    <section className="page-section">
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">03 · Recursos</p>
-          <h2>Recursos</h2>
-          <p className="muted">Infraestructura física y personal académico.</p>
-        </div>
-      </div>
+    <section className="grid gap-5">
+      <PageHeading
+        eyebrow="03 · Recursos"
+        title="Recursos"
+        description="Infraestructura física y personal académico."
+      />
 
       <Subnav items={TABS} active={tab} onChange={onTabChange} label="Recursos institucionales" />
 
-      <div className="panel view-panel">
+      <div className={cx(panelClass, "min-w-0 p-5 sm:p-6")}>
         {tab === "spaces" ? <SpacesPage /> : null}
         {tab === "teachers" ? <TeachersPage /> : null}
       </div>
