@@ -6,3 +6,4 @@ pub mod institution;
 pub mod prelude;
 pub mod presets;
 pub mod temporal;
+pub mod workspace;
