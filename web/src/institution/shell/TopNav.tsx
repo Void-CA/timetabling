@@ -1,22 +1,14 @@
-import { AlertTriangle, CalendarDays, CheckCircle2, RotateCcw } from "lucide-react";
-import { savedAtLabel, storageLabel } from "../lib";
+import { CalendarDays, RotateCcw } from "lucide-react";
 import type { Route } from "../routes";
-import type { ValidationDto } from "../types";
-import { badgeClass } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
-import { cx } from "../../ui/cx";
 
 interface TopNavProps {
   route: Route;
   onNavigate: (route: Route) => void;
   name: string;
   onNameChange: (name: string) => void;
-  syncing: boolean;
   resetting: boolean;
-  lastSavedAt: Date | null;
-  storage: string;
   onReset: () => void;
-  validation: ValidationDto;
 }
 
 const NAV_ITEMS: { page: Route["page"]; label: string }[] = [
@@ -50,12 +42,8 @@ export function TopNav({
   onNavigate,
   name,
   onNameChange,
-  syncing,
   resetting,
-  lastSavedAt,
-  storage,
   onReset,
-  validation,
 }: TopNavProps) {
   return (
     <header className="border-b border-line bg-surface/90 backdrop-blur-md lg:sticky lg:top-0 lg:z-30">
@@ -96,47 +84,6 @@ export function TopNav({
         </nav>
 
         <div className="flex flex-nowrap items-center gap-2">
-          <button
-            type="button"
-            className={cx(
-              badgeClass(validation.valid ? "success" : "danger"),
-              "cursor-pointer transition-[filter] hover:brightness-95",
-            )}
-            onClick={() => onNavigate({ page: "analysis", tab: "validation" })}
-          >
-            {validation.valid ? (
-              <CheckCircle2 className="size-3.5" aria-hidden="true" />
-            ) : (
-              <AlertTriangle className="size-3.5" aria-hidden="true" />
-            )}
-            {validation.valid ? "Semana válida" : "Revisar validación"}
-          </button>
-          <span
-            className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-ink-faint"
-            title="Los cambios se guardan automáticamente"
-            aria-label={syncing ? "Guardando…" : savedAtLabel(lastSavedAt)}
-          >
-            <span
-              className={cx(
-                "size-1.5 rounded-full",
-                syncing ? "bg-warning motion-safe:animate-pulse" : "bg-brand-600",
-              )}
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline">
-              {syncing ? "Guardando…" : savedAtLabel(lastSavedAt)}
-            </span>
-          </span>
-          <span
-            className="hidden whitespace-nowrap rounded-full border border-line bg-surface-soft px-2.5 py-1 text-[11px] font-medium text-ink-muted sm:inline"
-            title={
-              storage === "sqlite"
-                ? "El workspace se persiste en una base SQLite local"
-                : "El workspace vive solo en la memoria del servidor"
-            }
-          >
-            {storageLabel(storage)}
-          </span>
           <Button variant="outline" size="sm" disabled={resetting} onClick={onReset}>
             <RotateCcw className="size-3.5" aria-hidden="true" />
             {resetting ? "Reiniciando…" : "Restablecer"}

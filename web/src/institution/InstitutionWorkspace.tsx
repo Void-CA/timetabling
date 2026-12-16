@@ -21,7 +21,7 @@ export function InstitutionWorkspace() {
 }
 
 function WorkspaceShell() {
-  const { workspace, loading, syncing, resetting, lastSavedAt, error, setName, reset } =
+  const { workspace, loading, resetting, lastSavedAt, error, setName, reset } =
     useWorkspace();
   const route = useHashRoute();
 
@@ -52,12 +52,8 @@ function WorkspaceShell() {
         onNavigate={navigate}
         name={workspace.name}
         onNameChange={setName}
-        syncing={syncing}
         resetting={resetting}
-        lastSavedAt={lastSavedAt}
-        storage={workspace.storage}
         onReset={reset}
-        validation={workspace.results.validation}
       />
 
       <div className="mx-auto grid w-full max-w-[1400px] gap-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
