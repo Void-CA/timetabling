@@ -19,8 +19,9 @@ utilización, cobertura de demanda y cota orientativa de capacidad.
 La interfaz web usa un **navbar superior** y una vista **Resumen tipo bento**
 como landing, con un seed paramétrico de ULSA editable. Las secciones son
 `Calendario`, `Académico`, `Recursos`, `Plan semanal` y `Análisis`; la grilla
-es una vista derivada del calendario del workspace. El backend mantiene el
-workspace en memoria detrás de un repositorio:
+es una vista derivada del calendario del workspace. El backend persiste el
+workspace en una base SQLite local (configurable con `TIMETABLING_DB`,
+por defecto `timetabling.sqlite`):
 
 ```http
 GET  /api/v1/workspace
@@ -105,14 +106,17 @@ PUT  /api/v1/workspace
 POST /api/v1/workspace/reset
 ```
 
-- `GET /api/v1/workspace` devuelve `parameters` (institución + plan) y
-  `results` derivados: `temporal` (bloques y reporte de cada patrón nombrado),
-  `validation`, `schedule` y `evaluation`.
+- `GET /api/v1/workspace` devuelve `id`, `name`, `storage` (`sqlite` o
+  `memory`), `parameters` (institución + plan) y `results` derivados:
+  `temporal` (bloques/reporte de la jornada base y días activos), `validation`,
+  `schedule` y `evaluation`.
+- El calendario se parametriza con una **jornada base**, `excludedWeekdays`
+  (universo lunes–domingo) y `reserved` generales.
 - `PUT /api/v1/workspace` recibe `{ name?, parameters: { institution, plan } }`.
 - `POST /api/v1/workspace/reset` restaura el seed paramétrico de ULSA.
 
 Ejemplo:
 
 ```bash
-curl http://127.0.0.1:3000/api/v1/workspace | jq '.results.temporal.byDay'
+curl http://127.0.0.1:3000/api/v1/workspace | jq '.results.temporal.activeDays'
 ```

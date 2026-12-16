@@ -29,13 +29,11 @@ como flujo de usuario.
 - `Institution`: agregado raíz con la configuración y los catálogos. Se
   construye con parámetros validados mediante constructores y un builder.
 - `AcademicPeriod`: período de referencia de la configuración (ej. `2027-1`).
-- `DayPattern`: estructura de un día tipo, heredada del `DayTemplate` actual
-  (inicio, fin, duración de período, pausas con ventana, política de almuerzo).
-- `DayPattern`: plantilla temporal nombrada y reutilizable (`name`, `DayTemplate`
-  y `DaySchedule` derivada). Es la conexión formal entre la grilla y el dominio
-  institucional.
-- `WeekCalendar`: patrones nombrados (`name → DayPattern`), mapa semanal
-  `weekday → pattern name` y reservas institucionales.
+- `DayPattern`: jornada base reutilizable (`DayTemplate` + `DaySchedule`
+  derivada). Es la conexión formal entre la grilla y el dominio institucional.
+- `WeekCalendar`: una `DayPattern` base aplicada a todos los días no excluidos
+  (`excluded: set<Weekday>`), más reservas institucionales. El universo de días
+  es lunes–domingo; un día se excluye explícitamente cuando no opera.
 - `ReservedWindow`: `{ weekday, start, end, purpose }`. Bloque reservado para
   actividades no académicas (reuniones docentes, clubes, actividades
   extracurriculares u otras). Ejemplo ULSA: miércoles 15:00–16:40 reservado
@@ -174,9 +172,11 @@ asignaciones resueltas, sin duplicar reglas) y produce un `EvaluationReport`:
 - El dominio de cálculo es puro y sin estado: `Institution + WeeklyPlan ->
   ValidationReport + EvaluationReport`.
 - La capa de aplicación `workspace` mantiene el estado del producto:
-  `Workspace { id, name, institution, plan }` en un
-  `MemoryWorkspaceRepository` detrás del trait `WorkspaceRepository` (luego
-  reemplazable por persistencia sin tocar dominio ni UI).
+  `Workspace { id, name, institution, plan }` detrás del trait
+  `WorkspaceRepository`, con `SqliteWorkspaceRepository` como persistencia
+  principal (`TIMETABLING_DB`, default `timetabling.sqlite`) y
+  `MemoryWorkspaceRepository` para tests/uso efímero. El backend carga el
+  workspace existente o crea el seed si la base está vacía.
 - El workspace por defecto se inicializa con un **seed paramétrico de ULSA**
   construido con `Institution::builder` (calendario lunes–jueves, miércoles
   reservado, excepciones de Dibujo Técnico e Inglés, plan semanal). Es editable
@@ -189,10 +189,12 @@ asignaciones resueltas, sin duplicar reglas) y produce un `EvaluationReport`:
 - ULSA es una instancia configurable con parámetros, no código específico.
 - API: `GET /api/v1/workspace`, `PUT /api/v1/workspace` y
   `POST /api/v1/workspace/reset`. La respuesta separa `parameters` (institución
-  + plan) de `results` (`temporal` con bloques/reporte por patrón, `validation`,
-  `schedule` y `evaluation`). Los endpoints antiguos `/grid` y `/presets` se
-  retiraron: la grilla es ahora una vista derivada del calendario del
-  workspace.
+  + plan) de `results` (`temporal` con bloques/reporte de la jornada base y
+  días activos, `validation`,
+  `schedule` y `evaluation`). `calendar` tiene `pattern`, `excludedWeekdays` y
+  `reserved`; `results.temporal` tiene `blocks`, `report` y `activeDays`. Los
+  endpoints antiguos `/grid` y `/presets` se retiraron: la grilla es ahora una
+  vista derivada del calendario del workspace.
 - La UI web consume esos parámetros, edita el modelo/plan y muestra validación,
   asignación semanal y evaluación.
 
