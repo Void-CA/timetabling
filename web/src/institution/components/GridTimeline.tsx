@@ -1,5 +1,9 @@
-import { formatClock, timeToMinutes } from "../lib/time";
-import type { BlockDto, BlockKind } from "../types";
+import { formatClock, timeToMinutes } from "../../lib/time";
+import type {
+  ReservedWindowDto,
+  TemporalBlockDto as BlockDto,
+  TemporalBlockKind as BlockKind,
+} from "../types";
 
 const COLORS: Record<BlockKind, string> = {
   academic: "#1f6f4a",
@@ -38,9 +42,13 @@ const LEGEND: BlockKind[] = [
 
 interface GridTimelineProps {
   blocks: BlockDto[];
+  reserved?: ReservedWindowDto[];
 }
 
-export function GridTimeline({ blocks }: GridTimelineProps) {
+const RESERVED_COLOR = "#d99a2b";
+const RESERVED_BG = "rgba(217, 154, 43, 0.22)";
+
+export function GridTimeline({ blocks, reserved = [] }: GridTimelineProps) {
   if (blocks.length === 0) {
     return <div className="empty-state">La plantilla no generó bloques.</div>;
   }
@@ -49,7 +57,8 @@ export function GridTimeline({ blocks }: GridTimelineProps) {
   const end = Math.max(...blocks.map((block) => timeToMinutes(block.end)));
   const span = Math.max(1, end - start);
   const width = 1000;
-  const height = 170;
+  const hasReserved = reserved.length > 0;
+  const height = hasReserved ? 206 : 170;
   const x = (minutes: number) => ((minutes - start) / span) * width;
 
   const ticks: number[] = [];
@@ -130,6 +139,44 @@ export function GridTimeline({ blocks }: GridTimelineProps) {
             </g>
           );
         })}
+
+        {reserved.map((window, index) => {
+          const rawLeft = x(timeToMinutes(window.start));
+          const rawRight = x(timeToMinutes(window.end));
+          const left = Math.max(0, rawLeft);
+          const right = Math.min(width, rawRight);
+          if (right <= left) return null;
+          const bandWidth = Math.max(2, right - left);
+
+          return (
+            <g key={`${window.weekday}-${window.start}-${window.end}-${index}`}>
+              <rect
+                x={left}
+                y={142}
+                width={bandWidth}
+                height={34}
+                rx={5}
+                fill={RESERVED_BG}
+                stroke={RESERVED_COLOR}
+                strokeWidth={1}
+              >
+                <title>
+                  {`Reservado · ${window.start}–${window.end} · ${window.purpose}`}
+                </title>
+              </rect>
+              {bandWidth > 90 ? (
+                <text
+                  x={left + 8}
+                  y={163}
+                  className="timeline-reserved-label"
+                  fill="#7a520d"
+                >
+                  Reservado: {window.purpose}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
       </svg>
 
       <div className="legend">
@@ -142,6 +189,15 @@ export function GridTimeline({ blocks }: GridTimelineProps) {
             {LABELS[kind]}
           </span>
         ))}
+        {hasReserved ? (
+          <span className="legend-item">
+            <span
+              className="legend-swatch"
+              style={{ backgroundColor: RESERVED_COLOR }}
+            />
+            Reservado
+          </span>
+        ) : null}
       </div>
     </div>
   );
