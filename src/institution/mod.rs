@@ -1,4 +1,5 @@
 pub mod builder;
+pub mod display;
 mod error;
 pub mod evaluation;
 pub mod model;
@@ -9,6 +10,7 @@ pub mod validation;
 mod tests;
 
 pub use self::builder::InstitutionBuilder;
+pub use self::display::WeeklyTableView;
 pub use self::error::ModelError;
 pub use self::evaluation::{
     CapacitySummary, DemandSummary, EvaluationReport, SectionCoverage, SlotUsage, SpaceUtilization,

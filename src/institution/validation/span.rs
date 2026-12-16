@@ -36,6 +36,17 @@ pub(super) fn resolve_span(
     resolve_span_in_day(day, start, periods)
 }
 
+pub(crate) fn resolve_span_bounds(
+    calendar: &WeekCalendar,
+    weekday: Weekday,
+    start: DTime,
+    periods: u32,
+) -> Option<(DTime, DTime)> {
+    resolve_span(calendar, weekday, start, periods)
+        .ok()
+        .map(|span| (span.start, span.end))
+}
+
 fn resolve_span_in_day(day: &DaySchedule, start: DTime, periods: u32) -> Result<Span, SpanError> {
     let blocks = day.blocks();
     let Some(start_index) = blocks

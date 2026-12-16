@@ -14,7 +14,7 @@ pub use crate::institution::{
     Institution, InstitutionBuilder, Section, SectionCoverage, SessionAssignment, SlotUsage, Space,
     SpaceUtilization, StudentGroup, Subject, Teacher, TeacherGroupPreference, TeacherLoad,
     TeacherLoadPolicy, TeacherLoadStatus, TeacherUtilization, ValidationReport, Validator,
-    WeeklyPlan, evaluate, session_layout, valid_session_layout_override,
+    WeeklyPlan, WeeklyTableView, evaluate, session_layout, valid_session_layout_override,
 };
 pub use crate::temporal::{
     Block, BlockKind, DTime, DTimeSpan, DayError, DaySchedule, DayTemplate, LunchPolicy, PauseRule,

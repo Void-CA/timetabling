@@ -12,6 +12,7 @@ mod violation;
 
 pub use self::report::ValidationReport;
 pub(crate) use self::resolved::Resolved;
+pub(crate) use self::span::resolve_span_bounds;
 pub use self::violation::{AssignmentRef, OverlapKind, UnplacedSession, Violation};
 pub use super::error::ModelError;
 
