@@ -5,7 +5,7 @@ use crate::institution::error::ModelError;
 use super::non_empty_id;
 use super::session_policy::{session_layout, valid_session_layout_override};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Section {
     pub id: String,
     pub subject_id: String,

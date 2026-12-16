@@ -20,6 +20,7 @@ pub struct WorkspaceParametersDto {
 pub struct WorkspaceResponse {
     pub id: String,
     pub name: String,
+    pub storage: String,
     pub parameters: WorkspaceParametersDto,
     pub results: WorkspaceResultsDto,
 }

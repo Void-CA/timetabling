@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::Arc;
 
 use crate::institution::model::Institution;
@@ -5,8 +6,10 @@ use crate::institution::plan::WeeklyPlan;
 
 use super::error::WorkspaceError;
 use super::model::Workspace;
-use super::repository::{MemoryWorkspaceRepository, WorkspaceRepository};
-use super::seed::ulsa_default_workspace;
+use super::repository::{
+    MemoryWorkspaceRepository, SqliteWorkspaceRepository, WorkspaceRepository,
+};
+use super::seed::{DEFAULT_WORKSPACE_ID, ulsa_default_workspace};
 
 #[derive(Clone)]
 pub struct WorkspaceService {
@@ -26,6 +29,22 @@ impl WorkspaceService {
             .save(ulsa_default_workspace())
             .expect("el repositorio en memoria acepta el seed inicial");
         service
+    }
+
+    /// Servicio persistido en SQLite; carga el workspace existente o crea el seed.
+    pub fn with_sqlite(path: impl AsRef<Path>) -> Result<Self, WorkspaceError> {
+        let repository = Arc::new(SqliteWorkspaceRepository::open(path)?);
+        let service = Self::new(repository);
+
+        if service.repository.get(DEFAULT_WORKSPACE_ID)?.is_none() {
+            service.save(ulsa_default_workspace())?;
+        }
+
+        Ok(service)
+    }
+
+    pub fn storage_kind(&self) -> &'static str {
+        self.repository.storage_kind()
     }
 
     pub fn list(&self) -> Result<Vec<Workspace>, WorkspaceError> {

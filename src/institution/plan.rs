@@ -1,7 +1,7 @@
 use crate::temporal::{DTime, Weekday};
 
 /// Asignación concreta de una sesión de una sección.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SessionAssignment {
     pub section_id: String,
     pub session_index: usize,
@@ -32,7 +32,7 @@ impl SessionAssignment {
 }
 
 /// Planificación semanal propuesta.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct WeeklyPlan {
     assignments: Vec<SessionAssignment>,
 }

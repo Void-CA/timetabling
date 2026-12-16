@@ -1,7 +1,7 @@
 use crate::institution::error::ModelError;
 use crate::temporal::{DTime, Weekday};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct AvailabilityWindow {
     pub weekday: Weekday,
     pub start: DTime,

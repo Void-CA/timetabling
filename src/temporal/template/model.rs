@@ -4,7 +4,7 @@ use crate::temporal::time::{DTime, DTimeSpan};
 
 use super::pause::{LunchPolicy, PauseRule, PauseStartWindow};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct DayTemplate {
     start: DTime,
     end: DTime,

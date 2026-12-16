@@ -9,7 +9,7 @@ pub enum DayError {
     ExceedsDay { duration: DTimeSpan },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct DaySchedule {
     blocks: Vec<Block>,
 }

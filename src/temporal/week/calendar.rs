@@ -6,7 +6,7 @@ use super::reserved::ReservedWindow;
 use super::weekday::Weekday;
 
 /// Calendario semanal: una jornada base aplicada a todos los días no excluidos.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct WeekCalendar {
     pattern: DayPattern,
     excluded: BTreeSet<Weekday>,

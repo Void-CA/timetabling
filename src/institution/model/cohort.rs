@@ -3,7 +3,7 @@ use crate::institution::error::ModelError;
 use super::{non_empty_id, non_empty_name};
 
 /// Etiqueta organizativa (carrera/año).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Cohort {
     pub id: String,
     pub name: String,

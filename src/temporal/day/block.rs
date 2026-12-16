@@ -1,6 +1,8 @@
 use crate::temporal::{DTime, DTimeSpan, DayError};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
 pub enum BlockKind {
     Academic,
     Break,
@@ -9,7 +11,9 @@ pub enum BlockKind {
 }
 
 /// Unidad atómica del horario: un intervalo con un tipo.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
 pub struct Block {
     start: DTime,
     end: DTime,

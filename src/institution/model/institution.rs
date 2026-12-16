@@ -9,7 +9,7 @@ use super::subject::Subject;
 use super::teacher::{Teacher, TeacherLoadPolicy};
 
 /// Agregado raíz del modelo institucional.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Institution {
     pub calendar: WeekCalendar,
     pub areas: Vec<Area>,

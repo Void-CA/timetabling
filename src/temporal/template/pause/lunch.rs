@@ -2,7 +2,7 @@ use super::window::PauseStartWindow;
 use crate::temporal::time::{DTime, DTimeSpan};
 
 /// Política de obligatoriedad del almuerzo.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum LunchPolicy {
     #[default]
     Always,

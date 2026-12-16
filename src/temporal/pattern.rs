@@ -1,7 +1,7 @@
 use super::{DaySchedule, DayTemplate, TemplateError};
 
 /// Jornada base reutilizable: parámetros y grilla derivada.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct DayPattern {
     template: DayTemplate,
     schedule: DaySchedule,

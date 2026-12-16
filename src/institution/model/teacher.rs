@@ -5,7 +5,7 @@ use crate::institution::error::ModelError;
 use super::availability::AvailabilityWindow;
 use super::{non_empty_id, non_empty_name};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Teacher {
     pub id: String,
     pub name: String,
@@ -36,7 +36,7 @@ impl Teacher {
 }
 
 /// Política blanda de carga docente semanal.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct TeacherLoadPolicy {
     pub recommended_weekly_periods: u32,
     pub alert_after_weekly_periods: u32,

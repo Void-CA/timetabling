@@ -33,13 +33,17 @@ use crate::api::common::{
 };
 use crate::api::error::ApiError;
 
-pub(super) fn workspace_response(workspace: &Workspace) -> WorkspaceResponse {
+pub(super) fn workspace_response(
+    workspace: &Workspace,
+    storage: &'static str,
+) -> WorkspaceResponse {
     let validation = Validator::validate(&workspace.institution, &workspace.plan);
     let evaluation = evaluate(&workspace.institution, &workspace.plan);
 
     WorkspaceResponse {
         id: workspace.id.clone(),
         name: workspace.name.clone(),
+        storage: storage.to_string(),
         parameters: WorkspaceParametersDto {
             institution: institution_to_dto(&workspace.institution),
             plan: plan_to_dto(&workspace.plan),

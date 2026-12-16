@@ -4,3 +4,7 @@
 
 # Datos personales de estudiantes (no versionar)
 docs/as-is/sources/students/*.csv
+
+# Base local del workspace
+/timetabling.sqlite*
+

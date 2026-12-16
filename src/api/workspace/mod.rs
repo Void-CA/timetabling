@@ -26,7 +26,10 @@ async fn get_workspace(State(state): State<ApiState>) -> Result<Json<WorkspaceRe
         .get(DEFAULT_WORKSPACE_ID)
         .map_err(map_workspace_error)?;
 
-    Ok(Json(convert::workspace_response(&workspace)))
+    Ok(Json(convert::workspace_response(
+        &workspace,
+        state.workspaces.storage_kind(),
+    )))
 }
 
 async fn update_workspace(
@@ -41,7 +44,10 @@ async fn update_workspace(
         .update(DEFAULT_WORKSPACE_ID, name, institution, plan)
         .map_err(map_workspace_error)?;
 
-    Ok(Json(convert::workspace_response(&workspace)))
+    Ok(Json(convert::workspace_response(
+        &workspace,
+        state.workspaces.storage_kind(),
+    )))
 }
 
 async fn reset_workspace(
@@ -52,7 +58,10 @@ async fn reset_workspace(
         .reset_default()
         .map_err(map_workspace_error)?;
 
-    Ok(Json(convert::workspace_response(&workspace)))
+    Ok(Json(convert::workspace_response(
+        &workspace,
+        state.workspaces.storage_kind(),
+    )))
 }
 
 fn map_workspace_error(error: WorkspaceError) -> ApiError {

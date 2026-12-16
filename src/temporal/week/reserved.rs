@@ -4,7 +4,7 @@ use super::weekday::Weekday;
 
 /// Bloque reservado por la institución para actividades no académicas
 /// (reuniones docentes, clubes, actividades extracurriculares, etc.).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ReservedWindow {
     pub weekday: Weekday,
     pub start: DTime,

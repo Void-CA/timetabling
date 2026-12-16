@@ -47,6 +47,7 @@ async fn devuelve_el_workspace_ulsa_por_defecto() {
 
     assert_eq!(json["id"], "default");
     assert_eq!(json["name"], "ULSA — semana ejemplo");
+    assert_eq!(json["storage"], "memory");
     assert_eq!(json["results"]["validation"]["valid"], true);
     assert_eq!(
         json["results"]["validation"]["violations"]

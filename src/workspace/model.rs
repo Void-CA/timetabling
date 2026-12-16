@@ -4,7 +4,7 @@ use crate::institution::plan::WeeklyPlan;
 /// Unidad de trabajo de la aplicación: institución base + plan semanal activo.
 ///
 /// Los escenarios y la persistencia se incorporarán en esta misma capa.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Workspace {
     pub id: String,
     pub name: String,

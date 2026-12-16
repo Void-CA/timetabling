@@ -7,7 +7,7 @@ use crate::temporal::{BlockKind, TemplateError};
 ///
 /// No es un [`Block`] porque no tiene una posición absoluta: se materializa al
 /// construir el horario.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PauseRule {
     kind: BlockKind,
     duration: DTimeSpan,

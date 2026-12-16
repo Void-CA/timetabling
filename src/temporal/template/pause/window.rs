@@ -1,7 +1,7 @@
 use crate::temporal::{DTime, TemplateError};
 
 /// Ventana inclusiva para el inicio de una pausa.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PauseStartWindow {
     earliest: DTime,
     latest: DTime,
