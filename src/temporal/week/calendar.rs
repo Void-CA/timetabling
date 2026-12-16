@@ -1,38 +1,25 @@
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use crate::temporal::{DayPattern, DaySchedule};
 
 use super::reserved::ReservedWindow;
 use super::weekday::Weekday;
 
-/// Calendario semanal de patrones temporales nombrados y reservas institucionales.
+/// Calendario semanal: una jornada base aplicada a todos los días no excluidos.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WeekCalendar {
-    patterns: BTreeMap<String, DayPattern>,
-    week: BTreeMap<Weekday, String>,
+    pattern: DayPattern,
+    excluded: BTreeSet<Weekday>,
     reserved: Vec<ReservedWindow>,
 }
 
 impl WeekCalendar {
-    pub fn new(patterns: BTreeMap<String, DayPattern>, week: BTreeMap<Weekday, String>) -> Self {
+    pub fn new(pattern: DayPattern, excluded: impl IntoIterator<Item = Weekday>) -> Self {
         Self {
-            patterns,
-            week,
+            pattern,
+            excluded: excluded.into_iter().collect(),
             reserved: Vec::new(),
         }
-    }
-
-    pub fn from_patterns(
-        patterns: impl IntoIterator<Item = DayPattern>,
-        week: impl IntoIterator<Item = (Weekday, String)>,
-    ) -> Self {
-        Self::new(
-            patterns
-                .into_iter()
-                .map(|pattern| (pattern.name().to_string(), pattern))
-                .collect(),
-            week.into_iter().collect(),
-        )
     }
 
     pub fn with_reserved(mut self, reserved: Vec<ReservedWindow>) -> Self {
@@ -40,42 +27,39 @@ impl WeekCalendar {
         self
     }
 
+    pub fn pattern(&self) -> &DayPattern {
+        &self.pattern
+    }
+
+    pub fn is_excluded(&self, weekday: Weekday) -> bool {
+        self.excluded.contains(&weekday)
+    }
+
     pub fn is_empty(&self) -> bool {
-        self.patterns.is_empty() || self.week.is_empty()
+        self.active_weekdays().next().is_none()
+    }
+
+    pub fn excluded_weekdays(&self) -> impl Iterator<Item = Weekday> + '_ {
+        self.excluded.iter().copied()
+    }
+
+    pub fn active_weekdays(&self) -> impl Iterator<Item = Weekday> + '_ {
+        Weekday::ALL
+            .into_iter()
+            .filter(|weekday| !self.excluded.contains(weekday))
     }
 
     pub fn day(&self, weekday: Weekday) -> Option<&DaySchedule> {
-        let name = self.week.get(&weekday)?;
-        self.patterns.get(name).map(DayPattern::schedule)
+        if self.is_excluded(weekday) {
+            None
+        } else {
+            Some(self.pattern.schedule())
+        }
     }
 
-    pub fn days(&self) -> impl Iterator<Item = (Weekday, &DaySchedule)> {
-        self.week.iter().filter_map(|(weekday, name)| {
-            self.patterns
-                .get(name)
-                .map(|pattern| (*weekday, pattern.schedule()))
-        })
-    }
-
-    pub fn pattern(&self, name: &str) -> Option<&DayPattern> {
-        self.patterns.get(name)
-    }
-
-    pub fn pattern_for(&self, weekday: Weekday) -> Option<&DayPattern> {
-        let name = self.week.get(&weekday)?;
-        self.patterns.get(name)
-    }
-
-    pub fn patterns(&self) -> impl Iterator<Item = (&str, &DayPattern)> {
-        self.patterns
-            .iter()
-            .map(|(name, pattern)| (name.as_str(), pattern))
-    }
-
-    pub fn week(&self) -> impl Iterator<Item = (Weekday, &str)> {
-        self.week
-            .iter()
-            .map(|(weekday, name)| (*weekday, name.as_str()))
+    pub fn days(&self) -> impl Iterator<Item = (Weekday, &DaySchedule)> + '_ {
+        self.active_weekdays()
+            .map(|weekday| (weekday, self.pattern.schedule()))
     }
 
     pub fn reserved(&self) -> &[ReservedWindow] {

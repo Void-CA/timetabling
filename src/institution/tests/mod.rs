@@ -32,15 +32,8 @@ fn ulsa_template() -> DayTemplate {
 }
 
 fn calendar() -> WeekCalendar {
-    let pattern = DayPattern::new("ulsa", ulsa_template()).unwrap();
-    let patterns = [(pattern.name().to_string(), pattern)]
-        .into_iter()
-        .collect();
-    let week = Weekday::ALL
-        .into_iter()
-        .map(|day| (day, "ulsa".to_string()))
-        .collect();
-    WeekCalendar::new(patterns, week)
+    let pattern = DayPattern::new(ulsa_template()).unwrap();
+    WeekCalendar::new(pattern, [Weekday::Sunday])
 }
 
 fn base_institution() -> Institution {

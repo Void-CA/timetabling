@@ -77,9 +77,4 @@ pub enum ModelError {
         start: DTime,
         end: DTime,
     },
-    EmptyDayPatternName,
-    UnknownDayPattern {
-        weekday: Weekday,
-        pattern: String,
-    },
 }

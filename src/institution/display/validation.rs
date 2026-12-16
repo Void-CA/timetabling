@@ -116,14 +116,6 @@ impl fmt::Display for ModelError {
                 "reserva institucional sin motivo el {}: {start}–{end}",
                 weekday_label(*weekday)
             ),
-            Self::EmptyDayPatternName => {
-                write!(f, "hay un patrón de día con nombre vacío")
-            }
-            Self::UnknownDayPattern { weekday, pattern } => write!(
-                f,
-                "el día {} referencia el patrón desconocido '{pattern}'",
-                weekday_label(*weekday)
-            ),
         }
     }
 }

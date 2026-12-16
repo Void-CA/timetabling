@@ -15,6 +15,7 @@ pub(super) fn parse_weekday(value: &str) -> Result<Weekday, ApiError> {
         "thursday" | "thu" => Ok(Weekday::Thursday),
         "friday" | "fri" => Ok(Weekday::Friday),
         "saturday" | "sat" => Ok(Weekday::Saturday),
+        "sunday" | "sun" => Ok(Weekday::Sunday),
         _ => Err(ApiError::validation(
             "invalid_weekday",
             format!("día inválido: {value}"),

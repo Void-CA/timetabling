@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -38,15 +36,9 @@ pub struct WorkspaceResultsDto {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TemporalResultsDto {
-    pub patterns: BTreeMap<String, TemporalPatternPreviewDto>,
-    pub by_day: BTreeMap<String, TemporalDayViewDto>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TemporalPatternPreviewDto {
     pub blocks: Vec<TemporalBlockDto>,
     pub report: TemporalReportDto,
+    pub active_days: Vec<TemporalDayViewDto>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -71,10 +63,11 @@ pub struct TemporalReportDto {
     pub capacity_windows: usize,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TemporalDayViewDto {
-    pub pattern: String,
+    pub weekday: String,
+    #[serde(default)]
     pub reserved: Vec<ReservedWindowDto>,
 }
 
@@ -96,8 +89,9 @@ pub struct InstitutionDto {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CalendarDto {
-    pub patterns: BTreeMap<String, DayPatternDto>,
-    pub week: BTreeMap<String, String>,
+    pub pattern: DayPatternDto,
+    #[serde(default)]
+    pub excluded_weekdays: Vec<String>,
     #[serde(default)]
     pub reserved: Vec<ReservedWindowDto>,
 }

@@ -1,28 +1,17 @@
 use super::{DaySchedule, DayTemplate, TemplateError};
 
-/// Plantilla temporal nombrada y reutilizable.
-///
-/// Conserva los parámetros (`template`) y su grilla derivada (`schedule`).
+/// Jornada base reutilizable: parámetros y grilla derivada.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DayPattern {
-    name: String,
     template: DayTemplate,
     schedule: DaySchedule,
 }
 
 impl DayPattern {
-    pub fn new(name: impl Into<String>, template: DayTemplate) -> Result<Self, TemplateError> {
+    pub fn new(template: DayTemplate) -> Result<Self, TemplateError> {
         let schedule = template.build()?;
 
-        Ok(Self {
-            name: name.into(),
-            template,
-            schedule,
-        })
-    }
-
-    pub fn name(&self) -> &str {
-        &self.name
+        Ok(Self { template, schedule })
     }
 
     pub fn template(&self) -> &DayTemplate {

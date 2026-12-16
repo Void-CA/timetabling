@@ -72,27 +72,32 @@ async fn devuelve_el_workspace_ulsa_por_defecto() {
         4
     );
 
-    let week = &json["parameters"]["institution"]["calendar"]["week"];
-    assert_eq!(week["Monday"], "ulsa");
-    assert_eq!(week["Monday"], week["Wednesday"]);
+    let calendar = &json["parameters"]["institution"]["calendar"];
+    assert_eq!(calendar["pattern"]["start"], "08:00");
+    assert_eq!(calendar["pattern"]["end"], "16:40");
     assert_eq!(
-        json["parameters"]["institution"]["calendar"]["reserved"][0]["purpose"],
+        calendar["excludedWeekdays"],
+        json!(["Friday", "Saturday", "Sunday"])
+    );
+    assert_eq!(
+        calendar["reserved"][0]["purpose"],
         "actividades institucionales"
     );
 
-    // La grilla derivada usa el mismo patrón nombrado que el dominio institucional.
+    // La grilla derivada sale de la jornada base y los días activos.
     let temporal = &json["results"]["temporal"];
+    assert_eq!(temporal["blocks"].as_array().unwrap().len(), 11);
+    assert_eq!(temporal["report"]["academicBlocks"], 8);
+    let active_days = temporal["activeDays"].as_array().unwrap();
+    assert_eq!(active_days.len(), 4);
+    assert_eq!(active_days[0]["weekday"], "Monday");
+    assert_eq!(active_days[3]["weekday"], "Thursday");
+    let wednesday = active_days
+        .iter()
+        .find(|day| day["weekday"] == "Wednesday")
+        .unwrap();
     assert_eq!(
-        temporal["patterns"]["ulsa"]["blocks"]
-            .as_array()
-            .unwrap()
-            .len(),
-        11
-    );
-    assert_eq!(temporal["patterns"]["ulsa"]["report"]["academicBlocks"], 8);
-    assert_eq!(temporal["byDay"]["Monday"]["pattern"], "ulsa");
-    assert_eq!(
-        temporal["byDay"]["Wednesday"]["reserved"][0]["purpose"],
+        wednesday["reserved"][0]["purpose"],
         "actividades institucionales"
     );
 }
@@ -130,12 +135,12 @@ async fn actualiza_el_workspace_y_persiste_en_memoria() {
         1
     );
     assert_eq!(
-        updated["parameters"]["institution"]["calendar"]["week"]["Monday"],
-        "ulsa"
+        updated["parameters"]["institution"]["calendar"]["excludedWeekdays"][0],
+        "Friday"
     );
     assert_eq!(
-        updated["results"]["temporal"]["byDay"]["Monday"]["pattern"],
-        "ulsa"
+        updated["results"]["temporal"]["activeDays"][0]["weekday"],
+        "Monday"
     );
 
     let persisted = get_workspace(&app).await;
@@ -197,7 +202,7 @@ async fn rechaza_parametros_invalidos_en_el_workspace() {
     assert_eq!(error["error"]["code"], "invalid_model");
 
     let mut institution = original["parameters"]["institution"].clone();
-    institution["calendar"]["patterns"]["ulsa"]["start"] = json!("no-es-hora");
+    institution["calendar"]["pattern"]["start"] = json!("no-es-hora");
     let body = json!({
         "parameters": {
             "institution": institution,

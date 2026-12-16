@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use super::*;
 use crate::institution::ModelError;
 use crate::temporal::{DayPattern, WeekCalendar, Weekday};
@@ -63,31 +61,11 @@ fn builder_valida_los_parametros_del_modelo() {
 }
 
 #[test]
-fn reporta_patrones_de_dia_invalidos() {
+fn reporta_calendario_vacio_si_todos_los_dias_estan_excluidos() {
     let mut institution = base_institution();
-    let week = Weekday::ALL
-        .into_iter()
-        .map(|weekday| (weekday, "missing".to_string()))
-        .collect();
-    institution.calendar = WeekCalendar::new(BTreeMap::new(), week);
+    let pattern = DayPattern::new(ulsa_template()).unwrap();
+    institution.calendar = WeekCalendar::new(pattern, Weekday::ALL);
 
     let errors = Validator::model(&institution);
-    assert!(errors.iter().any(|error| matches!(
-        error,
-        ModelError::UnknownDayPattern { pattern, .. } if pattern == "missing"
-    )));
-
-    let mut institution = base_institution();
-    let pattern = DayPattern::new("", ulsa_template()).unwrap();
-    institution.calendar = WeekCalendar::new(
-        [(pattern.name().to_string(), pattern)]
-            .into_iter()
-            .collect(),
-        Weekday::ALL
-            .into_iter()
-            .map(|weekday| (weekday, String::new()))
-            .collect(),
-    );
-    let errors = Validator::model(&institution);
-    assert!(errors.contains(&ModelError::EmptyDayPatternName));
+    assert!(errors.contains(&ModelError::EmptyCalendar));
 }

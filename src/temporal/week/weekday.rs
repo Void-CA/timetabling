@@ -9,16 +9,18 @@ pub enum Weekday {
     Thursday,
     Friday,
     Saturday,
+    Sunday,
 }
 
 impl Weekday {
-    pub const ALL: [Weekday; 6] = [
+    pub const ALL: [Weekday; 7] = [
         Weekday::Monday,
         Weekday::Tuesday,
         Weekday::Wednesday,
         Weekday::Thursday,
         Weekday::Friday,
         Weekday::Saturday,
+        Weekday::Sunday,
     ];
 
     pub fn name(self) -> &'static str {
@@ -29,6 +31,7 @@ impl Weekday {
             Self::Thursday => "Thursday",
             Self::Friday => "Friday",
             Self::Saturday => "Saturday",
+            Self::Sunday => "Sunday",
         }
     }
 }

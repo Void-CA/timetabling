@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use crate::institution::model::{
     Area, AvailabilityWindow, Cohort, Institution, Section, Space, StudentGroup, Subject, Teacher,
 };
@@ -18,19 +16,12 @@ pub const DEFAULT_WORKSPACE_ID: &str = "default";
 /// Es un seed editable en código, no una carga de datos externa.
 pub fn ulsa_default_workspace() -> Workspace {
     let template = ulsa_day_template();
-    let pattern = DayPattern::new("ulsa", template).expect("el patrón de día ULSA es válido");
-    let weekdays = [
-        Weekday::Monday,
-        Weekday::Tuesday,
-        Weekday::Wednesday,
-        Weekday::Thursday,
-    ];
-    let week = weekdays
-        .into_iter()
-        .map(|weekday| (weekday, pattern.name().to_string()))
-        .collect();
-    let patterns = BTreeMap::from([(pattern.name().to_string(), pattern)]);
-    let calendar = WeekCalendar::new(patterns, week).with_reserved(vec![ReservedWindow::new(
+    let pattern = DayPattern::new(template).expect("la jornada base ULSA es válida");
+    let calendar = WeekCalendar::new(
+        pattern,
+        [Weekday::Friday, Weekday::Saturday, Weekday::Sunday],
+    )
+    .with_reserved(vec![ReservedWindow::new(
         Weekday::Wednesday,
         at(15, 0),
         at(16, 40),

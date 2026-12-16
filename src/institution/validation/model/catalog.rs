@@ -4,21 +4,6 @@ use crate::institution::error::ModelError;
 use crate::institution::model::{AvailabilityWindow, Institution};
 
 pub(super) fn validate_reserved_windows(institution: &Institution, errors: &mut Vec<ModelError>) {
-    for (name, _) in institution.calendar.patterns() {
-        if name.trim().is_empty() {
-            errors.push(ModelError::EmptyDayPatternName);
-        }
-    }
-
-    for (weekday, name) in institution.calendar.week() {
-        if institution.calendar.pattern(name).is_none() {
-            errors.push(ModelError::UnknownDayPattern {
-                weekday,
-                pattern: name.to_string(),
-            });
-        }
-    }
-
     for window in institution.calendar.reserved() {
         if window.start >= window.end {
             errors.push(ModelError::InvalidReservedWindow {

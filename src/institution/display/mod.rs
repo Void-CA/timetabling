@@ -15,5 +15,6 @@ pub(super) fn weekday_label(weekday: Weekday) -> &'static str {
         Weekday::Thursday => "Jueves",
         Weekday::Friday => "Viernes",
         Weekday::Saturday => "Sábado",
+        Weekday::Sunday => "Domingo",
     }
 }

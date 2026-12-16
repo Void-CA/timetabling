@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use crate::evaluation::GridReport;
 use crate::institution::evaluation::{
     CapacitySummary, DemandSummary, EvaluationReport, SectionCoverage, SlotUsage, SpaceUtilization,
@@ -25,9 +23,9 @@ use super::dto::{
     ScheduleEntryResponse, SectionCoverageResponse, SectionDto, SessionAssignmentDto,
     SlotUsageResponse, SpaceDto, SpaceUtilizationResponse, StudentGroupDto, SubjectDto, TeacherDto,
     TeacherGroupPreferenceResponse, TeacherLoadPolicyDto, TeacherLoadResponse,
-    TeacherUtilizationResponse, TemporalBlockDto, TemporalDayViewDto, TemporalPatternPreviewDto,
-    TemporalReportDto, TemporalResultsDto, UnplacedSessionResponse, ValidationResponse,
-    WeeklyPlanDto, WindowDto, WorkspaceParametersDto, WorkspaceResponse, WorkspaceResultsDto,
+    TeacherUtilizationResponse, TemporalBlockDto, TemporalDayViewDto, TemporalReportDto,
+    TemporalResultsDto, UnplacedSessionResponse, ValidationResponse, WeeklyPlanDto, WindowDto,
+    WorkspaceParametersDto, WorkspaceResponse, WorkspaceResultsDto,
 };
 use crate::api::common::{
     block_kind_name, lunch_policy_name, map_template_error, parse_lunch_policy, parse_pause_parts,
@@ -173,28 +171,12 @@ fn model_error_to_api(error: ModelError) -> ApiError {
 }
 
 fn calendar_from_dto(dto: CalendarDto) -> Result<WeekCalendar, ApiError> {
-    let mut patterns = BTreeMap::new();
+    let template = day_pattern_from_dto(dto.pattern)?;
+    let pattern = DayPattern::new(template).map_err(map_template_error)?;
+    let mut excluded = Vec::with_capacity(dto.excluded_weekdays.len());
 
-    for (name, pattern) in dto.patterns {
-        let template = day_pattern_from_dto(pattern)?;
-        let pattern = DayPattern::new(name.clone(), template).map_err(map_template_error)?;
-        patterns.insert(name, pattern);
-    }
-
-    let mut week = BTreeMap::new();
-
-    for (weekday_name, pattern_name) in dto.week {
-        let weekday = parse_weekday(&weekday_name)?;
-
-        if !patterns.contains_key(&pattern_name) {
-            return Err(ApiError::validation(
-                "unknown_day_pattern",
-                format!("el día {weekday_name} referencia el patrón desconocido '{pattern_name}'"),
-                "calendar.week",
-            ));
-        }
-
-        week.insert(weekday, pattern_name);
+    for weekday_name in dto.excluded_weekdays {
+        excluded.push(parse_weekday(&weekday_name)?);
     }
 
     let mut reserved = Vec::with_capacity(dto.reserved.len());
@@ -208,7 +190,7 @@ fn calendar_from_dto(dto: CalendarDto) -> Result<WeekCalendar, ApiError> {
         ));
     }
 
-    Ok(WeekCalendar::new(patterns, week).with_reserved(reserved))
+    Ok(WeekCalendar::new(pattern, excluded).with_reserved(reserved))
 }
 
 fn day_pattern_from_dto(dto: DayPatternDto) -> Result<DayTemplate, ApiError> {
@@ -345,13 +327,9 @@ fn institution_to_dto(institution: &Institution) -> InstitutionDto {
 }
 
 fn calendar_to_dto(calendar: &WeekCalendar) -> CalendarDto {
-    let patterns = calendar
-        .patterns()
-        .map(|(name, pattern)| (name.to_string(), day_pattern_to_dto(pattern.template())))
-        .collect();
-    let week = calendar
-        .week()
-        .map(|(weekday, name)| (weekday.name().to_string(), name.to_string()))
+    let excluded_weekdays = calendar
+        .excluded_weekdays()
+        .map(|weekday| weekday.name().to_string())
         .collect();
     let reserved = calendar
         .reserved()
@@ -365,8 +343,8 @@ fn calendar_to_dto(calendar: &WeekCalendar) -> CalendarDto {
         .collect();
 
     CalendarDto {
-        patterns,
-        week,
+        pattern: day_pattern_to_dto(calendar.pattern().template()),
+        excluded_weekdays,
         reserved,
     }
 }
@@ -426,67 +404,52 @@ fn plan_to_dto(plan: &WeeklyPlan) -> WeeklyPlanDto {
 }
 
 fn temporal_results_to_dto(workspace: &Workspace) -> TemporalResultsDto {
-    let mut patterns = BTreeMap::new();
+    let calendar = &workspace.institution.calendar;
+    let schedule = calendar.pattern().schedule();
+    let report = GridReport::from_schedule(schedule);
+    let blocks = schedule
+        .blocks()
+        .iter()
+        .map(|block| TemporalBlockDto {
+            start: block.start().to_string(),
+            end: block.end().to_string(),
+            kind: block_kind_name(block.kind()).to_string(),
+            minutes: block.duration().as_minutes(),
+        })
+        .collect();
 
-    for (name, pattern) in workspace.institution.calendar.patterns() {
-        let schedule = pattern.schedule();
-        let report = GridReport::from_schedule(schedule);
-        let blocks = schedule
-            .blocks()
-            .iter()
-            .map(|block| TemporalBlockDto {
-                start: block.start().to_string(),
-                end: block.end().to_string(),
-                kind: block_kind_name(block.kind()).to_string(),
-                minutes: block.duration().as_minutes(),
-            })
-            .collect();
+    let active_days = calendar
+        .active_weekdays()
+        .map(|weekday| TemporalDayViewDto {
+            weekday: weekday.name().to_string(),
+            reserved: calendar
+                .reserved()
+                .iter()
+                .filter(|window| window.weekday == weekday)
+                .map(|window| ReservedWindowDto {
+                    weekday: window.weekday.name().to_string(),
+                    start: window.start.to_string(),
+                    end: window.end.to_string(),
+                    purpose: window.purpose.clone(),
+                })
+                .collect(),
+        })
+        .collect();
 
-        patterns.insert(
-            name.to_string(),
-            TemporalPatternPreviewDto {
-                blocks,
-                report: TemporalReportDto {
-                    total_span_minutes: report.total_span.as_minutes(),
-                    academic_capacity_minutes: report.academic_capacity.as_minutes(),
-                    utilization: report.utilization,
-                    break_minutes: report.break_time.as_minutes(),
-                    eating_break_minutes: report.eating_break_time.as_minutes(),
-                    unavailable_minutes: report.unavailable_time.as_minutes(),
-                    academic_blocks: report.academic_blocks,
-                    capacity_windows: report.capacity_windows,
-                },
-            },
-        );
+    TemporalResultsDto {
+        blocks,
+        report: TemporalReportDto {
+            total_span_minutes: report.total_span.as_minutes(),
+            academic_capacity_minutes: report.academic_capacity.as_minutes(),
+            utilization: report.utilization,
+            break_minutes: report.break_time.as_minutes(),
+            eating_break_minutes: report.eating_break_time.as_minutes(),
+            unavailable_minutes: report.unavailable_time.as_minutes(),
+            academic_blocks: report.academic_blocks,
+            capacity_windows: report.capacity_windows,
+        },
+        active_days,
     }
-
-    let mut by_day = BTreeMap::new();
-
-    for (weekday, pattern) in workspace.institution.calendar.week() {
-        let reserved = workspace
-            .institution
-            .calendar
-            .reserved()
-            .iter()
-            .filter(|window| window.weekday == weekday)
-            .map(|window| ReservedWindowDto {
-                weekday: window.weekday.name().to_string(),
-                start: window.start.to_string(),
-                end: window.end.to_string(),
-                purpose: window.purpose.clone(),
-            })
-            .collect();
-
-        by_day.insert(
-            weekday.name().to_string(),
-            TemporalDayViewDto {
-                pattern: pattern.to_string(),
-                reserved,
-            },
-        );
-    }
-
-    TemporalResultsDto { patterns, by_day }
 }
 
 fn validation_to_dto(report: &ValidationReport) -> ValidationResponse {
