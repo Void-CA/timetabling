@@ -8,6 +8,7 @@ import {
   compactSelectClass,
   compactTimeClass,
 } from "../../../ui/Field";
+import { SectionHeading } from "../../../ui/SectionHeading";
 
 interface GeneralReservationsEditorProps {
   reserved: ReservedWindowDto[];
@@ -43,13 +44,15 @@ export function GeneralReservationsEditor({
 
   return (
     <section className="grid gap-3 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-ink">Reservas generales</h3>
-        <Button variant="action" size="xs" onClick={add}>
-          <Plus className="size-3.5" aria-hidden="true" />
-          Reserva
-        </Button>
-      </div>
+      <SectionHeading
+        title="Reservas generales"
+        action={
+          <Button variant="action" size="xs" onClick={add}>
+            <Plus className="size-3.5" aria-hidden="true" />
+            Reserva
+          </Button>
+        }
+      />
 
       {reserved.length === 0 ? (
         <p className="text-xs text-ink-faint">Sin reservas configuradas.</p>

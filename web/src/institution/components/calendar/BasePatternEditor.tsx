@@ -10,6 +10,7 @@ import {
   inputClass,
   selectClass,
 } from "../../../ui/Field";
+import { SectionHeading } from "../../../ui/SectionHeading";
 
 interface BasePatternEditorProps {
   pattern: DayPatternDto;
@@ -109,19 +110,20 @@ function PatternPauses({
 
   return (
     <div className="grid gap-2.5 border-t border-line pt-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
-          Pausas
-        </span>
-        <Button
-          variant="action"
-          size="xs"
-          onClick={() => onChange([...pauses, { kind: "break", minutes: 20 }])}
-        >
-          <Plus className="size-3.5" aria-hidden="true" />
-          Pausa
-        </Button>
-      </div>
+      <SectionHeading
+        level="subsection"
+        title="Pausas"
+        action={
+          <Button
+            variant="action"
+            size="xs"
+            onClick={() => onChange([...pauses, { kind: "break", minutes: 20 }])}
+          >
+            <Plus className="size-3.5" aria-hidden="true" />
+            Pausa
+          </Button>
+        }
+      />
 
       {pauses.length === 0 ? (
         <p className="text-xs text-ink-faint">Sin pausas configuradas.</p>
