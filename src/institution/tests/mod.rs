@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use super::*;
 use crate::temporal::{
-    DTime, DTimeSpan, DaySchedule, DayTemplate, WeekCalendar, Weekday, break_pause,
+    DTime, DTimeSpan, DayPattern, DayTemplate, WeekCalendar, Weekday, break_pause,
     eating_break_pause,
 };
 
@@ -20,7 +20,7 @@ fn set(items: &[&str]) -> BTreeSet<String> {
     items.iter().map(|item| item.to_string()).collect()
 }
 
-fn ulsa_day() -> DaySchedule {
+fn ulsa_template() -> DayTemplate {
     DayTemplate::new(
         at(8, 0),
         at(16, 40),
@@ -29,12 +29,18 @@ fn ulsa_day() -> DaySchedule {
         vec![break_pause(20), eating_break_pause(80), break_pause(20)],
     )
     .unwrap()
-    .build()
-    .unwrap()
 }
 
 fn calendar() -> WeekCalendar {
-    WeekCalendar::from_days(Weekday::ALL.into_iter().map(|day| (day, ulsa_day())))
+    let pattern = DayPattern::new("ulsa", ulsa_template()).unwrap();
+    let patterns = [(pattern.name().to_string(), pattern)]
+        .into_iter()
+        .collect();
+    let week = Weekday::ALL
+        .into_iter()
+        .map(|day| (day, "ulsa".to_string()))
+        .collect();
+    WeekCalendar::new(patterns, week)
 }
 
 fn base_institution() -> Institution {
