@@ -1,0 +1,399 @@
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceUpdateRequest {
+    #[serde(default)]
+    pub name: Option<String>,
+    pub parameters: WorkspaceParametersDto,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceParametersDto {
+    pub institution: InstitutionDto,
+    pub plan: WeeklyPlanDto,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceResponse {
+    pub id: String,
+    pub name: String,
+    pub parameters: WorkspaceParametersDto,
+    pub results: WorkspaceResultsDto,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceResultsDto {
+    pub temporal: TemporalResultsDto,
+    pub validation: ValidationResponse,
+    pub schedule: Vec<ScheduleEntryResponse>,
+    pub evaluation: EvaluationResponse,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TemporalResultsDto {
+    pub patterns: BTreeMap<String, TemporalPatternPreviewDto>,
+    pub by_day: BTreeMap<String, TemporalDayViewDto>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TemporalPatternPreviewDto {
+    pub blocks: Vec<TemporalBlockDto>,
+    pub report: TemporalReportDto,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TemporalBlockDto {
+    pub start: String,
+    pub end: String,
+    pub kind: String,
+    pub minutes: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TemporalReportDto {
+    pub total_span_minutes: u32,
+    pub academic_capacity_minutes: u32,
+    pub utilization: f32,
+    pub break_minutes: u32,
+    pub eating_break_minutes: u32,
+    pub unavailable_minutes: u32,
+    pub academic_blocks: usize,
+    pub capacity_windows: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TemporalDayViewDto {
+    pub pattern: String,
+    pub reserved: Vec<ReservedWindowDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstitutionDto {
+    pub calendar: CalendarDto,
+    pub areas: Vec<AreaDto>,
+    pub subjects: Vec<SubjectDto>,
+    pub cohorts: Vec<CohortDto>,
+    pub student_groups: Vec<StudentGroupDto>,
+    pub spaces: Vec<SpaceDto>,
+    pub teachers: Vec<TeacherDto>,
+    pub sections: Vec<SectionDto>,
+    #[serde(default)]
+    pub load_policy: TeacherLoadPolicyDto,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CalendarDto {
+    pub patterns: BTreeMap<String, DayPatternDto>,
+    pub week: BTreeMap<String, String>,
+    #[serde(default)]
+    pub reserved: Vec<ReservedWindowDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DayPatternDto {
+    pub start: String,
+    pub end: String,
+    pub period_minutes: u32,
+    pub group_size: u32,
+    #[serde(default = "default_lunch_policy")]
+    pub lunch_policy: String,
+    #[serde(default)]
+    pub pauses: Vec<PauseDto>,
+}
+
+fn default_lunch_policy() -> String {
+    "always".to_string()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PauseDto {
+    pub kind: String,
+    pub minutes: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_window: Option<WindowDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowDto {
+    pub earliest: String,
+    pub latest: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReservedWindowDto {
+    pub weekday: String,
+    pub start: String,
+    pub end: String,
+    pub purpose: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AreaDto {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubjectDto {
+    pub id: String,
+    pub name: String,
+    pub area_id: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CohortDto {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentGroupDto {
+    pub id: String,
+    pub cohort_id: String,
+    pub size: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AvailabilityWindowDto {
+    pub weekday: String,
+    pub start: String,
+    pub end: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpaceDto {
+    pub id: String,
+    pub name: String,
+    pub capacity: u32,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub availability: Option<Vec<AvailabilityWindowDto>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeacherDto {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub areas: Vec<String>,
+    #[serde(default)]
+    pub availability: Option<Vec<AvailabilityWindowDto>>,
+    #[serde(default)]
+    pub max_weekly_periods: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SectionDto {
+    pub id: String,
+    pub subject_id: String,
+    #[serde(default)]
+    pub student_group_ids: Vec<String>,
+    #[serde(default)]
+    pub irregular_students: u32,
+    pub weekly_periods: u32,
+    #[serde(default)]
+    pub teacher_id: Option<String>,
+    #[serde(default)]
+    pub required_tags: Vec<String>,
+    #[serde(default)]
+    pub session_layout_override: Option<Vec<u32>>,
+    #[serde(default)]
+    pub allow_same_day_sessions: bool,
+    #[serde(default)]
+    pub exception_reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeacherLoadPolicyDto {
+    #[serde(default = "default_recommended")]
+    pub recommended_weekly_periods: u32,
+    #[serde(default = "default_alert")]
+    pub alert_after_weekly_periods: u32,
+}
+
+fn default_recommended() -> u32 {
+    20
+}
+
+fn default_alert() -> u32 {
+    30
+}
+
+impl Default for TeacherLoadPolicyDto {
+    fn default() -> Self {
+        Self {
+            recommended_weekly_periods: default_recommended(),
+            alert_after_weekly_periods: default_alert(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WeeklyPlanDto {
+    #[serde(default)]
+    pub assignments: Vec<SessionAssignmentDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionAssignmentDto {
+    pub section_id: String,
+    pub session_index: usize,
+    pub weekday: String,
+    pub start: String,
+    pub space_id: String,
+    pub teacher_id: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ValidationResponse {
+    pub valid: bool,
+    pub model_errors: Vec<String>,
+    pub violations: Vec<String>,
+    pub unplaced: Vec<UnplacedSessionResponse>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnplacedSessionResponse {
+    pub section_id: String,
+    pub session_index: usize,
+    pub periods: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScheduleEntryResponse {
+    pub section_id: String,
+    pub subject_id: Option<String>,
+    pub session_index: usize,
+    pub weekday: String,
+    pub start: String,
+    pub end: Option<String>,
+    pub periods: Option<u32>,
+    pub space_id: String,
+    pub teacher_id: String,
+    pub group_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EvaluationResponse {
+    pub demand: DemandResponse,
+    pub teacher_loads: Vec<TeacherLoadResponse>,
+    pub teacher_group_preferences: Vec<TeacherGroupPreferenceResponse>,
+    pub coverage: Vec<SectionCoverageResponse>,
+    pub space_utilization: Vec<SpaceUtilizationResponse>,
+    pub teacher_utilization: Vec<TeacherUtilizationResponse>,
+    pub slot_usage: Vec<SlotUsageResponse>,
+    pub capacity: CapacityResponse,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DemandResponse {
+    pub required_sessions: usize,
+    pub scheduled_sessions: usize,
+    pub unplaced_sessions: usize,
+    pub required_periods: u32,
+    pub scheduled_periods: u32,
+    pub unplaced_periods: u32,
+    pub completion_ratio: f32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeacherLoadResponse {
+    pub teacher_id: String,
+    pub periods: u32,
+    pub status: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeacherGroupPreferenceResponse {
+    pub teacher_id: String,
+    pub student_group_id: String,
+    pub subject_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SectionCoverageResponse {
+    pub section_id: String,
+    pub subject_id: String,
+    pub required_sessions: usize,
+    pub scheduled_sessions: usize,
+    pub unplaced_sessions: usize,
+    pub required_periods: u32,
+    pub scheduled_periods: u32,
+    pub unplaced_periods: u32,
+    pub completion_ratio: f32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpaceUtilizationResponse {
+    pub space_id: String,
+    pub used_periods: u32,
+    pub available_periods: u32,
+    pub ratio: f32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeacherUtilizationResponse {
+    pub teacher_id: String,
+    pub used_periods: u32,
+    pub available_periods: u32,
+    pub ratio: f32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SlotUsageResponse {
+    pub weekday: String,
+    pub start: String,
+    pub end: String,
+    pub sessions: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CapacityResponse {
+    pub required_periods: u32,
+    pub scheduled_periods: u32,
+    pub space_period_capacity: u32,
+    pub teacher_period_capacity: u32,
+    pub peak_space_capacity: u32,
+    pub peak_teacher_capacity: u32,
+}

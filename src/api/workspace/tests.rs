@@ -1,0 +1,211 @@
+use axum::Router;
+use axum::body::{Body, to_bytes};
+use axum::http::{Method, Request, StatusCode};
+use serde_json::{Value, json};
+use tower::ServiceExt;
+
+use crate::api::router;
+
+async fn request(
+    app: &Router,
+    method: Method,
+    uri: &str,
+    body: Option<Value>,
+) -> (StatusCode, Value) {
+    let mut builder = Request::builder().method(method).uri(uri);
+
+    let body = match body {
+        Some(value) => {
+            builder = builder.header("content-type", "application/json");
+            Body::from(serde_json::to_vec(&value).unwrap())
+        }
+        None => Body::empty(),
+    };
+
+    let response = app
+        .clone()
+        .oneshot(builder.body(body).unwrap())
+        .await
+        .unwrap();
+    let status = response.status();
+    let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let json = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+
+    (status, json)
+}
+
+async fn get_workspace(app: &Router) -> Value {
+    let (status, json) = request(app, Method::GET, "/workspace", None).await;
+    assert_eq!(status, StatusCode::OK);
+    json
+}
+
+#[tokio::test]
+async fn devuelve_el_workspace_ulsa_por_defecto() {
+    let app = router();
+    let json = get_workspace(&app).await;
+
+    assert_eq!(json["id"], "default");
+    assert_eq!(json["name"], "ULSA — semana ejemplo");
+    assert_eq!(json["results"]["validation"]["valid"], true);
+    assert_eq!(
+        json["results"]["validation"]["violations"]
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+    assert_eq!(json["results"]["schedule"].as_array().unwrap().len(), 7);
+    assert_eq!(
+        json["results"]["evaluation"]["demand"]["requiredSessions"],
+        7
+    );
+    assert_eq!(
+        json["results"]["evaluation"]["demand"]["scheduledSessions"],
+        7
+    );
+    assert_eq!(
+        json["results"]["evaluation"]["teacherLoads"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+
+    let week = &json["parameters"]["institution"]["calendar"]["week"];
+    assert_eq!(week["Monday"], "ulsa");
+    assert_eq!(week["Monday"], week["Wednesday"]);
+    assert_eq!(
+        json["parameters"]["institution"]["calendar"]["reserved"][0]["purpose"],
+        "actividades institucionales"
+    );
+
+    // La grilla derivada usa el mismo patrón nombrado que el dominio institucional.
+    let temporal = &json["results"]["temporal"];
+    assert_eq!(
+        temporal["patterns"]["ulsa"]["blocks"]
+            .as_array()
+            .unwrap()
+            .len(),
+        11
+    );
+    assert_eq!(temporal["patterns"]["ulsa"]["report"]["academicBlocks"], 8);
+    assert_eq!(temporal["byDay"]["Monday"]["pattern"], "ulsa");
+    assert_eq!(
+        temporal["byDay"]["Wednesday"]["reserved"][0]["purpose"],
+        "actividades institucionales"
+    );
+}
+
+#[tokio::test]
+async fn actualiza_el_workspace_y_persiste_en_memoria() {
+    let app = router();
+    let original = get_workspace(&app).await;
+    let mut plan = original["parameters"]["plan"].clone();
+    plan["assignments"].as_array_mut().unwrap().pop();
+
+    let body = json!({
+        "name": "ULSA — editado",
+        "parameters": {
+            "institution": original["parameters"]["institution"],
+            "plan": plan,
+        },
+    });
+    let (status, updated) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+
+    assert_eq!(status, StatusCode::OK, "{updated}");
+    assert_eq!(updated["name"], "ULSA — editado");
+    assert_eq!(updated["results"]["validation"]["valid"], false);
+    assert_eq!(updated["results"]["schedule"].as_array().unwrap().len(), 6);
+    assert_eq!(
+        updated["results"]["evaluation"]["demand"]["requiredSessions"],
+        7
+    );
+    assert_eq!(
+        updated["results"]["evaluation"]["demand"]["scheduledSessions"],
+        6
+    );
+    assert_eq!(
+        updated["results"]["evaluation"]["demand"]["unplacedSessions"],
+        1
+    );
+    assert_eq!(
+        updated["parameters"]["institution"]["calendar"]["week"]["Monday"],
+        "ulsa"
+    );
+    assert_eq!(
+        updated["results"]["temporal"]["byDay"]["Monday"]["pattern"],
+        "ulsa"
+    );
+
+    let persisted = get_workspace(&app).await;
+    assert_eq!(persisted["name"], "ULSA — editado");
+    assert_eq!(
+        persisted["parameters"]["plan"]["assignments"]
+            .as_array()
+            .unwrap()
+            .len(),
+        6
+    );
+    assert_eq!(
+        persisted["results"]["evaluation"]["demand"]["unplacedSessions"],
+        1
+    );
+}
+
+#[tokio::test]
+async fn reinicia_el_workspace_al_seed_ulsa() {
+    let app = router();
+    let original = get_workspace(&app).await;
+    let body = json!({
+        "name": "Otro nombre",
+        "parameters": original["parameters"],
+    });
+    let (status, _) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, reset) = request(&app, Method::POST, "/workspace/reset", None).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(reset["name"], "ULSA — semana ejemplo");
+    assert_eq!(
+        reset["parameters"]["plan"]["assignments"]
+            .as_array()
+            .unwrap()
+            .len(),
+        7
+    );
+    assert_eq!(reset["results"]["validation"]["valid"], true);
+}
+
+#[tokio::test]
+async fn rechaza_parametros_invalidos_en_el_workspace() {
+    let app = router();
+    let original = get_workspace(&app).await;
+    let mut institution = original["parameters"]["institution"].clone();
+    institution["areas"][0]["id"] = json!("");
+
+    let body = json!({
+        "parameters": {
+            "institution": institution,
+            "plan": original["parameters"]["plan"],
+        },
+    });
+    let (status, error) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(error["error"]["code"], "invalid_model");
+
+    let mut institution = original["parameters"]["institution"].clone();
+    institution["calendar"]["patterns"]["ulsa"]["start"] = json!("no-es-hora");
+    let body = json!({
+        "parameters": {
+            "institution": institution,
+            "plan": original["parameters"]["plan"],
+        },
+    });
+    let (status, error) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(error["error"]["code"], "invalid_time");
+}
