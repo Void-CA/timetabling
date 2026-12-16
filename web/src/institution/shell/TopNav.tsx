@@ -1,5 +1,6 @@
-import { CalendarDays, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import type { Route } from "../routes";
+import { BrandMark } from "../../ui/BrandMark";
 import { Button } from "../../ui/Button";
 
 interface TopNavProps {
@@ -50,7 +51,7 @@ export function TopNav({
       <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-2.5 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-700 text-white shadow-sm">
-            <CalendarDays className="size-[18px]" aria-hidden="true" />
+            <BrandMark className="size-5" />
           </span>
           <div className="grid min-w-0 gap-0">
             <span className="text-[10px] font-semibold uppercase leading-4 tracking-[0.16em] text-brand-600">
