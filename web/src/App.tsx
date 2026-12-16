@@ -1,4 +1,4 @@
-import { InstitutionWorkspace } from "./institution/InstitutionWorkspace";
+import { InstitutionWorkspace } from "./app/InstitutionWorkspace";
 
 export function App() {
   return (
