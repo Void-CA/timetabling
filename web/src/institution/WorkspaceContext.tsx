@@ -19,6 +19,7 @@ interface WorkspaceContextValue {
   loading: boolean;
   syncing: boolean;
   resetting: boolean;
+  lastSavedAt: Date | null;
   error: string | null;
   setName: (name: string) => void;
   updateInstitution: (institution: InstitutionDto) => void;
@@ -38,6 +39,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
   const lastSynced = useRef("");
 
@@ -87,8 +89,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           lastSynced.current = key;
           setSyncing(false);
           setError(null);
+          setLastSavedAt(new Date());
           setWorkspace((previous) =>
-            previous ? { ...previous, results: response.results } : response,
+            previous
+              ? { ...previous, storage: response.storage, results: response.results }
+              : response,
           );
         })
         .catch((cause: unknown) => {
@@ -149,6 +154,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           response.parameters.plan,
         );
         setWorkspace(response);
+        setLastSavedAt(new Date());
         setError(null);
       })
       .catch((cause: unknown) => {
@@ -164,6 +170,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         loading,
         syncing,
         resetting,
+        lastSavedAt,
         error,
         setName,
         updateInstitution,

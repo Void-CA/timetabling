@@ -1,3 +1,4 @@
+import { savedAtLabel, storageLabel } from "../lib";
 import type { Route } from "../routes";
 import type { ValidationDto } from "../types";
 
@@ -8,6 +9,8 @@ interface TopNavProps {
   onNameChange: (name: string) => void;
   syncing: boolean;
   resetting: boolean;
+  lastSavedAt: Date | null;
+  storage: string;
   onReset: () => void;
   validation: ValidationDto;
 }
@@ -45,6 +48,8 @@ export function TopNav({
   onNameChange,
   syncing,
   resetting,
+  lastSavedAt,
+  storage,
   onReset,
   validation,
 }: TopNavProps) {
@@ -82,7 +87,19 @@ export function TopNav({
         >
           {validation.valid ? "Válida" : "Revisar validación"}
         </button>
-        <span className="save-state">{syncing ? "Guardando…" : "Guardado"}</span>
+        <span className="save-state" title="Los cambios se guardan automáticamente">
+          {syncing ? "Guardando…" : savedAtLabel(lastSavedAt)}
+        </span>
+        <span
+          className="storage-pill"
+          title={
+            storage === "sqlite"
+              ? "El workspace se persiste en una base SQLite local"
+              : "El workspace vive solo en la memoria del servidor"
+          }
+        >
+          {storageLabel(storage)}
+        </span>
         <button type="button" className="ghost-button small" disabled={resetting} onClick={onReset}>
           {resetting ? "Reiniciando…" : "Restablecer"}
         </button>

@@ -17,7 +17,8 @@ export function InstitutionWorkspace() {
 }
 
 function WorkspaceShell() {
-  const { workspace, loading, syncing, resetting, error, setName, reset } = useWorkspace();
+  const { workspace, loading, syncing, resetting, lastSavedAt, error, setName, reset } =
+    useWorkspace();
   const route = useHashRoute();
 
   if (loading) {
@@ -41,6 +42,8 @@ function WorkspaceShell() {
         onNameChange={setName}
         syncing={syncing}
         resetting={resetting}
+        lastSavedAt={lastSavedAt}
+        storage={workspace.storage}
         onReset={reset}
         validation={workspace.results.validation}
       />
@@ -63,7 +66,11 @@ function WorkspaceShell() {
                 </p>
               </div>
             </div>
-            <OverviewBento workspace={workspace} onNavigate={navigate} />
+            <OverviewBento
+              workspace={workspace}
+              lastSavedAt={lastSavedAt}
+              onNavigate={navigate}
+            />
           </section>
         ) : null}
 

@@ -1,13 +1,14 @@
 import type { Route } from "../routes";
-import { percent } from "../lib";
+import { percent, savedAtLabel, storageLabel } from "../lib";
 import type { WorkspaceResponse } from "../types";
 
 interface OverviewBentoProps {
   workspace: WorkspaceResponse;
+  lastSavedAt: Date | null;
   onNavigate: (route: Route) => void;
 }
 
-export function OverviewBento({ workspace, onNavigate }: OverviewBentoProps) {
+export function OverviewBento({ workspace, lastSavedAt, onNavigate }: OverviewBentoProps) {
   const { institution, plan } = workspace.parameters;
   const { validation, evaluation } = workspace.results;
   const calendar = institution.calendar;
@@ -33,6 +34,9 @@ export function OverviewBento({ workspace, onNavigate }: OverviewBentoProps) {
         <span className="bento-meta">
           {validation.violations.length} violaciones · {validation.modelErrors.length} errores de modelo ·{" "}
           {validation.unplaced.length} sesiones sin ubicar
+        </span>
+        <span className="bento-storage">
+          Persistencia: {storageLabel(workspace.storage)} · {savedAtLabel(lastSavedAt)}
         </span>
       </button>
 

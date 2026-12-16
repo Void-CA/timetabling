@@ -30,6 +30,7 @@ export interface WorkspaceParametersDto {
 export interface WorkspaceResponse {
   id: string;
   name: string;
+  storage: "sqlite" | "memory" | string;
   parameters: WorkspaceParametersDto;
   results: WorkspaceResultsDto;
 }

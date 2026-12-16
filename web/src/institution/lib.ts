@@ -62,6 +62,27 @@ export function sectionLayout(section: SectionDto): number[] | null {
   return valid ? override : base;
 }
 
+export function storageLabel(storage: string): string {
+  switch (storage) {
+    case "sqlite":
+      return "SQLite local";
+    case "memory":
+      return "Memoria temporal";
+    default:
+      return storage;
+  }
+}
+
+export function savedAtLabel(date: Date | null): string {
+  if (!date) return "Sincronizado";
+  const time = date.toLocaleTimeString("es", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  return `Guardado ${time}`;
+}
+
 export function subjectName(institution: InstitutionDto, id: string | null): string {
   if (!id) return "—";
   return institution.subjects.find((subject) => subject.id === id)?.name ?? id;

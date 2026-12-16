@@ -1239,6 +1239,23 @@ h1 {
   white-space: nowrap;
 }
 
+.storage-pill {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  padding: 3px 8px;
+  font-size: 0.64rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bento-storage {
+  margin-top: 4px;
+  color: var(--faint);
+  font-size: 0.68rem;
+}
+
 .workspace-content {
   min-width: 0;
 }
