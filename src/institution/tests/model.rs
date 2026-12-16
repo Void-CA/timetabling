@@ -1,5 +1,8 @@
+use std::collections::BTreeMap;
+
 use super::*;
 use crate::institution::ModelError;
+use crate::temporal::{DayPattern, WeekCalendar, Weekday};
 
 #[test]
 fn reporta_errores_de_integridad_del_modelo() {
@@ -57,4 +60,34 @@ fn builder_valida_los_parametros_del_modelo() {
         error,
         ModelError::UnknownStudentGroup { group_id, .. } if group_id == "missing-group"
     )));
+}
+
+#[test]
+fn reporta_patrones_de_dia_invalidos() {
+    let mut institution = base_institution();
+    let week = Weekday::ALL
+        .into_iter()
+        .map(|weekday| (weekday, "missing".to_string()))
+        .collect();
+    institution.calendar = WeekCalendar::new(BTreeMap::new(), week);
+
+    let errors = Validator::model(&institution);
+    assert!(errors.iter().any(|error| matches!(
+        error,
+        ModelError::UnknownDayPattern { pattern, .. } if pattern == "missing"
+    )));
+
+    let mut institution = base_institution();
+    let pattern = DayPattern::new("", ulsa_template()).unwrap();
+    institution.calendar = WeekCalendar::new(
+        [(pattern.name().to_string(), pattern)]
+            .into_iter()
+            .collect(),
+        Weekday::ALL
+            .into_iter()
+            .map(|weekday| (weekday, String::new()))
+            .collect(),
+    );
+    let errors = Validator::model(&institution);
+    assert!(errors.contains(&ModelError::EmptyDayPatternName));
 }
