@@ -45,35 +45,32 @@ export function CalendarView() {
 
       <div className="calendar-workbench">
         <aside className="panel calendar-config">
-          <section className="config-block">
-            <div className="config-heading">
+          <section className="config-section">
+            <div className="config-section-head">
               <h3>Jornada base</h3>
-              <span className="muted">Se repite en días activos</span>
+              <span className="config-meta">se repite en días activos</span>
             </div>
             <BasePatternEditor pattern={calendar.pattern} onChange={updatePattern} />
           </section>
 
-          <section className="config-block">
-            <div className="config-heading">
+          <section className="config-section">
+            <div className="config-section-head">
               <h3>Días excluidos</h3>
-              <span className="muted">{activeDays} días activos</span>
+              <span className="config-meta">
+                {activeDays} día{activeDays === 1 ? "" : "s"} activo
+                {activeDays === 1 ? "" : "s"}
+              </span>
             </div>
             <ExcludedDaysEditor
               excluded={calendar.excludedWeekdays}
               onChange={updateExcluded}
             />
-            <p className="muted">
-              Los días no excluidos usan la jornada base. El seed ULSA excluye viernes,
-              sábado y domingo.
-            </p>
           </section>
 
-          <section className="config-block">
-            <GeneralReservationsEditor
-              reserved={calendar.reserved}
-              onChange={updateReserved}
-            />
-          </section>
+          <GeneralReservationsEditor
+            reserved={calendar.reserved}
+            onChange={updateReserved}
+          />
         </aside>
 
         <section className="panel calendar-result">

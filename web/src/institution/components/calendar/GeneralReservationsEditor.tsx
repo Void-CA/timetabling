@@ -31,24 +31,27 @@ export function GeneralReservationsEditor({
   };
 
   return (
-    <div className="reservations-editor">
-      <div className="config-heading">
+    <section className="config-section">
+      <div className="config-section-head">
         <h3>Reservas generales</h3>
-        <button type="button" className="add-button" onClick={add}>
+        <button type="button" className="config-action" onClick={add}>
           + Reserva
         </button>
       </div>
 
-      <p className="muted">
-        Bloques reservados para actividades no académicas. Se superponen en el día indicado.
-      </p>
-
       {reserved.length === 0 ? (
-        <p className="muted">Sin reservas configuradas.</p>
+        <p className="config-empty">Sin reservas configuradas.</p>
       ) : (
-        <div className="reservation-list">
+        <div className="config-table">
+          <div className="config-table-head reservation-table-grid">
+            <span>Día</span>
+            <span>Desde</span>
+            <span>Hasta</span>
+            <span>Motivo</span>
+            <span />
+          </div>
           {reserved.map((window, index) => (
-            <div className="reservation-row general" key={index}>
+            <div className="config-table-row reservation-table-grid" key={index}>
               <select
                 aria-label="Día de la reserva"
                 value={window.weekday}
@@ -76,12 +79,13 @@ export function GeneralReservationsEditor({
               />
               <input
                 aria-label="Motivo de la reserva"
+                placeholder="Motivo"
                 value={window.purpose}
                 onChange={(event) => update(index, { purpose: event.target.value })}
               />
               <button
                 type="button"
-                className="icon-button"
+                className="config-remove"
                 aria-label="Eliminar reserva"
                 onClick={() =>
                   onChange(reserved.filter((_, current) => current !== index))
@@ -93,6 +97,6 @@ export function GeneralReservationsEditor({
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }

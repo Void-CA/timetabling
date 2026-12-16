@@ -1,6 +1,16 @@
 import { WEEKDAYS } from "../../lib";
 import type { Weekday } from "../../types";
 
+const SHORT_LABELS: Record<Weekday, string> = {
+  Monday: "Lun",
+  Tuesday: "Mar",
+  Wednesday: "Mié",
+  Thursday: "Jue",
+  Friday: "Vie",
+  Saturday: "Sáb",
+  Sunday: "Dom",
+};
+
 interface ExcludedDaysEditorProps {
   excluded: Weekday[];
   onChange: (excluded: Weekday[]) => void;
@@ -23,12 +33,17 @@ export function ExcludedDaysEditor({ excluded, onChange }: ExcludedDaysEditorPro
             key={day.value}
             type="button"
             aria-pressed={isExcluded}
+            aria-label={`${day.label}: ${isExcluded ? "excluido" : "activo"}`}
             className={isExcluded ? "day-toggle excluded" : "day-toggle active"}
             onClick={() => toggle(day.value)}
-            title={isExcluded ? "Día excluido: clic para activarlo" : "Día activo: clic para excluirlo"}
+            title={
+              isExcluded
+                ? "Día excluido: clic para activarlo"
+                : "Día activo: clic para excluirlo"
+            }
           >
             <span aria-hidden="true">{isExcluded ? "×" : "✓"}</span>
-            {day.label}
+            {SHORT_LABELS[day.value]}
           </button>
         );
       })}

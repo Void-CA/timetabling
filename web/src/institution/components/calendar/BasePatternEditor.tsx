@@ -7,9 +7,9 @@ interface BasePatternEditorProps {
 
 export function BasePatternEditor({ pattern, onChange }: BasePatternEditorProps) {
   return (
-    <div className="detail-form pattern-detail">
-      <div className="field-grid">
-        <label className="field">
+    <div className="calendar-pattern">
+      <div className="pattern-row two">
+        <label className="compact-field">
           <span>Inicio</span>
           <input
             type="time"
@@ -17,7 +17,7 @@ export function BasePatternEditor({ pattern, onChange }: BasePatternEditorProps)
             onChange={(event) => onChange({ ...pattern, start: event.target.value })}
           />
         </label>
-        <label className="field">
+        <label className="compact-field">
           <span>Fin</span>
           <input
             type="time"
@@ -25,19 +25,25 @@ export function BasePatternEditor({ pattern, onChange }: BasePatternEditorProps)
             onChange={(event) => onChange({ ...pattern, end: event.target.value })}
           />
         </label>
-        <label className="field">
-          <span>Período (min)</span>
-          <input
-            type="number"
-            min={1}
-            value={pattern.periodMinutes}
-            onChange={(event) =>
-              onChange({ ...pattern, periodMinutes: Number(event.target.value) })
-            }
-          />
+      </div>
+
+      <div className="pattern-row three">
+        <label className="compact-field">
+          <span>Período</span>
+          <div className="input-unit">
+            <input
+              type="number"
+              min={1}
+              value={pattern.periodMinutes}
+              onChange={(event) =>
+                onChange({ ...pattern, periodMinutes: Number(event.target.value) })
+              }
+            />
+            <span aria-hidden="true">min</span>
+          </div>
         </label>
-        <label className="field">
-          <span>Períodos por grupo</span>
+        <label className="compact-field">
+          <span title="Períodos por grupo">Períodos/grupo</span>
           <input
             type="number"
             min={1}
@@ -47,24 +53,23 @@ export function BasePatternEditor({ pattern, onChange }: BasePatternEditorProps)
             }
           />
         </label>
+        <label className="compact-field">
+          <span>Almuerzo</span>
+          <select
+            value={pattern.lunchPolicy}
+            onChange={(event) =>
+              onChange({
+                ...pattern,
+                lunchPolicy: event.target.value as DayPatternDto["lunchPolicy"],
+              })
+            }
+          >
+            <option value="always">Siempre</option>
+            <option value="requiredFrom6Hours">Desde 6 h</option>
+            <option value="optional">Opcional</option>
+          </select>
+        </label>
       </div>
-
-      <label className="field">
-        <span>Política de almuerzo</span>
-        <select
-          value={pattern.lunchPolicy}
-          onChange={(event) =>
-            onChange({
-              ...pattern,
-              lunchPolicy: event.target.value as DayPatternDto["lunchPolicy"],
-            })
-          }
-        >
-          <option value="always">Siempre</option>
-          <option value="requiredFrom6Hours">Desde 6 horas</option>
-          <option value="optional">Opcional</option>
-        </select>
-      </label>
 
       <PatternPauses
         pauses={pattern.pauses}
@@ -88,139 +93,118 @@ function PatternPauses({
   };
 
   return (
-    <div className="detail-block pause-editor">
-      <div className="inline-heading">
-        <div>
-          <span className="mini-label">Pausas de la jornada</span>
-          <p className="muted pause-editor-hint">
-            Recesos y almuerzo que se insertan entre los períodos académicos.
-          </p>
-        </div>
+    <div className="pause-table">
+      <div className="config-subhead">
+        <span className="config-label">Pausas</span>
         <button
           type="button"
-          className="add-button small"
+          className="config-action"
           onClick={() => onChange([...pauses, { kind: "break", minutes: 20 }])}
         >
-          + Agregar pausa
+          + Pausa
         </button>
       </div>
 
       {pauses.length === 0 ? (
-        <div className="pause-empty">Sin pausas configuradas.</div>
+        <p className="config-empty">Sin pausas configuradas.</p>
       ) : (
-        <div className="pause-card-list">
+        <div className="config-table">
+          <div className="config-table-head pause-table-grid">
+            <span>Tipo</span>
+            <span>Min</span>
+            <span>Ventana de inicio</span>
+            <span />
+          </div>
           {pauses.map((pause, index) => {
             const hasOtherLunch = pauses.some(
               (other, current) => current !== index && other.kind === "eatingBreak",
             );
             return (
-              <article
+              <div
                 className={
-                  pause.kind === "eatingBreak" ? "pause-card lunch" : "pause-card break"
+                  pause.kind === "eatingBreak"
+                    ? "config-table-row pause-table-grid pause-row-compact lunch"
+                    : "config-table-row pause-table-grid pause-row-compact"
                 }
                 key={index}
               >
-                <div className="pause-card-header">
-                  <span className="pause-card-title">
-                    <span className="pause-card-dot" aria-hidden="true" />
-                    Pausa {index + 1}
-                  </span>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label="Eliminar pausa"
-                    onClick={() =>
-                      onChange(pauses.filter((_, current) => current !== index))
-                    }
+                <select
+                  aria-label={`Tipo de pausa ${index + 1}`}
+                  value={pause.kind}
+                  onChange={(event) => {
+                    const kind = event.target.value as PauseDto["kind"];
+                    update(index, {
+                      kind,
+                      startWindow:
+                        kind === "eatingBreak"
+                          ? pause.startWindow ?? { earliest: "11:00", latest: "13:00" }
+                          : undefined,
+                    });
+                  }}
+                >
+                  <option value="break">Descanso</option>
+                  <option
+                    value="eatingBreak"
+                    disabled={hasOtherLunch && pause.kind !== "eatingBreak"}
                   >
-                    ×
-                  </button>
-                </div>
-
-                <div className="pause-card-fields">
-                  <label className="pause-field">
-                    <span>Tipo</span>
-                    <select
-                      value={pause.kind}
-                      onChange={(event) => {
-                        const kind = event.target.value as PauseDto["kind"];
-                        update(index, {
-                          kind,
-                          startWindow:
-                            kind === "eatingBreak"
-                              ? pause.startWindow ?? { earliest: "11:00", latest: "13:00" }
-                              : undefined,
-                        });
-                      }}
-                    >
-                      <option value="break">Descanso</option>
-                      <option
-                        value="eatingBreak"
-                        disabled={hasOtherLunch && pause.kind !== "eatingBreak"}
-                      >
-                        Almuerzo
-                      </option>
-                    </select>
-                  </label>
-
-                  <label className="pause-field">
-                    <span>Duración</span>
-                    <div className="input-with-unit">
-                      <input
-                        type="number"
-                        min={1}
-                        value={pause.minutes}
-                        onChange={(event) =>
-                          update(index, { minutes: Number(event.target.value) })
-                        }
-                      />
-                      <span>min</span>
-                    </div>
-                  </label>
-                </div>
-
+                    Almuerzo
+                  </option>
+                </select>
+                <input
+                  aria-label={`Duración de pausa ${index + 1} en minutos`}
+                  type="number"
+                  min={1}
+                  value={pause.minutes}
+                  onChange={(event) =>
+                    update(index, { minutes: Number(event.target.value) })
+                  }
+                />
                 {pause.kind === "eatingBreak" ? (
-                  <div className="pause-window">
-                    <span className="pause-window-label">
-                      Ventana de inicio del almuerzo
-                    </span>
-                    <div className="pause-card-fields">
-                      <label className="pause-field">
-                        <span>Desde</span>
-                        <input
-                          type="time"
-                          value={pause.startWindow?.earliest ?? "11:00"}
-                          onChange={(event) =>
-                            update(index, {
-                              startWindow: {
-                                earliest: event.target.value,
-                                latest: pause.startWindow?.latest ?? "13:00",
-                              },
-                            })
-                          }
-                        />
-                      </label>
-                      <label className="pause-field">
-                        <span>Hasta</span>
-                        <input
-                          type="time"
-                          value={pause.startWindow?.latest ?? "13:00"}
-                          onChange={(event) =>
-                            update(index, {
-                              startWindow: {
-                                earliest: pause.startWindow?.earliest ?? "11:00",
-                                latest: event.target.value,
-                              },
-                            })
-                          }
-                        />
-                      </label>
-                    </div>
+                  <div className="pause-window-times">
+                    <input
+                      aria-label="Inicio de la ventana de almuerzo"
+                      type="time"
+                      value={pause.startWindow?.earliest ?? "11:00"}
+                      onChange={(event) =>
+                        update(index, {
+                          startWindow: {
+                            earliest: event.target.value,
+                            latest: pause.startWindow?.latest ?? "13:00",
+                          },
+                        })
+                      }
+                    />
+                    <span aria-hidden="true">–</span>
+                    <input
+                      aria-label="Fin de la ventana de almuerzo"
+                      type="time"
+                      value={pause.startWindow?.latest ?? "13:00"}
+                      onChange={(event) =>
+                        update(index, {
+                          startWindow: {
+                            earliest: pause.startWindow?.earliest ?? "11:00",
+                            latest: event.target.value,
+                          },
+                        })
+                      }
+                    />
                   </div>
                 ) : (
-                  <p className="pause-card-caption">Descanso ligero entre bloques.</p>
+                  <span className="pause-window-none" aria-hidden="true">
+                    —
+                  </span>
                 )}
-              </article>
+                <button
+                  type="button"
+                  className="config-remove"
+                  aria-label="Eliminar pausa"
+                  onClick={() =>
+                    onChange(pauses.filter((_, current) => current !== index))
+                  }
+                >
+                  ×
+                </button>
+              </div>
             );
           })}
         </div>
