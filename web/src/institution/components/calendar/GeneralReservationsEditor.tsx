@@ -1,21 +1,15 @@
-import { weekdayLabel } from "../../lib";
+import { WEEKDAYS } from "../../lib";
 import type { ReservedWindowDto, Weekday } from "../../types";
 
-interface ReservationsEditorProps {
-  weekday: Weekday;
+interface GeneralReservationsEditorProps {
   reserved: ReservedWindowDto[];
   onChange: (reserved: ReservedWindowDto[]) => void;
 }
 
-export function ReservationsEditor({
-  weekday,
+export function GeneralReservationsEditor({
   reserved,
   onChange,
-}: ReservationsEditorProps) {
-  const rows = reserved
-    .map((window, index) => ({ window, index }))
-    .filter(({ window }) => window.weekday === weekday);
-
+}: GeneralReservationsEditorProps) {
   const update = (index: number, patch: Partial<ReservedWindowDto>) => {
     onChange(
       reserved.map((window, current) =>
@@ -24,15 +18,11 @@ export function ReservationsEditor({
     );
   };
 
-  const remove = (index: number) => {
-    onChange(reserved.filter((_, current) => current !== index));
-  };
-
   const add = () => {
     onChange([
       ...reserved,
       {
-        weekday,
+        weekday: "Wednesday",
         start: "15:00",
         end: "16:40",
         purpose: "actividades institucionales",
@@ -43,18 +33,35 @@ export function ReservationsEditor({
   return (
     <div className="reservations-editor">
       <div className="config-heading">
-        <h3>Reservas del {weekdayLabel(weekday).toLowerCase()}</h3>
+        <h3>Reservas generales</h3>
         <button type="button" className="add-button" onClick={add}>
           + Reserva
         </button>
       </div>
 
-      {rows.length === 0 ? (
-        <p className="muted">Sin bloques reservados para este día.</p>
+      <p className="muted">
+        Bloques reservados para actividades no académicas. Se superponen en el día indicado.
+      </p>
+
+      {reserved.length === 0 ? (
+        <p className="muted">Sin reservas configuradas.</p>
       ) : (
         <div className="reservation-list">
-          {rows.map(({ window, index }) => (
-            <div className="reservation-row" key={index}>
+          {reserved.map((window, index) => (
+            <div className="reservation-row general" key={index}>
+              <select
+                aria-label="Día de la reserva"
+                value={window.weekday}
+                onChange={(event) =>
+                  update(index, { weekday: event.target.value as Weekday })
+                }
+              >
+                {WEEKDAYS.map((day) => (
+                  <option key={day.value} value={day.value}>
+                    {day.label}
+                  </option>
+                ))}
+              </select>
               <input
                 type="time"
                 aria-label="Inicio de reserva"
@@ -76,7 +83,9 @@ export function ReservationsEditor({
                 type="button"
                 className="icon-button"
                 aria-label="Eliminar reserva"
-                onClick={() => remove(index)}
+                onClick={() =>
+                  onChange(reserved.filter((_, current) => current !== index))
+                }
               >
                 ×
               </button>

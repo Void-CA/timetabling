@@ -18,8 +18,13 @@ interface WeeklyBoardProps {
 }
 
 export function WeeklyBoard({ institution, calendar, schedule }: WeeklyBoardProps) {
-  const activeDays = WEEKDAYS.filter((day) => calendar.week[day.value]);
-  const days = activeDays.length > 0 ? activeDays : WEEKDAYS.slice(0, 5);
+  const days = WEEKDAYS.filter(
+    (day) => !calendar.excludedWeekdays.includes(day.value),
+  );
+
+  if (days.length === 0) {
+    return <p className="muted">No hay días activos en el calendario.</p>;
+  }
 
   return (
     <div className="week-board-scroll">
@@ -39,7 +44,7 @@ export function WeeklyBoard({ institution, calendar, schedule }: WeeklyBoardProp
             <section className="week-column" key={day.value}>
               <header className="week-column-header">
                 <strong>{day.label}</strong>
-                <span className="muted">{calendar.week[day.value] ?? "libre"}</span>
+                <span className="muted">jornada base</span>
                 {reserved.length > 0 ? (
                   <span className="week-column-reserved">
                     {reserved

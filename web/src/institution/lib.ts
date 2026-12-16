@@ -11,6 +11,7 @@ export const WEEKDAYS: { value: Weekday; label: string }[] = [
   { value: "Thursday", label: "Jueves" },
   { value: "Friday", label: "Viernes" },
   { value: "Saturday", label: "Sábado" },
+  { value: "Sunday", label: "Domingo" },
 ];
 
 export function weekdayLabel(weekday: Weekday): string {

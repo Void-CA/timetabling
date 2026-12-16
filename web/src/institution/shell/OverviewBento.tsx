@@ -12,8 +12,7 @@ export function OverviewBento({ workspace, onNavigate }: OverviewBentoProps) {
   const { validation, evaluation } = workspace.results;
   const calendar = institution.calendar;
 
-  const activeDays = Object.keys(calendar.week).length;
-  const patternCount = Object.keys(calendar.patterns).length;
+  const activeDays = workspace.results.temporal.activeDays.length;
   const reservedCount = calendar.reserved.length;
 
   const scheduledSessions = evaluation.demand.scheduledSessions;
@@ -43,10 +42,13 @@ export function OverviewBento({ workspace, onNavigate }: OverviewBentoProps) {
         onClick={() => onNavigate({ page: "calendar" })}
       >
         <span className="bento-kicker">01 · Calendario</span>
-        <strong className="bento-title">{patternCount} patrón{patternCount === 1 ? "" : "es"}</strong>
+        <strong className="bento-title">
+          Jornada base · {activeDays} día{activeDays === 1 ? "" : "s"} activo
+          {activeDays === 1 ? "" : "s"}
+        </strong>
         <span className="bento-meta">
-          {activeDays} día{activeDays === 1 ? "" : "s"} activo{activeDays === 1 ? "" : "s"} ·{" "}
-          {reservedCount} reserva{reservedCount === 1 ? "" : "s"}
+          {reservedCount} reserva{reservedCount === 1 ? "" : "s"} general
+          {reservedCount === 1 ? "" : "es"}
         </span>
       </button>
 

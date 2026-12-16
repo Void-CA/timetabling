@@ -55,10 +55,11 @@ export function PlanEditor({ institution, plan, onChange }: PlanEditorProps) {
 
   const placeAssignment = (session: RequiredSession) => {
     const section = institution.sections.find((item) => item.id === session.sectionId);
-    const weekday = (Object.keys(institution.calendar.week)[0] as SessionAssignmentDto["weekday"]) ?? "Monday";
-    const start = institution.calendar.patterns[
-      institution.calendar.week[weekday] ?? ""
-    ]?.start ?? "08:00";
+    const weekday =
+      WEEKDAYS.find(
+        (day) => !institution.calendar.excludedWeekdays.includes(day.value),
+      )?.value ?? "Monday";
+    const start = institution.calendar.pattern.start;
 
     onChange({
       assignments: [

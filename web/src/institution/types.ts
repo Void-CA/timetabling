@@ -4,7 +4,8 @@ export type Weekday =
   | "Wednesday"
   | "Thursday"
   | "Friday"
-  | "Saturday";
+  | "Saturday"
+  | "Sunday";
 
 export type LunchPolicy = "always" | "requiredFrom6Hours" | "optional";
 
@@ -41,13 +42,9 @@ export interface WorkspaceResultsDto {
 }
 
 export interface TemporalResultsDto {
-  patterns: Record<string, TemporalPatternPreviewDto>;
-  byDay: Partial<Record<Weekday, TemporalDayViewDto>>;
-}
-
-export interface TemporalPatternPreviewDto {
   blocks: TemporalBlockDto[];
   report: TemporalReportDto;
+  activeDays: TemporalDayViewDto[];
 }
 
 export type TemporalBlockKind =
@@ -75,7 +72,7 @@ export interface TemporalReportDto {
 }
 
 export interface TemporalDayViewDto {
-  pattern: string;
+  weekday: Weekday;
   reserved: ReservedWindowDto[];
 }
 
@@ -92,8 +89,8 @@ export interface InstitutionDto {
 }
 
 export interface CalendarDto {
-  patterns: Record<string, DayPatternDto>;
-  week: Partial<Record<Weekday, string>>;
+  pattern: DayPatternDto;
+  excludedWeekdays: Weekday[];
   reserved: ReservedWindowDto[];
 }
 
