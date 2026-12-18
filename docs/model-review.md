@@ -117,9 +117,13 @@ alterar el dominio.
   `provenance` vacío mediante `serde(default)` sin modificar institución ni
   plan.
 - Las versiones futuras desconocidas se rechazan como error de almacenamiento.
-- `PUT /api/v1/workspace` exige `expectedRevision`; la actualización se ejecuta
-  dentro de una transacción SQLite con `UPDATE ... WHERE revision = ?`. Si la
-  revisión no coincide responde `409 workspace_conflict`.
+- Los campos académicos opcionales (`programs`, `studyPlans`, `curriculum`) y
+  `sessionPolicy` agregados en v0.4 usan defaults compatibles: los documentos
+  previos cargan con colecciones vacías y perfil ULSA por defecto.
+- `PUT /api/v1/workspace` y las operaciones de generación/importación exigen
+  `expectedRevision`; la actualización se ejecuta dentro de una transacción
+  SQLite con `UPDATE ... WHERE revision = ?`. Si la revisión no coincide
+  responde `409 workspace_conflict`.
 - No hay resolución automática de conflictos ni sincronización distribuida en
   esta etapa. `POST /workspace/reset` restaura el seed explícitamente.
 
@@ -128,8 +132,17 @@ alterar el dominio.
 Puede representar:
 
 - catálogos académicos, cohortes, grupos, secciones y recursos;
+- programas, planes de estudio con niveles genéricos y entradas curriculares
+  (sin prerrequisitos/electivos complejos/trayectorias individuales);
+- cohortes vinculadas a un plan y nivel con matrícula agregada;
 - disponibilidad declarada y compatibilidad por área/tags/capacidad;
 - calendario semanal con jornada base, exclusiones, pausas y reservas;
+- política de sesiones configurable (layouts, máximo de períodos, alineación de
+  inicios, cruce de pausas y días distintos) con perfil ULSA por defecto;
+- generación automática de grupos y secciones con preview, IDs estables y
+  procedencia;
+- importación masiva CSV/TSV con validación, preview, upsert y procedencia por
+  lote;
 - plan semanal y validación de reglas duras;
 - evaluación de demanda, cobertura, carga docente, utilización y cota de
   disponibilidad;
@@ -138,7 +151,32 @@ Puede representar:
 Todavía no puede:
 
 - calcular capacidad institucional integrada;
-- generar u optimizar horarios automáticamente;
-- modelar currículo, prerrequisitos o trayectorias individuales;
-- representar múltiples calendarios por workspace;
+- asignar automáticamente tiempo, docentes y espacios ni optimizar horarios;
+- modelar prerrequisitos, electivos complejos o trayectorias individuales;
+- representar múltiples calendarios por workspace o varias instituciones en el
+  mismo sistema;
 - resolver automáticamente conflictos de edición concurrente.
+
+## 9. Estructura académica y generación a escala
+
+La estructura académica es opcional para no forzar un modelo universitario:
+`Program` → `StudyPlan` (niveles ordenados con etiqueta libre) →
+`CurriculumEntry` (materia por nivel con carga, tags y `split_by_group`). Una
+`Cohort` puede referenciar plan y nivel actuales y declarar su matrícula total
+agregada; luego:
+
+1. La generación de grupos reparte la matrícula en grupos balanceados con
+   tamaño máximo o cantidad fija, manteniendo IDs deterministas
+   (`{cohorte}-gNN`). No elimina grupos referenciados por secciones: si una
+   reducción los alcanza, advierte y no regenera esa cohorte.
+2. La generación de secciones crea una sección por cohorte-materia (o por grupo
+   si la entrada lo indica), con IDs estables, y conserva en las existentes el
+   docente, los irregulares y las excepciones configuradas.
+3. La importación CSV/TSV permite cargar catálogos, estructura y matrícula por
+   lotes con preview y aplicación atómica; no es fuente automática de datos ni
+   elimina entidades ausentes.
+
+La `SessionPolicy` vive en `Institution` y participa de la validación, la
+evaluación y la vista de horario. Esto permite que otra institución use otras
+reglas de sesiones sin modificar el código, manteniendo el seed ULSA como
+perfil por defecto.
