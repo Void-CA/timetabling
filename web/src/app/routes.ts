@@ -57,8 +57,9 @@ export function parseRoute(hash: string): Route {
   }
 
   if (page === "analysis") {
-    const tab = ANALYSIS_TAB_IDS.includes(parts[1] as AnalysisTab)
-      ? (parts[1] as AnalysisTab)
+    const requested = parts[1] === "capacity" ? "availability" : parts[1];
+    const tab = ANALYSIS_TAB_IDS.includes(requested as AnalysisTab)
+      ? (requested as AnalysisTab)
       : DEFAULT_ANALYSIS_TAB;
     return { page: "analysis", tab };
   }

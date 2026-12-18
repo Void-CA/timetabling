@@ -8,7 +8,7 @@ pub enum SplitPolicy {
         max_interruptions: u32,
         breaks: bool,
         eating_breaks: bool,
-        min_chunk: DTimeSpan,
+        minimum_chunk: DTimeSpan,
     },
 }
 
@@ -18,7 +18,7 @@ impl SplitPolicy {
             max_interruptions: u32::MAX,
             breaks: true,
             eating_breaks: true,
-            min_chunk: DTimeSpan::zero(),
+            minimum_chunk: DTimeSpan::zero(),
         }
     }
 }

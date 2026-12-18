@@ -89,7 +89,7 @@ impl InstitutionBuilder {
             load_policy: self.load_policy,
         };
 
-        let errors = Validator::model(&institution);
+        let errors = Validator::validate_model(&institution);
 
         if errors.is_empty() {
             Ok(institution)

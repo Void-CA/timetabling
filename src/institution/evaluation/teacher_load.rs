@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::institution::model::Institution;
-use crate::institution::validation::Resolved;
+use crate::institution::validation::ResolvedAssignment;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TeacherLoadStatus {
@@ -24,10 +24,13 @@ pub struct TeacherGroupPreference {
     pub subject_ids: Vec<String>,
 }
 
-pub(super) fn teacher_loads(institution: &Institution, resolved: &[Resolved]) -> Vec<TeacherLoad> {
+pub(super) fn teacher_loads(
+    institution: &Institution,
+    resolved_assignments: &[ResolvedAssignment],
+) -> Vec<TeacherLoad> {
     let mut loads: BTreeMap<&str, u32> = BTreeMap::new();
 
-    for item in resolved {
+    for item in resolved_assignments {
         *loads.entry(item.teacher_id.as_str()).or_default() += item.periods;
     }
 
@@ -59,11 +62,11 @@ pub(super) fn teacher_loads(institution: &Institution, resolved: &[Resolved]) ->
 
 pub(super) fn teacher_group_preferences(
     institution: &Institution,
-    resolved: &[Resolved],
+    resolved_assignments: &[ResolvedAssignment],
 ) -> Vec<TeacherGroupPreference> {
     let mut subjects_by_teacher_group: BTreeMap<(&str, &str), BTreeSet<&str>> = BTreeMap::new();
 
-    for item in resolved {
+    for item in resolved_assignments {
         let Some(section) = institution.section(&item.section_id) else {
             continue;
         };

@@ -9,7 +9,7 @@ fn reporta_errores_de_integridad_del_modelo() {
     institution.sections[0].weekly_periods = 7;
     institution.spaces[0].capacity = 0;
 
-    let report = Validator::validate(&institution, &valid_plan());
+    let report = Validator::validate_plan(&institution, &valid_plan());
 
     assert!(!report.is_valid());
     assert!(report.violations.is_empty());
@@ -66,7 +66,7 @@ fn reporta_calendario_vacio_si_todos_los_dias_estan_excluidos() {
     let pattern = DayPattern::new(ulsa_template()).unwrap();
     institution.calendar = WeekCalendar::new(pattern, Weekday::ALL);
 
-    let errors = Validator::model(&institution);
+    let errors = Validator::validate_model(&institution);
     assert!(errors.contains(&ModelError::EmptyCalendar));
 }
 
@@ -103,7 +103,7 @@ fn construye_institucion_operativamente_inviable_pero_estructuralmente_valida() 
         "small",
         "t1",
     )]);
-    let report = Validator::validate(&institution, &plan);
+    let report = Validator::validate_plan(&institution, &plan);
 
     assert!(report.model_errors.is_empty());
     assert!(

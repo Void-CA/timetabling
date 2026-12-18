@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use crate::institution::model::Institution;
-use crate::institution::validation::{Resolved, UnplacedSession};
+use crate::institution::validation::{ResolvedAssignment, UnplacedSession};
 
 use super::ratio;
 
@@ -31,13 +31,13 @@ pub struct DemandSummary {
 
 pub(super) fn section_coverage(
     institution: &Institution,
-    resolved: &[Resolved],
+    resolved_assignments: &[ResolvedAssignment],
     unplaced: &[UnplacedSession],
 ) -> Vec<SectionCoverage> {
     let mut scheduled: BTreeMap<&str, (usize, u32)> = BTreeMap::new();
     let mut missing: BTreeMap<&str, (usize, u32)> = BTreeMap::new();
 
-    for item in resolved {
+    for item in resolved_assignments {
         let entry = scheduled.entry(item.section_id.as_str()).or_insert((0, 0));
         entry.0 += 1;
         entry.1 += item.periods;

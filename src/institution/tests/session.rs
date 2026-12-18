@@ -18,7 +18,7 @@ fn rechaza_inicio_no_alineado_en_sesion_de_dos() {
         SessionAssignment::new("mates-1", 1, Weekday::Tuesday, at(10, 0), "a101", "t2"),
         SessionAssignment::new("prog-1", 0, Weekday::Monday, at(13, 0), "lab", "t1"),
     ]);
-    let report = Validator::validate(&base_institution(), &plan);
+    let report = Validator::validate_plan(&base_institution(), &plan);
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -38,7 +38,7 @@ fn acepta_sesion_de_tres_en_el_layout_de_la_manana() {
         SessionAssignment::new("mates-1", 1, Weekday::Tuesday, at(10, 0), "a101", "t2"),
         SessionAssignment::new("prog-1", 0, Weekday::Wednesday, at(8, 50), "lab", "t1"),
     ]);
-    let report = Validator::validate(&base_institution(), &plan);
+    let report = Validator::validate_plan(&base_institution(), &plan);
 
     assert!(report.is_valid(), "{report:?}");
 }
@@ -50,7 +50,7 @@ fn rechaza_sesion_de_tres_que_cruza_el_almuerzo() {
         SessionAssignment::new("mates-1", 1, Weekday::Tuesday, at(10, 0), "a101", "t2"),
         SessionAssignment::new("prog-1", 0, Weekday::Wednesday, at(10, 0), "lab", "t1"),
     ]);
-    let report = Validator::validate(&base_institution(), &plan);
+    let report = Validator::validate_plan(&base_institution(), &plan);
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -69,7 +69,7 @@ fn rechaza_sesiones_de_carga_mayor_a_tres_en_el_mismo_dia() {
         SessionAssignment::new("mates-1", 1, Weekday::Monday, at(10, 0), "a101", "t2"),
         SessionAssignment::new("prog-1", 0, Weekday::Monday, at(13, 0), "lab", "t1"),
     ]);
-    let report = Validator::validate(&base_institution(), &plan);
+    let report = Validator::validate_plan(&base_institution(), &plan);
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -88,7 +88,7 @@ fn rechaza_override_de_layout_de_sesiones_invalido() {
         .unwrap()
         .session_layout_override = Some(vec![3, 2]);
 
-    let errors = Validator::model(&institution);
+    let errors = Validator::validate_model(&institution);
 
     assert!(errors.iter().any(|error| matches!(
         error,

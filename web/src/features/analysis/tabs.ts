@@ -4,7 +4,7 @@ export type AnalysisTab =
   | "coverage"
   | "load"
   | "utilization"
-  | "capacity";
+  | "availability";
 
 export const ANALYSIS_TABS: { id: AnalysisTab; label: string }[] = [
   { id: "overview", label: "Resumen" },
@@ -12,7 +12,7 @@ export const ANALYSIS_TABS: { id: AnalysisTab; label: string }[] = [
   { id: "coverage", label: "Cobertura" },
   { id: "load", label: "Carga docente" },
   { id: "utilization", label: "Utilización" },
-  { id: "capacity", label: "Disponibilidad" },
+  { id: "availability", label: "Disponibilidad" },
 ];
 
 export const ANALYSIS_TAB_IDS: AnalysisTab[] = ANALYSIS_TABS.map((tab) => tab.id);

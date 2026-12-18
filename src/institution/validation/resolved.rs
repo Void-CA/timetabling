@@ -1,7 +1,7 @@
 use crate::temporal::{DTime, Weekday};
 
 #[derive(Debug)]
-pub(crate) struct Resolved {
+pub(crate) struct ResolvedAssignment {
     pub(crate) section_id: String,
     pub(crate) session_index: usize,
     pub(crate) weekday: Weekday,

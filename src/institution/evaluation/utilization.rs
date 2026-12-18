@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use crate::institution::availability::resource_available;
 use crate::institution::model::Institution;
-use crate::institution::validation::Resolved;
+use crate::institution::validation::ResolvedAssignment;
 use crate::temporal::{DTime, Weekday};
 
 use super::ratio;
@@ -34,12 +34,12 @@ pub struct SlotUsage {
 
 pub(super) fn space_utilization(
     institution: &Institution,
-    resolved: &[Resolved],
+    resolved_assignments: &[ResolvedAssignment],
     slots: &[AcademicSlot],
 ) -> Vec<SpaceUtilization> {
     let mut used_by_space: BTreeMap<&str, u32> = BTreeMap::new();
 
-    for item in resolved {
+    for item in resolved_assignments {
         *used_by_space.entry(item.space_id.as_str()).or_default() += item.periods;
     }
 
@@ -75,12 +75,12 @@ pub(super) fn space_utilization(
 
 pub(super) fn teacher_utilization(
     institution: &Institution,
-    resolved: &[Resolved],
+    resolved_assignments: &[ResolvedAssignment],
     slots: &[AcademicSlot],
 ) -> Vec<TeacherUtilization> {
     let mut used_by_teacher: BTreeMap<&str, u32> = BTreeMap::new();
 
-    for item in resolved {
+    for item in resolved_assignments {
         *used_by_teacher.entry(item.teacher_id.as_str()).or_default() += item.periods;
     }
 
@@ -117,11 +117,14 @@ pub(super) fn teacher_utilization(
     report
 }
 
-pub(super) fn slot_usage(slots: &[AcademicSlot], resolved: &[Resolved]) -> Vec<SlotUsage> {
+pub(super) fn slot_usage(
+    slots: &[AcademicSlot],
+    resolved_assignments: &[ResolvedAssignment],
+) -> Vec<SlotUsage> {
     slots
         .iter()
         .map(|slot| {
-            let sessions = resolved
+            let sessions = resolved_assignments
                 .iter()
                 .filter(|item| {
                     item.weekday == slot.weekday && item.start < slot.end && slot.start < item.end

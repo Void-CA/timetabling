@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
-use crate::evaluation::GridReport;
+use crate::evaluation::DayScheduleReport;
 use crate::institution::evaluation::{
     AvailabilityBoundSummary, DemandSummary, EvaluationReport, SectionCoverage, SlotUsage,
     SpaceUtilization, TeacherGroupPreference, TeacherLoad, TeacherLoadStatus, TeacherUtilization,
-    evaluate,
+    evaluate_plan,
 };
 use crate::institution::model::{
     Area, AvailabilityWindow, Cohort, Institution, Section, Space, StudentGroup, Subject, Teacher,
@@ -12,7 +12,7 @@ use crate::institution::model::{
 };
 use crate::institution::plan::{SessionAssignment, WeeklyPlan};
 use crate::institution::validation::{
-    ModelError, ValidationReport, Validator, resolve_span_bounds,
+    ModelError, ValidationReport, Validator, resolve_session_span_bounds,
 };
 use crate::temporal::pattern::DayPattern;
 use crate::temporal::template::{DayTemplate, PauseRule};
@@ -26,12 +26,12 @@ use crate::workspace::{
 use super::dto::{
     AreaDto, AvailabilityBoundsResponse, AvailabilityWindowDto, CalendarDto, CohortDto,
     DataSourceResponse, DayPatternDto, DemandResponse, EvaluationResponse, InstitutionDto,
-    PauseDto, ProvenanceRecordResponse, ReservedWindowDto, ScheduleEntryResponse,
-    SectionCoverageResponse, SectionDto, SessionAssignmentDto, SlotUsageResponse, SpaceDto,
-    SpaceUtilizationResponse, StudentGroupDto, SubjectDto, TeacherDto,
+    PauseDto, PauseStartWindowDto, ProvenanceRecordResponse, ReservedWindowDto,
+    ScheduleEntryResponse, SectionCoverageResponse, SectionDto, SessionAssignmentDto,
+    SlotUsageResponse, SpaceDto, SpaceUtilizationResponse, StudentGroupDto, SubjectDto, TeacherDto,
     TeacherGroupPreferenceResponse, TeacherLoadPolicyDto, TeacherLoadResponse,
     TeacherUtilizationResponse, TemporalBlockDto, TemporalDayViewDto, TemporalReportDto,
-    TemporalResultsDto, UnplacedSessionResponse, ValidationResponse, WeeklyPlanDto, WindowDto,
+    TemporalResultsDto, UnplacedSessionResponse, ValidationResponse, WeeklyPlanDto,
     WorkspaceParametersDto, WorkspaceResponse, WorkspaceResultsDto,
 };
 use crate::api::common::{
@@ -45,8 +45,8 @@ pub(super) fn workspace_response(
     storage: &'static str,
 ) -> WorkspaceResponse {
     let workspace = &record.workspace;
-    let validation = Validator::validate(&workspace.institution, &workspace.plan);
-    let evaluation = evaluate(&workspace.institution, &workspace.plan);
+    let validation = Validator::validate_plan(&workspace.institution, &workspace.plan);
+    let evaluation = evaluate_plan(&workspace.institution, &workspace.plan);
 
     WorkspaceResponse {
         id: workspace.id.clone(),
@@ -185,7 +185,7 @@ fn model_error_to_api(error: ModelError) -> ApiError {
 }
 
 fn calendar_from_dto(dto: CalendarDto) -> Result<WeekCalendar, ApiError> {
-    let template = day_pattern_from_dto(dto.pattern)?;
+    let template = day_template_from_dto(dto.pattern)?;
     let pattern = DayPattern::new(template).map_err(map_template_error)?;
     let mut excluded = Vec::with_capacity(dto.excluded_weekdays.len());
 
@@ -207,7 +207,7 @@ fn calendar_from_dto(dto: CalendarDto) -> Result<WeekCalendar, ApiError> {
     Ok(WeekCalendar::new(pattern, excluded).with_reserved(reserved))
 }
 
-fn day_pattern_from_dto(dto: DayPatternDto) -> Result<DayTemplate, ApiError> {
+fn day_template_from_dto(dto: DayPatternDto) -> Result<DayTemplate, ApiError> {
     let start = parse_time(&dto.start, "calendar.patterns.start")?;
     let end = parse_time(&dto.end, "calendar.patterns.end")?;
     let period = DTimeSpan::checked_from_minutes(dto.period_minutes).ok_or_else(|| {
@@ -357,13 +357,13 @@ fn calendar_to_dto(calendar: &WeekCalendar) -> CalendarDto {
         .collect();
 
     CalendarDto {
-        pattern: day_pattern_to_dto(calendar.pattern().template()),
+        pattern: day_template_to_pattern_dto(calendar.pattern().template()),
         excluded_weekdays,
         reserved,
     }
 }
 
-fn day_pattern_to_dto(template: &DayTemplate) -> DayPatternDto {
+fn day_template_to_pattern_dto(template: &DayTemplate) -> DayPatternDto {
     DayPatternDto {
         start: template.start().to_string(),
         end: template.end().to_string(),
@@ -378,7 +378,7 @@ fn pause_to_dto(pause: &PauseRule) -> PauseDto {
     PauseDto {
         kind: block_kind_name(pause.kind()).to_string(),
         minutes: pause.duration().as_minutes(),
-        start_window: pause.window().map(|window| WindowDto {
+        start_window: pause.window().map(|window| PauseStartWindowDto {
             earliest: window.earliest().to_string(),
             latest: window.latest().to_string(),
         }),
@@ -420,7 +420,7 @@ fn plan_to_dto(plan: &WeeklyPlan) -> WeeklyPlanDto {
 fn temporal_results_to_dto(workspace: &Workspace) -> TemporalResultsDto {
     let calendar = &workspace.institution.calendar;
     let schedule = calendar.pattern().schedule();
-    let report = GridReport::from_schedule(schedule);
+    let report = DayScheduleReport::from_schedule(schedule);
     let blocks = schedule
         .blocks()
         .iter()
@@ -454,13 +454,13 @@ fn temporal_results_to_dto(workspace: &Workspace) -> TemporalResultsDto {
         blocks,
         report: TemporalReportDto {
             total_span_minutes: report.total_span.as_minutes(),
-            temporal_capacity_minutes: report.academic_capacity.as_minutes(),
+            temporal_capacity_minutes: report.academic_time.as_minutes(),
             utilization: report.utilization,
             break_minutes: report.break_time.as_minutes(),
             eating_break_minutes: report.eating_break_time.as_minutes(),
             unavailable_minutes: report.unavailable_time.as_minutes(),
             academic_blocks: report.academic_blocks,
-            capacity_windows: report.capacity_windows,
+            academic_windows: report.academic_windows,
         },
         active_days,
     }
@@ -618,7 +618,7 @@ fn schedule_to_dto(workspace: &Workspace) -> Vec<ScheduleEntryResponse> {
             .and_then(|layout| layout.get(assignment.session_index).copied());
         let end = periods
             .and_then(|periods| {
-                resolve_span_bounds(
+                resolve_session_span_bounds(
                     &workspace.institution.calendar,
                     assignment.weekday,
                     assignment.start,

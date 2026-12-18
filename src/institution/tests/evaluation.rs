@@ -7,7 +7,7 @@ fn approx(left: f32, right: f32) -> bool {
 
 #[test]
 fn evalua_un_plan_completo() {
-    let report = evaluate(&base_institution(), &valid_plan());
+    let report = evaluate_plan(&base_institution(), &valid_plan());
 
     assert!(report.is_valid());
     assert_eq!(report.coverage.len(), 2);
@@ -43,7 +43,7 @@ fn evalua_un_plan_completo() {
 
 #[test]
 fn calcula_carga_docente_y_estado() {
-    let report = evaluate(&base_institution(), &valid_plan());
+    let report = evaluate_plan(&base_institution(), &valid_plan());
 
     let t1 = report
         .teacher_loads
@@ -66,7 +66,7 @@ fn calcula_carga_docente_y_estado() {
         recommended_weekly_periods: 3,
         alert_after_weekly_periods: 5,
     };
-    let report = evaluate(&institution, &valid_plan());
+    let report = evaluate_plan(&institution, &valid_plan());
     let t2 = report
         .teacher_loads
         .iter()
@@ -78,7 +78,7 @@ fn calcula_carga_docente_y_estado() {
         recommended_weekly_periods: 3,
         alert_after_weekly_periods: 3,
     };
-    let report = evaluate(&institution, &valid_plan());
+    let report = evaluate_plan(&institution, &valid_plan());
     let t2 = report
         .teacher_loads
         .iter()
@@ -103,7 +103,7 @@ fn reporta_docente_con_dos_materias_al_mismo_grupo() {
         SessionAssignment::new("mates-1", 1, Weekday::Tuesday, at(10, 0), "a101", "t2"),
         SessionAssignment::new("prog-1", 0, Weekday::Monday, at(13, 0), "lab", "t2"),
     ]);
-    let report = evaluate(&institution, &plan);
+    let report = evaluate_plan(&institution, &plan);
 
     assert!(report.is_valid(), "{:?}", report.validation);
     assert_eq!(
@@ -119,7 +119,7 @@ fn reporta_docente_con_dos_materias_al_mismo_grupo() {
 #[test]
 fn calcula_cobertura_y_deficit() {
     let plan = WeeklyPlan::new(valid_plan().assignments()[..2].to_vec());
-    let report = evaluate(&base_institution(), &plan);
+    let report = evaluate_plan(&base_institution(), &plan);
 
     let prog = report
         .coverage
@@ -145,7 +145,7 @@ fn calcula_cobertura_y_deficit() {
 
 #[test]
 fn calcula_utilizacion_y_uso_por_franja() {
-    let report = evaluate(&base_institution(), &valid_plan());
+    let report = evaluate_plan(&base_institution(), &valid_plan());
 
     // 6 días configurados × 8 bloques académicos = 48 slots semanales.
     assert_eq!(report.slot_usage.len(), 48);
@@ -215,7 +215,7 @@ fn calcula_utilizacion_y_uso_por_franja() {
 
 #[test]
 fn calcula_cota_de_disponibilidad_y_excluye_reservas() {
-    let report = evaluate(&base_institution(), &valid_plan());
+    let report = evaluate_plan(&base_institution(), &valid_plan());
     assert_eq!(report.availability_bounds.space_period_bound, 96);
     assert_eq!(report.availability_bounds.teacher_period_bound, 96);
     assert_eq!(report.availability_bounds.peak_space_bound, 2);
@@ -228,7 +228,7 @@ fn calcula_cota_de_disponibilidad_y_excluye_reservas() {
         at(16, 40),
         "actividades institucionales",
     )]);
-    let report = evaluate(&institution, &valid_plan());
+    let report = evaluate_plan(&institution, &valid_plan());
 
     assert!(report.is_valid());
     assert_eq!(report.slot_usage.len(), 46);
@@ -247,7 +247,7 @@ fn respeta_disponibilidad_en_utilizacion_y_capacidad() {
         .availability = Some(vec![
         AvailabilityWindow::new(Weekday::Monday, at(13, 0), at(16, 40)).unwrap(),
     ]);
-    let report = evaluate(&institution, &valid_plan());
+    let report = evaluate_plan(&institution, &valid_plan());
 
     assert!(report.is_valid(), "{:?}", report.validation);
     let t1 = report
@@ -267,7 +267,7 @@ fn evaluacion_con_modelo_invalido_no_produce_metricas() {
     let mut institution = base_institution();
     institution.sections[0].subject_id = "nope".into();
 
-    let report = evaluate(&institution, &valid_plan());
+    let report = evaluate_plan(&institution, &valid_plan());
 
     assert!(!report.is_valid());
     assert!(!report.validation.model_errors.is_empty());

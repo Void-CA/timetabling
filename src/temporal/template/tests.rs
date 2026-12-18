@@ -84,7 +84,7 @@ fn cubre_la_jornada_sin_bloques_vacios() {
 
     assert_eq!(schedule.blocks().len(), 11);
     assert_eq!(schedule.academic_blocks().count(), 8);
-    assert_eq!(schedule.academic_capacity(), DTimeSpan::from_minutes(400));
+    assert_eq!(schedule.academic_time(), DTimeSpan::from_minutes(400));
     assert_eq!(schedule.total_span(), DTimeSpan::from_minutes(520));
     assert_eq!(schedule.starts_at(), at(8, 0));
     assert_eq!(schedule.ends_at(), at(16, 40));

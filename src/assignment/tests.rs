@@ -2,9 +2,9 @@ use std::ops::Range;
 
 use super::Placement;
 use super::activity::{Activity, ActivityType, SplitPolicy};
-use super::feasibility::{Limits, limits as window_limits};
+use super::day_layout::DayPlacementLayout;
+use super::feasibility::{PlacementLimits, placement_limits as compute_limits};
 use super::interruption::Interruption;
-use super::plan::Plan;
 use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::template::{DayTemplate, PauseRule};
 use crate::temporal::time::{DTime, DTimeSpan};
@@ -29,15 +29,15 @@ fn day(blocks: Vec<Block>) -> DaySchedule {
     DaySchedule::new(blocks).unwrap()
 }
 
-fn limits(
+fn limits_for(
     day: &DaySchedule,
     start: DTime,
     window_range: Range<usize>,
     activity: &Activity,
-) -> Option<Limits> {
-    let plan = Plan::from_day(day);
+) -> Option<PlacementLimits> {
+    let layout = DayPlacementLayout::from_day(day);
 
-    window_limits(&plan, start, window_range, activity)
+    compute_limits(&layout, start, window_range, activity)
 }
 
 fn ulsa() -> DaySchedule {
@@ -65,12 +65,12 @@ fn class_with(duration: u32, policy: SplitPolicy) -> Activity {
     class(duration).split(policy)
 }
 
-fn breaks(max_interruptions: u32, eating_breaks: bool, min_chunk: u32) -> SplitPolicy {
+fn breaks(max_interruptions: u32, eating_breaks: bool, minimum_chunk: u32) -> SplitPolicy {
     SplitPolicy::Split {
         max_interruptions,
         breaks: true,
         eating_breaks,
-        min_chunk: minutes(min_chunk),
+        minimum_chunk: minutes(minimum_chunk),
     }
 }
 
@@ -79,7 +79,7 @@ fn lunch_only() -> SplitPolicy {
         max_interruptions: 1,
         breaks: false,
         eating_breaks: true,
-        min_chunk: minutes(0),
+        minimum_chunk: minutes(0),
     }
 }
 
@@ -107,47 +107,47 @@ fn assert_invariants(placement: &Placement, activity: &Activity) {
 }
 
 #[test]
-fn limits_describe_un_rango_de_ventanas() {
+fn placement_limits_describe_un_rango_de_ventanas() {
     let day = ulsa();
     let activity = class_with(150, breaks(1, false, 0));
 
-    let two = limits(&day, at(8, 0), 0..2, &activity).unwrap();
+    let two = limits_for(&day, at(8, 0), 0..2, &activity).unwrap();
 
-    assert_eq!(two.capacities().len(), 2);
+    assert_eq!(two.window_capacities().len(), 2);
     assert_eq!(
-        two.capacities().iter().copied().sum::<DTimeSpan>(),
+        two.window_capacities().iter().copied().sum::<DTimeSpan>(),
         minutes(200)
     );
-    assert_eq!(two.minimum(), minutes(0));
+    assert_eq!(two.minimum_duration(), minutes(0));
     assert_eq!(two.interruptions().len(), 1);
     assert!(two.fits(minutes(150)));
 
-    let one = limits(&day, at(8, 0), 0..1, &activity).unwrap();
+    let one = limits_for(&day, at(8, 0), 0..1, &activity).unwrap();
 
     assert!(!one.fits(minutes(150)));
     assert!(one.fits(minutes(100)));
 
-    assert!(limits(&day, at(10, 0), 0..2, &activity).is_none());
+    assert!(limits_for(&day, at(10, 0), 0..2, &activity).is_none());
 }
 
 #[test]
-fn limits_aplica_min_chunk_desde_el_primer_trozo() {
+fn placement_limits_aplica_minimum_chunk_desde_el_primer_trozo() {
     let day = ulsa();
     let activity = class_with(150, breaks(1, false, 60));
 
-    let window = limits(&day, at(8, 0), 0..2, &activity).unwrap();
+    let window = limits_for(&day, at(8, 0), 0..2, &activity).unwrap();
 
-    assert_eq!(window.minimum(), minutes(120));
+    assert_eq!(window.minimum_duration(), minutes(120));
     assert!(window.fits(minutes(150)));
-    assert!(limits(&day, at(8, 50), 0..2, &activity).is_none());
+    assert!(limits_for(&day, at(8, 50), 0..2, &activity).is_none());
 }
 
 #[test]
-fn limits_rechaza_episodios_no_permitidos() {
+fn placement_limits_rechaza_episodios_no_permitidos() {
     let day = ulsa();
 
-    assert!(limits(&day, at(10, 0), 1..3, &class_with(150, lunch_only())).is_some());
-    assert!(limits(&day, at(10, 0), 1..3, &class_with(150, breaks(1, false, 0))).is_none());
+    assert!(limits_for(&day, at(10, 0), 1..3, &class_with(150, lunch_only())).is_some());
+    assert!(limits_for(&day, at(10, 0), 1..3, &class_with(150, breaks(1, false, 0))).is_none());
 }
 
 #[test]
@@ -235,7 +235,7 @@ fn solo_cruza_el_almuerzo_si_esta_habilitado() {
 }
 
 #[test]
-fn min_chunk_obliga_a_repartir_los_trozos() {
+fn minimum_chunk_obliga_a_repartir_los_trozos() {
     let day = ulsa();
     let activity = class_with(150, breaks(1, false, 60));
     let placements = find(&day, &activity);
@@ -265,7 +265,7 @@ fn min_chunk_obliga_a_repartir_los_trozos() {
 }
 
 #[test]
-fn min_chunk_tambien_acota_la_actividad_entera() {
+fn minimum_chunk_tambien_acota_la_actividad_entera() {
     let day = ulsa();
     let activity = class_with(50, breaks(2, true, 60));
 
@@ -295,8 +295,8 @@ fn max_cuenta_episodios_y_no_bloques() {
     ]);
     let activity = class_with(70, breaks(1, true, 0));
 
-    let plan = Plan::from_day(&day);
-    assert_eq!(plan.interruptions()[0].blocks().len(), 2);
+    let layout = DayPlacementLayout::from_day(&day);
+    assert_eq!(layout.interruptions()[0].blocks().len(), 2);
     assert_eq!(find(&day, &activity).len(), 1);
     assert!(find(&day, &class_with(70, breaks(0, true, 0))).is_empty());
     assert!(find(&day, &class_with(70, breaks(1, false, 0))).is_empty());
@@ -354,39 +354,39 @@ fn muestra_un_placement() {
 }
 
 #[test]
-fn plan_agrupa_ventanas_e_interrupciones() {
+fn day_placement_layout_agrupa_ventanas_e_interrupciones() {
     let day = day(vec![
         academic(at(8, 0), at(8, 50)),
         block(at(8, 50), at(9, 10), BlockKind::Break),
         block(at(9, 10), at(9, 30), BlockKind::EatingBreak),
         academic(at(9, 30), at(10, 20)),
     ]);
-    let plan = Plan::from_day(&day);
+    let layout = DayPlacementLayout::from_day(&day);
 
-    assert_eq!(plan.windows().len(), 2);
-    assert_eq!(plan.interruptions().len(), 1);
-    assert_eq!(plan.interruptions()[0].blocks().len(), 2);
-    assert_eq!(plan.interruptions()[0].duration(), minutes(40));
+    assert_eq!(layout.windows().len(), 2);
+    assert_eq!(layout.interruptions().len(), 1);
+    assert_eq!(layout.interruptions()[0].blocks().len(), 2);
+    assert_eq!(layout.interruptions()[0].duration(), minutes(40));
     assert_eq!(
-        plan.interruptions()[0].to_string(),
+        layout.interruptions()[0].to_string(),
         "Break 00:20:00 + EatingBreak 00:20:00"
     );
 }
 
 #[test]
-fn plan_sintetiza_huecos_como_unavailable() {
+fn day_placement_layout_sintetiza_huecos_como_unavailable() {
     let day = day(vec![
         academic(at(8, 0), at(8, 50)),
         academic(at(10, 0), at(10, 50)),
     ]);
-    let plan = Plan::from_day(&day);
+    let layout = DayPlacementLayout::from_day(&day);
 
-    assert_eq!(plan.windows().len(), 2);
+    assert_eq!(layout.windows().len(), 2);
     assert_eq!(
-        plan.interruptions()[0].blocks()[0].kind(),
+        layout.interruptions()[0].blocks()[0].kind(),
         BlockKind::Unavailable
     );
-    assert_eq!(plan.interruptions()[0].duration(), minutes(70));
+    assert_eq!(layout.interruptions()[0].duration(), minutes(70));
 }
 
 #[test]

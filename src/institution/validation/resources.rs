@@ -7,13 +7,13 @@ use crate::institution::compatibility::{
 use crate::institution::model::{Section, Space, StudentGroup, Teacher};
 use crate::institution::plan::SessionAssignment;
 
-use super::span::Span;
+use super::span::SessionSpan;
 use super::violation::Violation;
 
 pub(super) fn validate_assignment_resources(
     section: &Section,
     assignment: &SessionAssignment,
-    span: Span,
+    span: SessionSpan,
     space: &Space,
     teacher: &Teacher,
     groups: &BTreeMap<&str, &StudentGroup>,

@@ -198,7 +198,8 @@ impl WorkspaceRepository for SqliteWorkspaceRepository {
             return Ok(None);
         };
 
-        let workspace = document::decode(schema_version.max(0) as u32, &payload)?;
+        let workspace =
+            document::decode_workspace_document(schema_version.max(0) as u32, &payload)?;
         Ok(Some(WorkspaceRecord {
             workspace,
             revision: revision.max(1) as u64,
@@ -244,7 +245,8 @@ impl WorkspaceRepository for SqliteWorkspaceRepository {
             }
         };
 
-        let (schema_version, payload) = document::encode(&workspace, next_revision)?;
+        let (schema_version, payload) =
+            document::encode_workspace_document(&workspace, next_revision)?;
 
         if let Some(current) = current {
             let updated = tx
@@ -320,7 +322,8 @@ impl WorkspaceRepository for SqliteWorkspaceRepository {
 
         for row in rows {
             let (payload, schema_version, revision) = row.map_err(storage_error)?;
-            let workspace = document::decode(schema_version.max(0) as u32, &payload)?;
+            let workspace =
+                document::decode_workspace_document(schema_version.max(0) as u32, &payload)?;
             records.push(WorkspaceRecord {
                 workspace,
                 revision: revision.max(1) as u64,

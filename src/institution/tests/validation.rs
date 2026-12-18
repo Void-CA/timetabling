@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn valida_un_plan_semanal_completo() {
-    let report = Validator::validate(&base_institution(), &valid_plan());
+    let report = Validator::validate_plan(&base_institution(), &valid_plan());
 
     assert!(report.is_valid(), "{report:?}");
 }
@@ -10,7 +10,7 @@ fn valida_un_plan_semanal_completo() {
 #[test]
 fn reporta_sesiones_sin_ubicar() {
     let plan = WeeklyPlan::new(valid_plan().assignments()[..2].to_vec());
-    let report = Validator::validate(&base_institution(), &plan);
+    let report = Validator::validate_plan(&base_institution(), &plan);
 
     assert_eq!(
         report.unplaced,
@@ -39,7 +39,7 @@ fn detecta_solape_de_espacio_y_de_grupo() {
         SessionAssignment::new("mates-1", 1, Weekday::Tuesday, at(10, 0), "shared", "t2"),
         SessionAssignment::new("prog-1", 0, Weekday::Monday, at(8, 0), "shared", "t1"),
     ]);
-    let report = Validator::validate(&institution, &plan);
+    let report = Validator::validate_plan(&institution, &plan);
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -71,7 +71,7 @@ fn detecta_solape_de_docente() {
         SessionAssignment::new("mates-1", 1, Weekday::Tuesday, at(10, 0), "a101", "t2"),
         SessionAssignment::new("prog-1", 0, Weekday::Monday, at(8, 0), "lab", "t2"),
     ]);
-    let report = Validator::validate(&base_institution(), &plan);
+    let report = Validator::validate_plan(&base_institution(), &plan);
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -98,7 +98,7 @@ fn rechaza_espacio_sin_capacidad_o_tags() {
         SessionAssignment::new("mates-1", 1, Weekday::Tuesday, at(10, 0), "a101", "t2"),
         SessionAssignment::new("prog-1", 0, Weekday::Monday, at(13, 0), "small", "t1"),
     ]);
-    let report = Validator::validate(&institution, &plan);
+    let report = Validator::validate_plan(&institution, &plan);
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -126,7 +126,7 @@ fn rechaza_docente_no_habilitado() {
         SessionAssignment::new("mates-1", 1, Weekday::Tuesday, at(10, 0), "a101", "t2"),
         SessionAssignment::new("prog-1", 0, Weekday::Monday, at(13, 0), "lab", "t2"),
     ]);
-    let report = Validator::validate(&base_institution(), &plan);
+    let report = Validator::validate_plan(&base_institution(), &plan);
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -148,7 +148,7 @@ fn rechaza_docente_fijo_incorrecto_y_docente_inconsistente() {
         .unwrap()
         .teacher_id = Some("t1".into());
 
-    let report = Validator::validate(&institution, &valid_plan());
+    let report = Validator::validate_plan(&institution, &valid_plan());
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -180,7 +180,7 @@ fn rechaza_docente_fijo_incorrecto_y_docente_inconsistente() {
         SessionAssignment::new("mates-1", 1, Weekday::Tuesday, at(10, 0), "a101", "t1"),
         SessionAssignment::new("prog-1", 0, Weekday::Monday, at(13, 0), "lab", "t1"),
     ]);
-    let report = Validator::validate(&institution, &plan);
+    let report = Validator::validate_plan(&institution, &plan);
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -213,7 +213,7 @@ fn valida_disponibilidad_de_docente_y_espacio() {
         end: at(17, 0),
     }]);
 
-    let report = Validator::validate(&institution, &valid_plan());
+    let report = Validator::validate_plan(&institution, &valid_plan());
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -235,7 +235,7 @@ fn aplica_tope_duro_de_carga_docente() {
         .unwrap()
         .max_weekly_periods = Some(3);
 
-    let report = Validator::validate(&institution, &valid_plan());
+    let report = Validator::validate_plan(&institution, &valid_plan());
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -255,7 +255,7 @@ fn rechaza_asignaciones_invalidas_o_duplicadas() {
         SessionAssignment::new("mates-1", 0, Weekday::Monday, at(8, 0), "a101", "t2"),
         SessionAssignment::new("mates-1", 0, Weekday::Monday, at(8, 0), "a101", "t2"),
     ]);
-    let report = Validator::validate(&base_institution(), &plan);
+    let report = Validator::validate_plan(&base_institution(), &plan);
 
     assert!(has_violation(&report, |violation| matches!(
         violation,

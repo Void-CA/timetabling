@@ -17,7 +17,7 @@ pub use self::error::ModelError;
 pub use self::evaluation::{
     AvailabilityBoundSummary, DemandSummary, EvaluationReport, SectionCoverage, SlotUsage,
     SpaceUtilization, TeacherGroupPreference, TeacherLoad, TeacherLoadStatus, TeacherUtilization,
-    evaluate,
+    evaluate_plan,
 };
 pub use self::model::{
     Area, AvailabilityWindow, Cohort, Institution, Section, Space, StudentGroup, Subject, Teacher,

@@ -4,7 +4,7 @@ use crate::institution::compatibility::teacher_qualified_for_subject;
 use crate::institution::model::{Institution, Section, Subject, Teacher};
 use crate::institution::plan::SessionAssignment;
 
-use super::resolved::Resolved;
+use super::resolved::ResolvedAssignment;
 use super::violation::Violation;
 
 pub(super) fn validate_section_teacher(
@@ -50,13 +50,13 @@ pub(super) fn validate_section_teacher(
 }
 
 pub(super) fn validate_teacher_load_caps(
-    resolved: &[Resolved],
+    resolved_assignments: &[ResolvedAssignment],
     institution: &Institution,
     violations: &mut Vec<Violation>,
 ) {
     let mut loads: BTreeMap<&str, u32> = BTreeMap::new();
 
-    for item in resolved {
+    for item in resolved_assignments {
         *loads.entry(item.teacher_id.as_str()).or_default() += item.periods;
     }
 

@@ -91,7 +91,7 @@ export interface TemporalReportDto {
   eatingBreakMinutes: number;
   unavailableMinutes: number;
   academicBlocks: number;
-  capacityWindows: number;
+  academicWindows: number;
 }
 
 export interface TemporalDayViewDto {
@@ -129,10 +129,10 @@ export interface DayPatternDto {
 export interface PauseDto {
   kind: "break" | "eatingBreak";
   minutes: number;
-  startWindow?: WindowDto;
+  startWindow?: PauseStartWindowDto;
 }
 
-export interface WindowDto {
+export interface PauseStartWindowDto {
   earliest: string;
   latest: string;
 }

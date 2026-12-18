@@ -75,7 +75,7 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
           <UtilizationTables institution={institution} evaluation={evaluation} />
         ) : null}
 
-        {tab === "capacity" ? (
+        {tab === "availability" ? (
           <div className="grid gap-5">
             <section className="grid content-start gap-3">
               <h4 className="text-sm font-semibold text-ink">Cota de disponibilidad</h4>

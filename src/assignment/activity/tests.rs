@@ -109,7 +109,7 @@ fn una_politica_explicita_sustituye_a_la_permisiva() {
         max_interruptions: 1,
         breaks: true,
         eating_breaks: false,
-        min_chunk: DTimeSpan::from_minutes(50),
+        minimum_chunk: DTimeSpan::from_minutes(50),
     };
 
     let clase = Activity::new(ActivityType::Class, DTimeSpan::from_minutes(150))
@@ -129,9 +129,9 @@ fn describe_politicas() {
             max_interruptions: 1,
             breaks: true,
             eating_breaks: false,
-            min_chunk: DTimeSpan::from_minutes(50),
+            minimum_chunk: DTimeSpan::from_minutes(50),
         }
         .to_string(),
-        "Split max_interruptions=1 breaks=true eating_breaks=false min_chunk=00:50:00"
+        "Split max_interruptions=1 breaks=true eating_breaks=false minimum_chunk=00:50:00"
     );
 }

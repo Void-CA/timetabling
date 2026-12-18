@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::institution::model::Institution;
 use crate::institution::plan::WeeklyPlan;
-use crate::institution::validation::resolve_span_bounds;
+use crate::institution::validation::resolve_session_span_bounds;
 use crate::temporal::{DTime, Weekday};
 
 use super::table::render_table;
@@ -65,7 +65,7 @@ impl fmt::Display for WeeklyTableView<'_> {
                 .and_then(|section| section.session_layout())
                 .and_then(|layout| layout.get(assignment.session_index).copied())
                 .and_then(|periods| {
-                    resolve_span_bounds(
+                    resolve_session_span_bounds(
                         &self.institution.calendar,
                         assignment.weekday,
                         assignment.start,

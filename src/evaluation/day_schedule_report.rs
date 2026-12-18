@@ -6,18 +6,18 @@ use crate::temporal::time::DTimeSpan;
 /// Es una vista derivada: no forma parte de `DaySchedule` y no evalúa calidad
 /// por sí sola.
 #[derive(Debug, Clone, PartialEq)]
-pub struct GridReport {
+pub struct DayScheduleReport {
     pub total_span: DTimeSpan,
-    pub academic_capacity: DTimeSpan,
+    pub academic_time: DTimeSpan,
     pub utilization: f32,
     pub break_time: DTimeSpan,
     pub eating_break_time: DTimeSpan,
     pub unavailable_time: DTimeSpan,
     pub academic_blocks: usize,
-    pub capacity_windows: usize,
+    pub academic_windows: usize,
 }
 
-impl GridReport {
+impl DayScheduleReport {
     pub fn from_schedule(day: &DaySchedule) -> Self {
         let mut break_time = DTimeSpan::zero();
         let mut eating_break_time = DTimeSpan::zero();
@@ -33,22 +33,22 @@ impl GridReport {
         }
 
         let total_span = day.total_span();
-        let academic_capacity = day.academic_capacity();
+        let academic_time = day.academic_time();
         let utilization = if total_span.is_zero() {
             0.0
         } else {
-            academic_capacity.as_seconds() as f32 / total_span.as_seconds() as f32
+            academic_time.as_seconds() as f32 / total_span.as_seconds() as f32
         };
 
         Self {
             total_span,
-            academic_capacity,
+            academic_time,
             utilization,
             break_time,
             eating_break_time,
             unavailable_time,
             academic_blocks: day.academic_blocks().count(),
-            capacity_windows: count_academic_windows(day),
+            academic_windows: count_academic_windows(day),
         }
     }
 }
@@ -96,15 +96,15 @@ mod tests {
 
     #[test]
     fn describe_la_jornada_ulsa() {
-        let report = GridReport::from_schedule(&ulsa());
+        let report = DayScheduleReport::from_schedule(&ulsa());
 
         assert_eq!(report.total_span, DTimeSpan::from_minutes(520));
-        assert_eq!(report.academic_capacity, DTimeSpan::from_minutes(400));
+        assert_eq!(report.academic_time, DTimeSpan::from_minutes(400));
         assert_eq!(report.break_time, DTimeSpan::from_minutes(40));
         assert_eq!(report.eating_break_time, DTimeSpan::from_minutes(80));
         assert_eq!(report.unavailable_time, DTimeSpan::zero());
         assert_eq!(report.academic_blocks, 8);
-        assert_eq!(report.capacity_windows, 4);
+        assert_eq!(report.academic_windows, 4);
         assert!((report.utilization - 400.0 / 520.0).abs() < f32::EPSILON);
     }
 
@@ -120,7 +120,7 @@ mod tests {
         .unwrap()
         .build()
         .unwrap();
-        let report = GridReport::from_schedule(&day);
+        let report = DayScheduleReport::from_schedule(&day);
 
         assert_eq!(report.unavailable_time, DTimeSpan::from_minutes(20));
         assert_eq!(report.total_span, DTimeSpan::from_minutes(540));

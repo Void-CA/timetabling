@@ -49,7 +49,7 @@ impl fmt::Display for SplitPolicy {
                 max_interruptions,
                 breaks,
                 eating_breaks,
-                min_chunk,
+                minimum_chunk,
             } => {
                 let max = if *max_interruptions == u32::MAX {
                     "unbounded".to_string()
@@ -59,7 +59,7 @@ impl fmt::Display for SplitPolicy {
 
                 write!(
                     f,
-                    "Split max_interruptions={max} breaks={breaks} eating_breaks={eating_breaks} min_chunk={min_chunk}"
+                    "Split max_interruptions={max} breaks={breaks} eating_breaks={eating_breaks} minimum_chunk={minimum_chunk}"
                 )
             }
         }

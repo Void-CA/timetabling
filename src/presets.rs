@@ -103,7 +103,7 @@ pub fn ulsa_2027() -> Preset {
     }
 }
 
-pub fn all() -> Vec<Preset> {
+pub fn all_ulsa_presets() -> Vec<Preset> {
     vec![ulsa_2026(), ulsa_2027()]
 }
 
@@ -114,7 +114,7 @@ mod tests {
 
     #[test]
     fn los_presets_son_validos() {
-        for preset in all() {
+        for preset in all_ulsa_presets() {
             let schedule = preset.template().build().unwrap();
             let lunch = schedule
                 .blocks()

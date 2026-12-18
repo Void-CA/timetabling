@@ -4,7 +4,7 @@ use timetabling::institution::{
     Area, AvailabilityWindow, Cohort, Institution, ModelError, OverlapKind, Section,
     SessionAssignment, Space, StudentGroup, Subject, Teacher, TeacherGroupPreference,
     TeacherLoadStatus, UnplacedSession, Validator, Violation, WeeklyPlan, WeeklyTableView,
-    evaluate,
+    evaluate_plan,
 };
 use timetabling::temporal::{
     DTime, DTimeSpan, DayPattern, DayTemplate, ReservedWindow, WeekCalendar, Weekday, break_pause,
@@ -281,8 +281,8 @@ fn has_violation(
 fn flujo_completo_institucional_valido() {
     let institution = full_institution();
     let plan = full_plan();
-    let validation = Validator::validate(&institution, &plan);
-    let report = evaluate(&institution, &plan);
+    let validation = Validator::validate_plan(&institution, &plan);
+    let report = evaluate_plan(&institution, &plan);
 
     assert!(validation.is_valid(), "{validation:?}");
     assert!(report.is_valid());
@@ -408,8 +408,8 @@ fn flujo_con_conflictos_y_deficit() {
     let institution = conflict_institution();
     let plan = conflict_plan();
 
-    let validation = Validator::validate(&institution, &plan);
-    let report = evaluate(&institution, &plan);
+    let validation = Validator::validate_plan(&institution, &plan);
+    let report = evaluate_plan(&institution, &plan);
 
     assert!(!validation.is_valid());
     assert!(!report.is_valid());
@@ -562,11 +562,11 @@ fn muestra_tabla_semanal_y_reportes_legibles() {
     let empty_table = WeeklyTableView::new(&institution, &WeeklyPlan::default()).to_string();
     assert!(empty_table.contains("Sin sesiones asignadas."));
 
-    let validation = Validator::validate(&institution, &plan).to_string();
+    let validation = Validator::validate_plan(&institution, &plan).to_string();
     assert!(validation.contains("Validación: VÁLIDA"));
     assert!(validation.contains("Sin errores ni violaciones."));
 
-    let report = evaluate(&institution, &plan).to_string();
+    let report = evaluate_plan(&institution, &plan).to_string();
     assert!(report.contains("Evaluación: VÁLIDA"));
     assert!(report.contains("Demanda: 7/7 sesiones"));
     assert!(report.contains("Carga docente:"));
@@ -581,12 +581,12 @@ fn muestra_tabla_semanal_y_reportes_legibles() {
     let conflict_institution = conflict_institution();
     let conflict_plan = conflict_plan();
     let conflict_validation =
-        Validator::validate(&conflict_institution, &conflict_plan).to_string();
+        Validator::validate_plan(&conflict_institution, &conflict_plan).to_string();
     assert!(conflict_validation.contains("Validación: INVÁLIDA"));
     assert!(conflict_validation.contains("Violaciones"));
     assert!(conflict_validation.contains("Sesiones sin ubicar"));
 
-    let conflict_report = evaluate(&conflict_institution, &conflict_plan).to_string();
+    let conflict_report = evaluate_plan(&conflict_institution, &conflict_plan).to_string();
     assert!(conflict_report.contains("Evaluación: INVÁLIDA"));
     assert!(conflict_report.contains("Cobertura de demanda:"));
     assert!(conflict_report.contains("Validación:"));

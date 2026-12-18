@@ -5,13 +5,13 @@ use crate::temporal::{BlockKind, DTime, DaySchedule, WeekCalendar, Weekday};
 use super::violation::Violation;
 
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Span {
+pub(super) struct SessionSpan {
     pub(super) start: DTime,
     pub(super) end: DTime,
 }
 
 #[derive(Debug)]
-pub(super) enum SpanError {
+pub(super) enum SessionSpanError {
     DayNotConfigured,
     InvalidStart,
     UnalignedStart,
@@ -23,44 +23,48 @@ pub(super) enum SpanError {
     NotEnoughDayLeft,
 }
 
-pub(super) fn resolve_span(
+pub(super) fn resolve_session_span(
     calendar: &WeekCalendar,
     weekday: Weekday,
     start: DTime,
     periods: u32,
-) -> Result<Span, SpanError> {
+) -> Result<SessionSpan, SessionSpanError> {
     let Some(day) = calendar.day(weekday) else {
-        return Err(SpanError::DayNotConfigured);
+        return Err(SessionSpanError::DayNotConfigured);
     };
 
-    resolve_span_in_day(day, start, periods)
+    resolve_session_span_in_day(day, start, periods)
 }
 
-pub(crate) fn resolve_span_bounds(
+pub(crate) fn resolve_session_span_bounds(
     calendar: &WeekCalendar,
     weekday: Weekday,
     start: DTime,
     periods: u32,
 ) -> Option<(DTime, DTime)> {
-    resolve_span(calendar, weekday, start, periods)
+    resolve_session_span(calendar, weekday, start, periods)
         .ok()
         .map(|span| (span.start, span.end))
 }
 
-fn resolve_span_in_day(day: &DaySchedule, start: DTime, periods: u32) -> Result<Span, SpanError> {
+fn resolve_session_span_in_day(
+    day: &DaySchedule,
+    start: DTime,
+    periods: u32,
+) -> Result<SessionSpan, SessionSpanError> {
     let blocks = day.blocks();
     let Some(start_index) = blocks
         .iter()
         .position(|block| block.start() == start && block.is_academic())
     else {
-        return Err(SpanError::InvalidStart);
+        return Err(SessionSpanError::InvalidStart);
     };
 
     if periods == 2 && start_index > 0 {
         let previous = blocks[start_index - 1].kind();
 
         if !matches!(previous, BlockKind::Break | BlockKind::EatingBreak) {
-            return Err(SpanError::UnalignedStart);
+            return Err(SessionSpanError::UnalignedStart);
         }
     }
 
@@ -71,7 +75,7 @@ fn resolve_span_in_day(day: &DaySchedule, start: DTime, periods: u32) -> Result<
             remaining -= 1;
 
             if remaining == 0 {
-                return Ok(Span {
+                return Ok(SessionSpan {
                     start,
                     end: block.end(),
                 });
@@ -80,7 +84,7 @@ fn resolve_span_in_day(day: &DaySchedule, start: DTime, periods: u32) -> Result<
             match block.kind() {
                 BlockKind::Break => {}
                 kind => {
-                    return Err(SpanError::ForbiddenPause {
+                    return Err(SessionSpanError::ForbiddenPause {
                         kind,
                         start: block.start(),
                         end: block.end(),
@@ -90,35 +94,35 @@ fn resolve_span_in_day(day: &DaySchedule, start: DTime, periods: u32) -> Result<
         }
     }
 
-    Err(SpanError::NotEnoughDayLeft)
+    Err(SessionSpanError::NotEnoughDayLeft)
 }
 
-pub(super) fn push_span_violation(
+pub(super) fn push_session_span_violation(
     section: &Section,
     assignment: &SessionAssignment,
     periods: u32,
-    error: SpanError,
+    error: SessionSpanError,
     violations: &mut Vec<Violation>,
 ) {
     match error {
-        SpanError::DayNotConfigured => violations.push(Violation::DayNotConfigured {
+        SessionSpanError::DayNotConfigured => violations.push(Violation::DayNotConfigured {
             section_id: section.id.clone(),
             session_index: assignment.session_index,
             weekday: assignment.weekday,
         }),
-        SpanError::InvalidStart => violations.push(Violation::InvalidStart {
-            section_id: section.id.clone(),
-            session_index: assignment.session_index,
-            weekday: assignment.weekday,
-            start: assignment.start,
-        }),
-        SpanError::UnalignedStart => violations.push(Violation::UnalignedStart {
+        SessionSpanError::InvalidStart => violations.push(Violation::InvalidStart {
             section_id: section.id.clone(),
             session_index: assignment.session_index,
             weekday: assignment.weekday,
             start: assignment.start,
         }),
-        SpanError::ForbiddenPause {
+        SessionSpanError::UnalignedStart => violations.push(Violation::UnalignedStart {
+            section_id: section.id.clone(),
+            session_index: assignment.session_index,
+            weekday: assignment.weekday,
+            start: assignment.start,
+        }),
+        SessionSpanError::ForbiddenPause {
             kind,
             start: pause_start,
             end: pause_end,
@@ -131,7 +135,7 @@ pub(super) fn push_span_violation(
             pause_start,
             pause_end,
         }),
-        SpanError::NotEnoughDayLeft => violations.push(Violation::NotEnoughDayLeft {
+        SessionSpanError::NotEnoughDayLeft => violations.push(Violation::NotEnoughDayLeft {
             section_id: section.id.clone(),
             session_index: assignment.session_index,
             weekday: assignment.weekday,

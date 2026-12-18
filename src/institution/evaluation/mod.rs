@@ -15,13 +15,13 @@ use crate::institution::model::Institution;
 use crate::institution::plan::WeeklyPlan;
 use crate::institution::validation::{self, ValidationReport};
 
-pub fn evaluate(institution: &Institution, plan: &WeeklyPlan) -> EvaluationReport {
-    let validation::Analysis {
+pub fn evaluate_plan(institution: &Institution, plan: &WeeklyPlan) -> EvaluationReport {
+    let validation::PlanValidationAnalysis {
         model_errors,
         violations,
         unplaced,
-        resolved,
-    } = validation::analyze(institution, plan);
+        resolved_assignments,
+    } = validation::analyze_plan_validation(institution, plan);
 
     let validation = ValidationReport {
         model_errors,
@@ -44,12 +44,15 @@ pub fn evaluate(institution: &Institution, plan: &WeeklyPlan) -> EvaluationRepor
     }
 
     let slots = slots::usable_academic_slots(institution);
-    let teacher_loads = teacher_load::teacher_loads(institution, &resolved);
-    let teacher_group_preferences = teacher_load::teacher_group_preferences(institution, &resolved);
-    let space_utilization = utilization::space_utilization(institution, &resolved, &slots);
-    let teacher_utilization = utilization::teacher_utilization(institution, &resolved, &slots);
-    let slot_usage = utilization::slot_usage(&slots, &resolved);
-    let coverage = coverage::section_coverage(institution, &resolved, &unplaced);
+    let teacher_loads = teacher_load::teacher_loads(institution, &resolved_assignments);
+    let teacher_group_preferences =
+        teacher_load::teacher_group_preferences(institution, &resolved_assignments);
+    let space_utilization =
+        utilization::space_utilization(institution, &resolved_assignments, &slots);
+    let teacher_utilization =
+        utilization::teacher_utilization(institution, &resolved_assignments, &slots);
+    let slot_usage = utilization::slot_usage(&slots, &resolved_assignments);
+    let coverage = coverage::section_coverage(institution, &resolved_assignments, &unplaced);
     let demand = coverage::demand_summary(&coverage);
     let availability_bounds = availability::availability_bounds(institution, &slots);
 

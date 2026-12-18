@@ -135,7 +135,7 @@ fn acepta_huecos_sin_capacidad() {
 fn suma_solo_la_capacidad_academica() {
     let schedule = DaySchedule::new(jornada()).unwrap();
 
-    assert_eq!(schedule.academic_capacity(), DTimeSpan::from_minutes(350));
+    assert_eq!(schedule.academic_time(), DTimeSpan::from_minutes(350));
     assert_eq!(schedule.academic_blocks().count(), 7);
 }
 
@@ -160,7 +160,7 @@ fn acepta_jornada_que_cruza_medianoche() {
     assert_eq!(schedule.starts_at(), at(22, 0));
     assert_eq!(schedule.ends_at(), at(5, 30));
     assert_eq!(schedule.total_span(), DTimeSpan::from_minutes(450));
-    assert_eq!(schedule.academic_capacity(), DTimeSpan::from_minutes(420));
+    assert_eq!(schedule.academic_time(), DTimeSpan::from_minutes(420));
 }
 
 #[test]

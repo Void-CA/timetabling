@@ -1,11 +1,14 @@
 use std::collections::BTreeSet;
 
-use super::resolved::Resolved;
+use super::resolved::ResolvedAssignment;
 use super::violation::{AssignmentRef, OverlapKind, Violation};
 
-pub(super) fn validate_overlaps(resolved: &[Resolved], violations: &mut Vec<Violation>) {
-    for (index, first) in resolved.iter().enumerate() {
-        for second in &resolved[index + 1..] {
+pub(super) fn validate_overlaps(
+    resolved_assignments: &[ResolvedAssignment],
+    violations: &mut Vec<Violation>,
+) {
+    for (index, first) in resolved_assignments.iter().enumerate() {
+        for second in &resolved_assignments[index + 1..] {
             if first.weekday != second.weekday {
                 continue;
             }

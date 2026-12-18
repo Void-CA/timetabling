@@ -100,7 +100,7 @@ export function CalendarView() {
             />
             <MetricCard
               label="Bloques / ventanas"
-              value={`${temporal.report.academicBlocks} / ${temporal.report.capacityWindows}`}
+              value={`${temporal.report.academicBlocks} / ${temporal.report.academicWindows}`}
             />
           </div>
         </section>

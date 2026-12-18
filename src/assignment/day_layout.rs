@@ -3,12 +3,12 @@ use crate::temporal::day::{Block, BlockKind, DaySchedule};
 use crate::temporal::time::{DTime, DTimeSpan};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct CapacityWindow {
+pub(crate) struct PlacementWindow {
     start: DTime,
     end: DTime,
 }
 
-impl CapacityWindow {
+impl PlacementWindow {
     fn new(start: DTime, end: DTime) -> Self {
         Self { start, end }
     }
@@ -30,18 +30,18 @@ impl CapacityWindow {
 ///
 /// Es un cálculo privado de assignment: no forma parte de `DaySchedule`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Plan {
-    windows: Vec<CapacityWindow>,
+pub(crate) struct DayPlacementLayout {
+    windows: Vec<PlacementWindow>,
     interruptions: Vec<Interruption>,
 }
 
-impl Plan {
+impl DayPlacementLayout {
     pub(crate) fn from_day(day: &DaySchedule) -> Self {
         let blocks = day.blocks();
         let ranges = academic_ranges(blocks);
         let windows = ranges
             .iter()
-            .map(|(first, last)| CapacityWindow::new(blocks[*first].start(), blocks[*last].end()))
+            .map(|(first, last)| PlacementWindow::new(blocks[*first].start(), blocks[*last].end()))
             .collect();
         let interruptions = ranges
             .windows(2)
@@ -54,7 +54,7 @@ impl Plan {
         }
     }
 
-    pub(crate) fn windows(&self) -> &[CapacityWindow] {
+    pub(crate) fn windows(&self) -> &[PlacementWindow] {
         &self.windows
     }
 

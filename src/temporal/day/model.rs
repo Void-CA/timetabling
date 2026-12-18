@@ -74,7 +74,7 @@ impl DaySchedule {
         self.blocks.iter().filter(|block| block.is_academic())
     }
 
-    pub fn academic_capacity(&self) -> DTimeSpan {
+    pub fn academic_time(&self) -> DTimeSpan {
         self.academic_blocks().map(Block::duration).sum()
     }
 }

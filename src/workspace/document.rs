@@ -17,7 +17,10 @@ pub struct WorkspaceDocument {
     pub workspace: Workspace,
 }
 
-pub fn encode(workspace: &Workspace, revision: u64) -> Result<(u32, String), WorkspaceError> {
+pub fn encode_workspace_document(
+    workspace: &Workspace,
+    revision: u64,
+) -> Result<(u32, String), WorkspaceError> {
     let document = WorkspaceDocument {
         schema_version: CURRENT_SCHEMA_VERSION,
         revision,
@@ -28,7 +31,10 @@ pub fn encode(workspace: &Workspace, revision: u64) -> Result<(u32, String), Wor
     Ok((CURRENT_SCHEMA_VERSION, payload))
 }
 
-pub fn decode(schema_version: u32, payload: &str) -> Result<Workspace, WorkspaceError> {
+pub fn decode_workspace_document(
+    schema_version: u32,
+    payload: &str,
+) -> Result<Workspace, WorkspaceError> {
     if schema_version == 0 {
         let workspace: Workspace = serde_json::from_str(payload).map_err(|error| {
             WorkspaceError::Storage(format!("payload legacy inválido: {error}"))

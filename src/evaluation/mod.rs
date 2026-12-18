@@ -1,3 +1,3 @@
-mod grid;
+mod day_schedule_report;
 
-pub use self::grid::GridReport;
+pub use self::day_schedule_report::DayScheduleReport;

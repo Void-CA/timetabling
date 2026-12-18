@@ -3,9 +3,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::institution::model::{Institution, Section, Space, StudentGroup, Subject, Teacher};
 use crate::institution::plan::WeeklyPlan;
 
-use super::resolved::Resolved;
+use super::resolved::ResolvedAssignment;
 use super::resources::validate_assignment_resources;
-use super::span::{push_span_violation, resolve_span};
+use super::span::{push_session_span_violation, resolve_session_span};
 use super::teachers::validate_section_teacher;
 use super::violation::Violation;
 
@@ -13,7 +13,7 @@ pub(super) fn validate_assignments(
     institution: &Institution,
     plan: &WeeklyPlan,
     violations: &mut Vec<Violation>,
-) -> Vec<Resolved> {
+) -> Vec<ResolvedAssignment> {
     let sections: BTreeMap<&str, &Section> = institution
         .sections
         .iter()
@@ -40,7 +40,7 @@ pub(super) fn validate_assignments(
         .map(|group| (group.id.as_str(), group))
         .collect();
 
-    let mut resolved = Vec::new();
+    let mut resolved_assignments = Vec::new();
     let mut first_teacher_by_section: BTreeMap<String, String> = BTreeMap::new();
     let mut seen = BTreeSet::new();
 
@@ -91,7 +91,7 @@ pub(super) fn validate_assignments(
             violations,
         );
 
-        let span = match resolve_span(
+        let span = match resolve_session_span(
             &institution.calendar,
             assignment.weekday,
             assignment.start,
@@ -99,7 +99,7 @@ pub(super) fn validate_assignments(
         ) {
             Ok(span) => span,
             Err(error) => {
-                push_span_violation(section, assignment, periods, error, violations);
+                push_session_span_violation(section, assignment, periods, error, violations);
                 continue;
             }
         };
@@ -127,7 +127,7 @@ pub(super) fn validate_assignments(
             section, assignment, span, space, teacher, &groups, violations,
         );
 
-        resolved.push(Resolved {
+        resolved_assignments.push(ResolvedAssignment {
             section_id: section.id.clone(),
             session_index: assignment.session_index,
             weekday: assignment.weekday,
@@ -140,5 +140,5 @@ pub(super) fn validate_assignments(
         });
     }
 
-    resolved
+    resolved_assignments
 }

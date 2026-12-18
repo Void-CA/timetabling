@@ -66,7 +66,7 @@ pub struct TemporalReportDto {
     pub eating_break_minutes: u32,
     pub unavailable_minutes: u32,
     pub academic_blocks: usize,
-    pub capacity_windows: usize,
+    pub academic_windows: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -125,12 +125,12 @@ pub struct PauseDto {
     pub kind: String,
     pub minutes: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub start_window: Option<WindowDto>,
+    pub start_window: Option<PauseStartWindowDto>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct WindowDto {
+pub struct PauseStartWindowDto {
     pub earliest: String,
     pub latest: String,
 }

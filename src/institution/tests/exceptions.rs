@@ -16,7 +16,7 @@ fn valida_excepcion_de_sesiones_el_mismo_dia() {
         SessionAssignment::new("mates-1", 1, Weekday::Monday, at(10, 0), "a101", "t2"),
         SessionAssignment::new("prog-1", 0, Weekday::Monday, at(13, 0), "lab", "t1"),
     ]);
-    let report = Validator::validate(&institution, &plan);
+    let report = Validator::validate_plan(&institution, &plan);
 
     assert!(report.is_valid(), "{report:?}");
 }
@@ -55,7 +55,7 @@ fn valida_override_de_seis_periodos_en_dos_sesiones_de_tres() {
         "a101",
         "t2",
     ));
-    let report = Validator::validate(&institution, &WeeklyPlan::new(assignments));
+    let report = Validator::validate_plan(&institution, &WeeklyPlan::new(assignments));
 
     assert!(report.is_valid(), "{report:?}");
 }
@@ -70,7 +70,7 @@ fn rechaza_sesion_en_bloque_reservado() {
         "actividades institucionales",
     )]);
 
-    let report = Validator::validate(&institution, &valid_plan());
+    let report = Validator::validate_plan(&institution, &valid_plan());
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -94,7 +94,7 @@ fn reporta_reservas_invalidas() {
         "",
     )]);
 
-    let errors = Validator::model(&institution);
+    let errors = Validator::validate_model(&institution);
 
     assert!(errors.iter().any(|error| matches!(
         error,

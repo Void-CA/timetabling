@@ -1,10 +1,10 @@
 pub mod activity;
 
+mod day_layout;
 mod feasibility;
 mod interruption;
 mod methods;
 mod placement;
-mod plan;
 
 #[cfg(test)]
 mod tests;
