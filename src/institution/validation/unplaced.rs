@@ -26,7 +26,7 @@ pub(super) fn collect_unplaced(
             continue;
         };
 
-        let Some(layout) = section.session_layout() else {
+        let Some(layout) = section.session_layout_with(&institution.session_policy) else {
             continue;
         };
 
@@ -54,7 +54,7 @@ pub(super) fn collect_unplaced(
     let mut unplaced = Vec::new();
 
     for section in &institution.sections {
-        let Some(layout) = section.session_layout() else {
+        let Some(layout) = section.session_layout_with(&institution.session_policy) else {
             continue;
         };
 

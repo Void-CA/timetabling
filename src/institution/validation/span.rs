@@ -1,4 +1,4 @@
-use crate::institution::model::Section;
+use crate::institution::model::{Section, SessionPolicy};
 use crate::institution::plan::SessionAssignment;
 use crate::temporal::{BlockKind, DTime, DaySchedule, WeekCalendar, Weekday};
 
@@ -25,6 +25,7 @@ pub(super) enum SessionSpanError {
 
 pub(super) fn resolve_session_span(
     calendar: &WeekCalendar,
+    policy: &SessionPolicy,
     weekday: Weekday,
     start: DTime,
     periods: u32,
@@ -33,22 +34,24 @@ pub(super) fn resolve_session_span(
         return Err(SessionSpanError::DayNotConfigured);
     };
 
-    resolve_session_span_in_day(day, start, periods)
+    resolve_session_span_in_day(day, policy, start, periods)
 }
 
 pub(crate) fn resolve_session_span_bounds(
     calendar: &WeekCalendar,
+    policy: &SessionPolicy,
     weekday: Weekday,
     start: DTime,
     periods: u32,
 ) -> Option<(DTime, DTime)> {
-    resolve_session_span(calendar, weekday, start, periods)
+    resolve_session_span(calendar, policy, weekday, start, periods)
         .ok()
         .map(|span| (span.start, span.end))
 }
 
 fn resolve_session_span_in_day(
     day: &DaySchedule,
+    policy: &SessionPolicy,
     start: DTime,
     periods: u32,
 ) -> Result<SessionSpan, SessionSpanError> {
@@ -60,7 +63,7 @@ fn resolve_session_span_in_day(
         return Err(SessionSpanError::InvalidStart);
     };
 
-    if periods == 2 && start_index > 0 {
+    if policy.requires_aligned_start(periods) && start_index > 0 {
         let previous = blocks[start_index - 1].kind();
 
         if !matches!(previous, BlockKind::Break | BlockKind::EatingBreak) {
@@ -82,7 +85,8 @@ fn resolve_session_span_in_day(
             }
         } else {
             match block.kind() {
-                BlockKind::Break => {}
+                BlockKind::Break if policy.allow_break_crossing => {}
+                BlockKind::EatingBreak if policy.allow_eating_break_crossing => {}
                 kind => {
                     return Err(SessionSpanError::ForbiddenPause {
                         kind,

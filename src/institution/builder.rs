@@ -1,7 +1,8 @@
 use crate::temporal::WeekCalendar;
 
 use super::model::{
-    Area, Cohort, Institution, Section, Space, StudentGroup, Subject, Teacher, TeacherLoadPolicy,
+    Area, Cohort, CurriculumEntry, Institution, Program, Section, SessionPolicy, Space,
+    StudentGroup, StudyPlan, Subject, Teacher, TeacherLoadPolicy,
 };
 use super::validation::{ModelError, Validator};
 
@@ -13,11 +14,15 @@ pub struct InstitutionBuilder {
     calendar: WeekCalendar,
     areas: Vec<Area>,
     subjects: Vec<Subject>,
+    programs: Vec<Program>,
+    study_plans: Vec<StudyPlan>,
+    curriculum: Vec<CurriculumEntry>,
     cohorts: Vec<Cohort>,
     student_groups: Vec<StudentGroup>,
     spaces: Vec<Space>,
     teachers: Vec<Teacher>,
     sections: Vec<Section>,
+    session_policy: SessionPolicy,
     load_policy: TeacherLoadPolicy,
 }
 
@@ -27,13 +32,22 @@ impl InstitutionBuilder {
             calendar,
             areas: Vec::new(),
             subjects: Vec::new(),
+            programs: Vec::new(),
+            study_plans: Vec::new(),
+            curriculum: Vec::new(),
             cohorts: Vec::new(),
             student_groups: Vec::new(),
             spaces: Vec::new(),
             teachers: Vec::new(),
             sections: Vec::new(),
+            session_policy: SessionPolicy::default(),
             load_policy: TeacherLoadPolicy::default(),
         }
+    }
+
+    pub fn session_policy(mut self, policy: SessionPolicy) -> Self {
+        self.session_policy = policy;
+        self
     }
 
     pub fn load_policy(mut self, policy: TeacherLoadPolicy) -> Self {
@@ -48,6 +62,21 @@ impl InstitutionBuilder {
 
     pub fn subject(mut self, subject: Subject) -> Self {
         self.subjects.push(subject);
+        self
+    }
+
+    pub fn program(mut self, program: Program) -> Self {
+        self.programs.push(program);
+        self
+    }
+
+    pub fn study_plan(mut self, study_plan: StudyPlan) -> Self {
+        self.study_plans.push(study_plan);
+        self
+    }
+
+    pub fn curriculum_entry(mut self, entry: CurriculumEntry) -> Self {
+        self.curriculum.push(entry);
         self
     }
 
@@ -81,11 +110,15 @@ impl InstitutionBuilder {
             calendar: self.calendar,
             areas: self.areas,
             subjects: self.subjects,
+            programs: self.programs,
+            study_plans: self.study_plans,
+            curriculum: self.curriculum,
             cohorts: self.cohorts,
             student_groups: self.student_groups,
             spaces: self.spaces,
             teachers: self.teachers,
             sections: self.sections,
+            session_policy: self.session_policy,
             load_policy: self.load_policy,
         };
 

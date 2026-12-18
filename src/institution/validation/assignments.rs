@@ -50,7 +50,7 @@ pub(super) fn validate_assignments(
             continue;
         };
 
-        let Some(layout) = section.session_layout() else {
+        let Some(layout) = section.session_layout_with(&institution.session_policy) else {
             continue;
         };
 
@@ -93,6 +93,7 @@ pub(super) fn validate_assignments(
 
         let span = match resolve_session_span(
             &institution.calendar,
+            &institution.session_policy,
             assignment.weekday,
             assignment.start,
             periods,

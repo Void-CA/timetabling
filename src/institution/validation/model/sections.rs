@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use crate::institution::error::ModelError;
-use crate::institution::model::{Institution, session_layout, valid_session_layout_override};
+use crate::institution::model::Institution;
 
 pub(super) fn validate_sections(institution: &Institution, errors: &mut Vec<ModelError>) {
     let group_ids: BTreeSet<&str> = institution
@@ -61,7 +61,11 @@ pub(super) fn validate_sections(institution: &Institution, errors: &mut Vec<Mode
             });
         }
 
-        if session_layout(section.weekly_periods).is_none() {
+        if institution
+            .session_policy
+            .layout_for(section.weekly_periods)
+            .is_none()
+        {
             errors.push(ModelError::UnsupportedWeeklyPeriods {
                 section_id: section.id.clone(),
                 weekly_periods: section.weekly_periods,
@@ -69,7 +73,9 @@ pub(super) fn validate_sections(institution: &Institution, errors: &mut Vec<Mode
         }
 
         if let Some(layout) = &section.session_layout_override
-            && !valid_session_layout_override(section.weekly_periods, layout)
+            && !institution
+                .session_policy
+                .valid_override(section.weekly_periods, layout)
         {
             errors.push(ModelError::InvalidSessionLayoutOverride {
                 section_id: section.id.clone(),

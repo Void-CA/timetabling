@@ -77,7 +77,7 @@ impl fmt::Display for ModelError {
                 weekly_periods,
             } => write!(
                 f,
-                "la sección '{section_id}' tiene carga semanal no soportada: {weekly_periods}"
+                "la sección '{section_id}' tiene carga semanal no soportada por la política de sesiones: {weekly_periods}"
             ),
             Self::InvalidSessionLayoutOverride {
                 section_id,
@@ -115,6 +115,92 @@ impl fmt::Display for ModelError {
                 f,
                 "reserva institucional sin motivo el {}: {start}–{end}",
                 weekday_label(*weekday)
+            ),
+            Self::InvalidSessionPolicy { message } => {
+                write!(f, "política de sesiones inválida: {message}")
+            }
+            Self::UnknownProgram {
+                study_plan_id,
+                program_id,
+            } => write!(
+                f,
+                "el plan de estudios '{study_plan_id}' referencia un programa desconocido '{program_id}'"
+            ),
+            Self::EmptyStudyPlanLevels { study_plan_id } => {
+                write!(f, "el plan de estudios '{study_plan_id}' no define niveles")
+            }
+            Self::EmptyStudyPlanLevel {
+                study_plan_id,
+                level,
+            } => write!(
+                f,
+                "el plan de estudios '{study_plan_id}' tiene un nivel vacío en la posición {level}"
+            ),
+            Self::UnknownCohortStudyPlan {
+                cohort_id,
+                study_plan_id,
+            } => write!(
+                f,
+                "la cohorte '{cohort_id}' referencia un plan de estudios desconocido '{study_plan_id}'"
+            ),
+            Self::IncompleteCohortPlan { cohort_id } => write!(
+                f,
+                "la cohorte '{cohort_id}' debe indicar plan de estudios y nivel juntos"
+            ),
+            Self::InvalidCohortLevel {
+                cohort_id,
+                study_plan_id,
+                level,
+                level_count,
+            } => write!(
+                f,
+                "la cohorte '{cohort_id}' referencia el nivel {level} inexistente en el plan '{study_plan_id}' (tiene {level_count})"
+            ),
+            Self::InvalidCohortStudents { cohort_id } => write!(
+                f,
+                "la cohorte '{cohort_id}' no puede tener una matrícula igual a cero"
+            ),
+            Self::UnknownCurriculumPlan {
+                study_plan_id,
+                level,
+                subject_id,
+            } => write!(
+                f,
+                "la entrada curricular {study_plan_id} · nivel {level} · '{subject_id}' referencia un plan de estudios desconocido"
+            ),
+            Self::InvalidCurriculumLevel {
+                study_plan_id,
+                subject_id,
+                level,
+                level_count,
+            } => write!(
+                f,
+                "la entrada curricular {study_plan_id} · '{subject_id}' referencia el nivel {level} inexistente (el plan tiene {level_count})"
+            ),
+            Self::UnknownCurriculumSubject {
+                study_plan_id,
+                level,
+                subject_id,
+            } => write!(
+                f,
+                "la entrada curricular {study_plan_id} · nivel {level} referencia una materia desconocida '{subject_id}'"
+            ),
+            Self::DuplicateCurriculumEntry {
+                study_plan_id,
+                level,
+                subject_id,
+            } => write!(
+                f,
+                "el plan '{study_plan_id}' repite la materia '{subject_id}' en el nivel {level}"
+            ),
+            Self::UnsupportedCurriculumPeriods {
+                study_plan_id,
+                level,
+                subject_id,
+                weekly_periods,
+            } => write!(
+                f,
+                "la entrada curricular {study_plan_id} · nivel {level} · '{subject_id}' tiene carga {weekly_periods} no soportada por la política de sesiones"
             ),
         }
     }
@@ -197,7 +283,7 @@ impl fmt::Display for Violation {
                 start,
             } => write!(
                 f,
-                "la sesión de 2 períodos {section_id}#{session_index} debe iniciar al comienzo del día o después de una pausa: {} {start}",
+                "la sesión {section_id}#{session_index} debe iniciar al comienzo del día o después de una pausa según la política de sesiones: {} {start}",
                 weekday_label(*weekday)
             ),
             Self::ForbiddenPause {

@@ -1,3 +1,4 @@
+mod academic;
 mod catalog;
 mod sections;
 
@@ -14,6 +15,7 @@ pub(super) fn validate_model(institution: &Institution) -> Vec<ModelError> {
     catalog::validate_reserved_windows(institution, &mut errors);
     catalog::validate_ids_and_names(institution, &mut errors);
     catalog::validate_catalog(institution, &mut errors);
+    academic::validate_academic(institution, &mut errors);
     sections::validate_sections(institution, &mut errors);
 
     errors

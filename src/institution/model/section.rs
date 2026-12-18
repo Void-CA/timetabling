@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use crate::institution::error::ModelError;
 
 use super::non_empty_id;
-use super::session_policy::{session_layout, valid_session_layout_override};
+use super::session_policy::SessionPolicy;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Section {
@@ -33,13 +33,6 @@ impl Section {
     ) -> Result<Self, ModelError> {
         let id = non_empty_id("section", id)?;
         let subject_id = subject_id.into();
-
-        if session_layout(weekly_periods).is_none() {
-            return Err(ModelError::UnsupportedWeeklyPeriods {
-                section_id: id,
-                weekly_periods,
-            });
-        }
 
         if student_group_ids.is_empty() && irregular_students == 0 {
             return Err(ModelError::EmptySectionEnrollment { section_id: id });
@@ -74,20 +67,15 @@ impl Section {
         self
     }
 
-    /// Cantidad de períodos de cada sesión semanal.
-    ///
-    /// Usa el override de la sección si existe; si el override no es válido,
-    /// devuelve `None` para que el validador lo reporte.
+    /// Cantidad de períodos de cada sesión semanal usando una política
+    /// institucional explícita.
+    pub fn session_layout_with(&self, policy: &SessionPolicy) -> Option<Vec<u32>> {
+        policy.resolve_layout(self)
+    }
+
+    /// Cantidad de períodos de cada sesión semanal usando el perfil ULSA por
+    /// defecto. Preferir `session_layout_with` cuando exista una institución.
     pub fn session_layout(&self) -> Option<Vec<u32>> {
-        match &self.session_layout_override {
-            Some(layout) => {
-                if valid_session_layout_override(self.weekly_periods, layout) {
-                    Some(layout.clone())
-                } else {
-                    None
-                }
-            }
-            None => session_layout(self.weekly_periods).map(|items| items.to_vec()),
-        }
+        self.session_layout_with(&SessionPolicy::default())
     }
 }

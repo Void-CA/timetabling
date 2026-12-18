@@ -20,7 +20,8 @@ pub use self::evaluation::{
     evaluate_plan,
 };
 pub use self::model::{
-    Area, AvailabilityWindow, Cohort, Institution, Section, Space, StudentGroup, Subject, Teacher,
+    Area, AvailabilityWindow, Cohort, CurriculumEntry, Institution, Program, Section,
+    SessionLayoutRule, SessionPolicy, Space, StudentGroup, StudyPlan, Subject, Teacher,
     TeacherLoadPolicy, session_layout, valid_session_layout_override,
 };
 pub use self::plan::{SessionAssignment, WeeklyPlan};

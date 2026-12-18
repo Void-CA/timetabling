@@ -62,11 +62,12 @@ impl fmt::Display for WeeklyTableView<'_> {
                 .unwrap_or_else(|| assignment.space_id.clone());
 
             let time_label = section
-                .and_then(|section| section.session_layout())
+                .and_then(|section| section.session_layout_with(&self.institution.session_policy))
                 .and_then(|layout| layout.get(assignment.session_index).copied())
                 .and_then(|periods| {
                     resolve_session_span_bounds(
                         &self.institution.calendar,
+                        &self.institution.session_policy,
                         assignment.weekday,
                         assignment.start,
                         periods,

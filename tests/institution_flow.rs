@@ -510,15 +510,19 @@ fn limites_del_modelo_rechazan_parametros_invalidos() {
         ModelError::EmptySectionEnrollment { section_id } if section_id == "bad"
     ));
 
-    let unsupported =
-        Section::new("bad", "mate", vec!["g".into()], 0, 7, None, tags(&["aula"])).unwrap_err();
-    assert!(matches!(
-        unsupported,
+    let unsupported_section =
+        Section::new("bad", "mate", vec!["g".into()], 0, 7, None, tags(&["aula"])).unwrap();
+    let unsupported_errors = Institution::builder(base_week())
+        .section(unsupported_section)
+        .build()
+        .unwrap_err();
+    assert!(unsupported_errors.iter().any(|error| matches!(
+        error,
         ModelError::UnsupportedWeeklyPeriods {
             weekly_periods: 7,
             ..
         }
-    ));
+    )));
 
     let result = Institution::builder(base_week())
         .section(

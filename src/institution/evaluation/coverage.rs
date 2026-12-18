@@ -52,7 +52,7 @@ pub(super) fn section_coverage(
     let mut coverage = Vec::new();
 
     for section in &institution.sections {
-        let Some(layout) = section.session_layout() else {
+        let Some(layout) = section.session_layout_with(&institution.session_policy) else {
             continue;
         };
 

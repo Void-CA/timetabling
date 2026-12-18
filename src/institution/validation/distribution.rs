@@ -19,7 +19,11 @@ pub(super) fn validate_same_day_distribution(
             continue;
         };
 
-        if section.weekly_periods <= 3 || section.allow_same_day_sessions {
+        if !institution
+            .session_policy
+            .requires_distinct_days(section.weekly_periods)
+            || section.allow_same_day_sessions
+        {
             continue;
         }
 

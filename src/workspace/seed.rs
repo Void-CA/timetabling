@@ -200,6 +200,7 @@ fn seed_provenance(institution: &Institution) -> ProvenanceRegistry {
     for path in [
         "calendar.excluded_weekdays",
         "calendar.reserved",
+        "session_policy",
         "load_policy",
         "plan",
     ] {

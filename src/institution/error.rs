@@ -77,4 +77,61 @@ pub enum ModelError {
         start: DTime,
         end: DTime,
     },
+    InvalidSessionPolicy {
+        message: String,
+    },
+    UnknownProgram {
+        study_plan_id: String,
+        program_id: String,
+    },
+    EmptyStudyPlanLevels {
+        study_plan_id: String,
+    },
+    EmptyStudyPlanLevel {
+        study_plan_id: String,
+        level: u32,
+    },
+    UnknownCohortStudyPlan {
+        cohort_id: String,
+        study_plan_id: String,
+    },
+    IncompleteCohortPlan {
+        cohort_id: String,
+    },
+    InvalidCohortLevel {
+        cohort_id: String,
+        study_plan_id: String,
+        level: u32,
+        level_count: u32,
+    },
+    InvalidCohortStudents {
+        cohort_id: String,
+    },
+    UnknownCurriculumPlan {
+        study_plan_id: String,
+        level: u32,
+        subject_id: String,
+    },
+    InvalidCurriculumLevel {
+        study_plan_id: String,
+        subject_id: String,
+        level: u32,
+        level_count: u32,
+    },
+    UnknownCurriculumSubject {
+        study_plan_id: String,
+        level: u32,
+        subject_id: String,
+    },
+    DuplicateCurriculumEntry {
+        study_plan_id: String,
+        level: u32,
+        subject_id: String,
+    },
+    UnsupportedCurriculumPeriods {
+        study_plan_id: String,
+        level: u32,
+        subject_id: String,
+        weekly_periods: u32,
+    },
 }
