@@ -91,6 +91,10 @@ impl ProvenanceRegistry {
         self.records.insert(key.0, record);
     }
 
+    pub fn remove(&mut self, key: &ProvenanceKey) -> Option<ProvenanceRecord> {
+        self.records.remove(key.as_str())
+    }
+
     pub fn get(&self, key: &ProvenanceKey) -> Option<&ProvenanceRecord> {
         self.records.get(key.as_str())
     }

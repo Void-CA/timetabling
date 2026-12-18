@@ -78,6 +78,25 @@ impl WorkspaceService {
         self.repository.save(workspace, Some(expected_revision))
     }
 
+    /// Guarda una transformación de un workspace existente (generación,
+    /// importación) comprobando la revisión esperada.
+    pub fn save_workspace(
+        &self,
+        id: &str,
+        expected_revision: u64,
+        workspace: Workspace,
+    ) -> Result<WorkspaceRecord, WorkspaceError> {
+        let existing = self.get(id)?;
+
+        if workspace.id != existing.workspace.id {
+            return Err(WorkspaceError::Storage(
+                "la transformación cambió el id del workspace".to_string(),
+            ));
+        }
+
+        self.repository.save(workspace, Some(expected_revision))
+    }
+
     pub fn reset_default(&self) -> Result<WorkspaceRecord, WorkspaceError> {
         self.repository.save(ulsa_default_workspace(), None)
     }

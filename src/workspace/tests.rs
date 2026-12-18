@@ -191,3 +191,80 @@ fn sqlite_migra_payload_legacy_de_forma_reproducible() {
 
     let _ = std::fs::remove_file(path);
 }
+
+#[test]
+fn sqlite_carga_payload_v1_anterior_sin_campos_academicos() {
+    use crate::institution::model::SessionPolicy;
+
+    let path = temp_database_path();
+    let seed = ulsa_default_workspace();
+    let mut value = serde_json::to_value(&seed).unwrap();
+    let institution = value
+        .get_mut("institution")
+        .unwrap()
+        .as_object_mut()
+        .unwrap();
+    institution.remove("programs");
+    institution.remove("study_plans");
+    institution.remove("curriculum");
+    institution.remove("session_policy");
+    if let Some(cohorts) = institution
+        .get_mut("cohorts")
+        .and_then(|value| value.as_array_mut())
+    {
+        for cohort in cohorts {
+            let object = cohort.as_object_mut().unwrap();
+            object.remove("study_plan_id");
+            object.remove("level");
+            object.remove("students");
+        }
+    }
+    let document = serde_json::json!({
+        "schemaVersion": 1,
+        "revision": 1,
+        "workspace": value,
+    });
+    let payload = serde_json::to_string(&document).unwrap();
+
+    {
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE workspaces (
+                    id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    schema_version INTEGER NOT NULL DEFAULT 0,
+                    revision INTEGER NOT NULL DEFAULT 1,
+                    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+                );",
+            )
+            .unwrap();
+        connection
+            .execute(
+                "INSERT INTO workspaces (id, name, payload, schema_version, revision)
+                 VALUES (?1, ?2, ?3, 1, 1)",
+                params![DEFAULT_WORKSPACE_ID, &seed.name, payload],
+            )
+            .unwrap();
+    }
+
+    let service = WorkspaceService::with_sqlite(&path).unwrap();
+    let loaded = service.get(DEFAULT_WORKSPACE_ID).unwrap();
+    assert!(loaded.workspace.institution.programs.is_empty());
+    assert!(loaded.workspace.institution.study_plans.is_empty());
+    assert!(loaded.workspace.institution.curriculum.is_empty());
+    assert_eq!(
+        loaded.workspace.institution.session_policy,
+        SessionPolicy::default()
+    );
+    assert!(
+        loaded.workspace.institution.cohorts[0]
+            .study_plan_id
+            .is_none()
+    );
+    assert!(loaded.workspace.institution.cohorts[0].level.is_none());
+    assert!(loaded.workspace.institution.cohorts[0].students.is_none());
+
+    let _ = std::fs::remove_file(path);
+}
