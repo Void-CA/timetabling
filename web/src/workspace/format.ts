@@ -29,34 +29,23 @@ export function splitNumbers(value: string): number[] {
   return splitList(value).map(Number);
 }
 
-export function defaultLayout(weeklyPeriods: number): number[] | null {
-  switch (weeklyPeriods) {
-    case 1:
-      return [1];
-    case 2:
-      return [2];
-    case 3:
-      return [3];
-    case 4:
-      return [2, 2];
-    case 5:
-      return [3, 2];
-    case 6:
-      return [2, 2, 2];
-    default:
-      return null;
-  }
+export function defaultLayout(institution: InstitutionDto, weeklyPeriods: number): number[] | null {
+  const rule = institution.sessionPolicy.layoutRules.find(
+    (item) => item.weeklyPeriods === weeklyPeriods,
+  );
+  return rule ? rule.layout : null;
 }
 
-export function sectionLayout(section: SectionDto): number[] | null {
-  const base = defaultLayout(section.weeklyPeriods);
+export function sectionLayout(section: SectionDto, institution: InstitutionDto): number[] | null {
+  const base = defaultLayout(institution, section.weeklyPeriods);
   if (!base) return null;
 
   const override = section.sessionLayoutOverride;
   if (!override || override.length === 0) return base;
 
+  const maxPeriods = institution.sessionPolicy.maxSessionPeriods;
   const valid =
-    override.every((periods) => periods >= 1 && periods <= 3) &&
+    override.every((periods) => periods >= 1 && periods <= maxPeriods) &&
     override.reduce((sum, periods) => sum + periods, 0) === section.weeklyPeriods;
 
   return valid ? override : base;
@@ -86,6 +75,23 @@ export function savedAtLabel(date: Date | null): string {
 export function subjectName(institution: InstitutionDto, id: string | null): string {
   if (!id) return "—";
   return institution.subjects.find((subject) => subject.id === id)?.name ?? id;
+}
+
+export function programName(institution: InstitutionDto, id: string): string {
+  return institution.programs.find((program) => program.id === id)?.name ?? id;
+}
+
+export function studyPlanName(institution: InstitutionDto, id: string): string {
+  return institution.studyPlans.find((plan) => plan.id === id)?.name ?? id;
+}
+
+export function studyPlanLevelLabel(
+  institution: InstitutionDto,
+  planId: string,
+  level: number,
+): string {
+  const plan = institution.studyPlans.find((item) => item.id === planId);
+  return plan?.levels[level - 1] ?? `Nivel ${level}`;
 }
 
 export function areaName(institution: InstitutionDto, id: string): string {
@@ -155,6 +161,8 @@ export function humanizeMessage(institution: InstitutionDto, message: string): s
     ...institution.teachers.map((teacher): [string, string] => [teacher.id, teacher.name]),
     ...institution.areas.map((area): [string, string] => [area.id, area.name]),
     ...institution.cohorts.map((cohort): [string, string] => [cohort.id, cohort.name]),
+    ...institution.programs.map((program): [string, string] => [program.id, program.name]),
+    ...institution.studyPlans.map((plan): [string, string] => [plan.id, plan.name]),
   ].sort((left, right) => right[0].length - left[0].length);
 
   let result = message;

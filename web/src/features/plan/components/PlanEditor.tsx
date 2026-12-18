@@ -23,7 +23,7 @@ interface RequiredSession {
 
 export function PlanEditor({ institution, plan, onChange }: PlanEditorProps) {
   const required: RequiredSession[] = institution.sections.flatMap((section) => {
-    const layout = sectionLayout(section);
+    const layout = sectionLayout(section, institution);
     if (!layout) return [];
     return layout.map((periods, sessionIndex) => ({
       sectionId: section.id,

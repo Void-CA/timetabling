@@ -9,15 +9,22 @@ import { SectionHeading } from "../../ui/SectionHeading";
 import { BasePatternEditor } from "./components/BasePatternEditor";
 import { ExcludedDaysEditor } from "./components/ExcludedDaysEditor";
 import { GeneralReservationsEditor } from "./components/GeneralReservationsEditor";
+import { SessionPolicyEditor } from "./components/SessionPolicyEditor";
 import { WeeklyTemplateGrid } from "./components/WeeklyTemplateGrid";
-import type { DayPatternDto, ReservedWindowDto, Weekday } from "../../workspace/types";
+import type {
+  DayPatternDto,
+  ReservedWindowDto,
+  SessionPolicyDto,
+  Weekday,
+} from "../../workspace/types";
 import { useWorkspace } from "../../workspace/WorkspaceContext";
 
 export function CalendarView() {
-  const { workspace, updateCalendar } = useWorkspace();
+  const { workspace, updateCalendar, updateInstitution } = useWorkspace();
   if (!workspace) return null;
 
-  const calendar = workspace.parameters.institution.calendar;
+  const institution = workspace.parameters.institution;
+  const calendar = institution.calendar;
   const temporal = workspace.results.temporal;
   const activeDays = temporal.activeDays.length;
   const activeDaysLabel = `${activeDays} día${activeDays === 1 ? "" : "s"} activo${
@@ -34,6 +41,10 @@ export function CalendarView() {
 
   const updateReserved = (reserved: ReservedWindowDto[]) => {
     updateCalendar({ ...calendar, reserved });
+  };
+
+  const updateSessionPolicy = (sessionPolicy: SessionPolicyDto) => {
+    updateInstitution({ ...institution, sessionPolicy });
   };
 
   return (
@@ -60,6 +71,13 @@ export function CalendarView() {
           </section>
 
           <GeneralReservationsEditor reserved={calendar.reserved} onChange={updateReserved} />
+
+          <section className="grid gap-3 p-5">
+            <SessionPolicyEditor
+              policy={institution.sessionPolicy}
+              onChange={updateSessionPolicy}
+            />
+          </section>
         </aside>
 
         <section className={cx(panelClass, "grid min-w-0 gap-4 p-5")}>

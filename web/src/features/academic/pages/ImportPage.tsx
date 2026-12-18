@@ -1,0 +1,301 @@
+import { useState, type ChangeEvent } from "react";
+import { Download, FileUp, TableProperties } from "lucide-react";
+import { importTable } from "../../../workspace/api";
+import { ChangeList, PreviewNotice } from "../../../shared/GenerationPreview";
+import type { ImportResponse } from "../../../workspace/types";
+import { useWorkspace } from "../../../workspace/WorkspaceContext";
+import { Button } from "../../../ui/Button";
+import { Field, inputClass, selectClass } from "../../../ui/Field";
+
+interface ImportTargetSpec {
+  id: string;
+  label: string;
+  description: string;
+  sample: string;
+}
+
+const TARGETS: ImportTargetSpec[] = [
+  {
+    id: "areas",
+    label: "Áreas",
+    description: "Catálogo de áreas de conocimiento (columnas: id, name).",
+    sample: "id,name\nmat,Matemática\ncomp,Computación",
+  },
+  {
+    id: "subjects",
+    label: "Materias",
+    description: "Catálogo de materias; requiere que el área exista (id, name, area_id).",
+    sample: "id,name,area_id\nmate-1,Matemática I,mat\nprog-1,Programación I,comp",
+  },
+  {
+    id: "spaces",
+    label: "Espacios",
+    description:
+      "Aulas y espacios: capacidad y tags separados por | (id, name, capacity, tags). La disponibilidad se conserva si el espacio ya existe.",
+    sample: "id,name,capacity,tags\na101,A101,40,aula|proyector\nlab,Lab de cómputo,35,lab|computo",
+  },
+  {
+    id: "teachers",
+    label: "Docentes",
+    description:
+      "Docentes: áreas habilitadas separadas por | y tope semanal opcional (id, name, areas, max_weekly_periods). La disponibilidad se conserva si ya existe.",
+    sample:
+      "id,name,areas,max_weekly_periods\nt-mate,Ana Pérez,mat|comp,20\nt-dibujo,Luis Gómez,dis,",
+  },
+  {
+    id: "programs",
+    label: "Programas",
+    description: "Programas o agrupaciones superiores (id, name).",
+    sample: "id,name\nigi,Ingeniería en Gestión Industrial\ndis,Diseño",
+  },
+  {
+    id: "study_plans",
+    label: "Planes de estudio",
+    description:
+      "Planes con niveles ordenados separados por | (id, program_id, name, levels).",
+    sample:
+      "id,program_id,name,levels\nigi-plan,igi,Plan IGI,1º año|2º año|3º año|4º año|5º año",
+  },
+  {
+    id: "curriculum",
+    label: "Entradas curriculares",
+    description:
+      "Materias por plan y nivel: tags separados por | y split_by_group true/false (study_plan_id, level, subject_id, weekly_periods, required_tags, split_by_group).",
+    sample:
+      "study_plan_id,level,subject_id,weekly_periods,required_tags,split_by_group\nigi-plan,1,mate-1,4,aula,false\nigi-plan,1,prog-1,3,lab|computo,true",
+  },
+  {
+    id: "cohorts",
+    label: "Cohortes y matrícula",
+    description:
+      "Cohortes con plan, nivel y estudiantes totales (id, name, study_plan_id, level, students). Con estudiantes cargados podés generar grupos automáticamente.",
+    sample:
+      "id,name,study_plan_id,level,students\nigi-1,IGI 2027 · 1º año,igi-plan,1,120\nigi-2,IGI 2026 · 2º año,igi-plan,2,95",
+  },
+];
+
+export function ImportPage() {
+  const { workspace, replaceWorkspace } = useWorkspace();
+  const [targetId, setTargetId] = useState(TARGETS[0].id);
+  const [content, setContent] = useState("");
+  const [sourceReference, setSourceReference] = useState("");
+  const [result, setResult] = useState<ImportResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "neutral" | "danger" | "success"; text: string } | null>(
+    null,
+  );
+
+  if (!workspace) return null;
+  const target = TARGETS.find((item) => item.id === targetId) ?? TARGETS[0];
+
+  const changeTarget = (id: string) => {
+    setTargetId(id);
+    setResult(null);
+    setNotice(null);
+  };
+
+  const loadTemplate = () => {
+    setContent(target.sample);
+    setResult(null);
+    setNotice(null);
+  };
+
+  const downloadTemplate = () => {
+    const blob = new Blob([`${target.sample}\n`], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${target.id}-plantilla.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const loadFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setContent(await file.text());
+    setResult(null);
+    setNotice(null);
+    event.target.value = "";
+  };
+
+  const runImport = async (dryRun: boolean) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const response = await importTable({
+        expectedRevision: workspace.revision,
+        target: target.id,
+        format: "auto",
+        content,
+        dryRun,
+        sourceReference: sourceReference.trim() || null,
+      });
+      setResult(response);
+      if (!dryRun) {
+        if (response.applied) {
+          replaceWorkspace(response.workspace);
+          setNotice({
+            tone: "success",
+            text: `Importación aplicada: ${response.changes.length} cambio${response.changes.length === 1 ? "" : "s"}.`,
+          });
+        } else {
+          setNotice({
+            tone: "danger",
+            text: "La importación no se aplicó porque la tabla tiene errores.",
+          });
+        }
+      }
+    } catch (cause) {
+      setNotice({
+        tone: "danger",
+        text: cause instanceof Error ? cause.message : "No se pudo importar la tabla.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const canApply =
+    result !== null &&
+    result.errors.length === 0 &&
+    result.changes.length > 0 &&
+    !result.applied;
+
+  return (
+    <div className="grid gap-5">
+      <section className="grid gap-3 rounded-xl border border-line bg-surface-soft p-4">
+        <div className="grid gap-1">
+          <h3 className="text-sm font-semibold tracking-tight text-ink">
+            Importación masiva CSV / TSV
+          </h3>
+          <p className="text-xs leading-relaxed text-ink-muted">
+            Cargá o pegá una tabla (por ejemplo desde una hoja de cálculo) con encabezados en la
+            primera fila. Se valida y previsualiza antes de aplicar; las filas se insertan o
+            actualizan por su clave sin borrar elementos ausentes.
+          </p>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-[minmax(200px,280px)_minmax(0,1fr)]">
+          <Field label="Tabla / entidad">
+            <select
+              className={selectClass}
+              value={targetId}
+              onChange={(event) => changeTarget(event.target.value)}
+            >
+              {TARGETS.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Referencia de origen (opcional)">
+            <input
+              className={inputClass}
+              placeholder="ej. planilla de secretaría académica 2027"
+              value={sourceReference}
+              onChange={(event) => setSourceReference(event.target.value)}
+            />
+          </Field>
+        </div>
+
+        <p className="text-xs leading-relaxed text-ink-muted">{target.description}</p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="soft" size="sm" onClick={loadTemplate}>
+            <TableProperties className="size-3.5" aria-hidden="true" />
+            Usar plantilla
+          </Button>
+          <Button variant="outline" size="sm" onClick={downloadTemplate}>
+            <Download className="size-3.5" aria-hidden="true" />
+            Descargar CSV
+          </Button>
+          <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-ink-muted transition-colors hover:border-brand-600 hover:text-brand-800">
+            <FileUp className="size-3.5" aria-hidden="true" />
+            Cargar archivo
+            <input
+              className="hidden"
+              type="file"
+              accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
+              onChange={(event) => void loadFile(event)}
+            />
+          </label>
+        </div>
+
+        <Field label="Contenido (CSV con comas o TSV pegado con tabulaciones)">
+          <textarea
+            className="min-h-48 w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 font-mono text-xs leading-relaxed text-ink focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/15"
+            spellCheck={false}
+            value={content}
+            onChange={(event) => {
+              setContent(event.target.value);
+              setResult(null);
+            }}
+          />
+        </Field>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] text-ink-faint">
+            {content.trim() ? `${content.split(/\r?\n/).filter(Boolean).length} línea(s)` : "Sin contenido"}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={busy || !content.trim()}
+              onClick={() => void runImport(true)}
+            >
+              Previsualizar
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={busy || !canApply}
+              onClick={() => void runImport(false)}
+            >
+              Aplicar importación
+            </Button>
+          </div>
+        </div>
+
+        {notice ? <PreviewNotice tone={notice.tone}>{notice.text}</PreviewNotice> : null}
+      </section>
+
+      {result ? (
+        <section className="grid gap-3">
+          {result.errors.length > 0 ? (
+            <ul className="grid max-h-72 gap-1 overflow-y-auto rounded-xl border border-danger-line bg-danger-bg px-3 py-2 text-xs text-danger">
+              {result.errors.map((issue, index) => (
+                <li key={index}>
+                  {issue.row !== null ? <strong>Fila {issue.row}: </strong> : null}
+                  {issue.column ? <code className="mr-1">[{issue.column}]</code> : null}
+                  {issue.message}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="grid gap-2 rounded-xl border border-line bg-surface p-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                <strong className="text-ink">Cambios propuestos</strong>
+                <span>
+                  {result.changes.length} cambio
+                  {result.changes.length === 1 ? "" : "s"} · {target.label}
+                </span>
+                {result.applied ? <span className="text-brand-800">Aplicada</span> : null}
+              </div>
+              <ChangeList changes={result.changes} />
+              {result.warnings.length > 0 ? (
+                <ul className="grid gap-1 rounded-lg border border-warning-line bg-warning-bg px-3 py-2 text-xs text-warning">
+                  {result.warnings.map((warning, index) => (
+                    <li key={index}>{warning}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          )}
+        </section>
+      ) : null}
+    </div>
+  );
+}

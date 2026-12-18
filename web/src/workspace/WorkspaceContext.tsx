@@ -25,6 +25,7 @@ interface WorkspaceContextValue {
   updateInstitution: (institution: InstitutionDto) => void;
   updateCalendar: (calendar: CalendarDto) => void;
   updatePlan: (plan: WeeklyPlanDto) => void;
+  replaceWorkspace: (response: WorkspaceResponse) => void;
   reset: () => void;
 }
 
@@ -151,6 +152,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  const replaceWorkspace = (response: WorkspaceResponse) => {
+    lastSynced.current = paramsKey(
+      response.name,
+      response.parameters.institution,
+      response.parameters.plan,
+    );
+    setWorkspace(response);
+    setError(null);
+    setLastSavedAt(new Date());
+  };
+
   const reset = () => {
     setResetting(true);
     resetWorkspace()
@@ -183,6 +195,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         updateInstitution,
         updateCalendar,
         updatePlan,
+        replaceWorkspace,
         reset,
       }}
     >

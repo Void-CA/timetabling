@@ -106,8 +106,8 @@ export function OverviewBento({ workspace, lastSavedAt, onNavigate }: OverviewBe
           {institution.sections.length} secciones
         </strong>
         <span className="text-[13px] leading-relaxed text-ink-muted">
-          {institution.subjects.length} materias · {institution.studentGroups.length} grupos ·{" "}
-          {institution.areas.length} áreas
+          {institution.subjects.length} materias · {institution.studyPlans.length} planes ·{" "}
+          {institution.studentGroups.length} grupos · {institution.areas.length} áreas
         </span>
       </button>
 

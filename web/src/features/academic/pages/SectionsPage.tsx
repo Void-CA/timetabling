@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, WandSparkles } from "lucide-react";
 import { groupLabel, nextId, sectionLabel, splitList, teacherName } from "../../../workspace/format";
+import { generateSections } from "../../../workspace/api";
+import { GenerationPreview, PreviewNotice } from "../../../shared/GenerationPreview";
 import { MasterDetail } from "../../../shared/MasterDetail";
-import type { SectionDto } from "../../../workspace/types";
+import type { GenerationPreviewDto, SectionDto } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
 import { Button } from "../../../ui/Button";
 import {
@@ -15,12 +17,95 @@ import {
 } from "../../../ui/Field";
 
 export function SectionsPage() {
-  const { workspace, updateInstitution } = useWorkspace();
+  const { workspace, updateInstitution, replaceWorkspace } = useWorkspace();
+  const [preview, setPreview] = useState<GenerationPreviewDto | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "neutral" | "danger" | "success"; text: string } | null>(
+    null,
+  );
+
   if (!workspace) return null;
   const { institution } = workspace.parameters;
+  const linkedCohorts = institution.cohorts.filter(
+    (cohort) => cohort.studyPlanId && cohort.level,
+  );
+
+  const runGeneration = async (dryRun: boolean) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const response = await generateSections({
+        expectedRevision: workspace.revision,
+        dryRun,
+      });
+      setPreview(response.preview);
+      if (!dryRun) {
+        replaceWorkspace(response.workspace);
+        setPreview(null);
+        setNotice({
+          tone: "success",
+          text: `Se aplicaron ${response.preview.changes.length} cambio${response.preview.changes.length === 1 ? "" : "s"} en las secciones.`,
+        });
+      }
+    } catch (cause) {
+      setNotice({
+        tone: "danger",
+        text: cause instanceof Error ? cause.message : "No se pudieron generar las secciones.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <MasterDetail<SectionDto>
+    <div className="grid gap-5">
+      <section className="grid gap-3 rounded-xl border border-line bg-surface-soft p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="grid gap-1">
+            <h3 className="text-sm font-semibold tracking-tight text-ink">
+              Generación automática de secciones
+            </h3>
+            <p className="text-xs leading-relaxed text-ink-muted">
+              Crea una sección por cohorte y materia del nivel según el plan de estudios; las
+              entradas con “dividir por grupo” generan una sección por grupo. Conserva docente y
+              excepciones ya configurados.
+            </p>
+          </div>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={busy || linkedCohorts.length === 0}
+            onClick={() => void runGeneration(true)}
+          >
+            <WandSparkles className="size-3.5" aria-hidden="true" />
+            Previsualizar
+          </Button>
+        </div>
+
+        {linkedCohorts.length === 0 ? (
+          <PreviewNotice>
+            No hay cohortes vinculadas a un plan y nivel. Configurá Planes de estudio y Cohortes, o
+            generá primero los grupos.
+          </PreviewNotice>
+        ) : null}
+
+        {notice ? <PreviewNotice tone={notice.tone}>{notice.text}</PreviewNotice> : null}
+        {preview ? <GenerationPreview preview={preview} /> : null}
+        {preview && preview.changes.length > 0 ? (
+          <div className="flex justify-end">
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={busy}
+              onClick={() => void runGeneration(false)}
+            >
+              Aplicar cambios
+            </Button>
+          </div>
+        ) : null}
+      </section>
+
+      <MasterDetail<SectionDto>
       items={institution.sections}
       onChange={(sections) => updateInstitution({ ...institution, sections })}
       getId={(section) => section.id}
@@ -182,7 +267,8 @@ export function SectionsPage() {
           </div>
         );
       }}
-    />
+      />
+    </div>
   );
 }
 

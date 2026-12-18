@@ -103,12 +103,51 @@ export interface InstitutionDto {
   calendar: CalendarDto;
   areas: AreaDto[];
   subjects: SubjectDto[];
+  programs: ProgramDto[];
+  studyPlans: StudyPlanDto[];
+  curriculum: CurriculumEntryDto[];
   cohorts: CohortDto[];
   studentGroups: StudentGroupDto[];
   spaces: SpaceDto[];
   teachers: TeacherDto[];
   sections: SectionDto[];
+  sessionPolicy: SessionPolicyDto;
   loadPolicy: TeacherLoadPolicyDto;
+}
+
+export interface ProgramDto {
+  id: string;
+  name: string;
+}
+
+export interface StudyPlanDto {
+  id: string;
+  programId: string;
+  name: string;
+  levels: string[];
+}
+
+export interface CurriculumEntryDto {
+  studyPlanId: string;
+  level: number;
+  subjectId: string;
+  weeklyPeriods: number;
+  requiredTags: string[];
+  splitByGroup: boolean;
+}
+
+export interface SessionLayoutRuleDto {
+  weeklyPeriods: number;
+  layout: number[];
+}
+
+export interface SessionPolicyDto {
+  layoutRules: SessionLayoutRuleDto[];
+  maxSessionPeriods: number;
+  alignedStartPeriods: number[];
+  allowBreakCrossing: boolean;
+  allowEatingBreakCrossing: boolean;
+  distinctDaysThreshold: number | null;
 }
 
 export interface CalendarDto {
@@ -158,6 +197,9 @@ export interface SubjectDto {
 export interface CohortDto {
   id: string;
   name: string;
+  studyPlanId: string | null;
+  level: number | null;
+  students: number | null;
 }
 
 export interface StudentGroupDto {
@@ -316,4 +358,37 @@ export interface AvailabilityBoundsDto {
   teacherPeriodBound: number;
   peakSpaceBound: number;
   peakTeacherBound: number;
+}
+
+export interface ProjectedChangeDto {
+  action: "create" | "update" | "remove" | string;
+  entity: string;
+  id: string;
+  detail: string;
+}
+
+export interface GenerationPreviewDto {
+  changes: ProjectedChangeDto[];
+  warnings: string[];
+}
+
+export interface GenerationResponse {
+  dryRun: boolean;
+  preview: GenerationPreviewDto;
+  workspace: WorkspaceResponse;
+}
+
+export interface ImportIssueDto {
+  row: number | null;
+  column: string | null;
+  message: string;
+}
+
+export interface ImportResponse {
+  applied: boolean;
+  target: string;
+  changes: ProjectedChangeDto[];
+  warnings: string[];
+  errors: ImportIssueDto[];
+  workspace: WorkspaceResponse;
 }
