@@ -7,7 +7,8 @@ use crate::institution::evaluation::{
     evaluate_plan,
 };
 use crate::institution::model::{
-    Area, AvailabilityWindow, Cohort, Institution, Section, Space, StudentGroup, Subject, Teacher,
+    Area, AvailabilityWindow, Cohort, CurriculumEntry, Institution, Program, Section,
+    SessionLayoutRule, SessionPolicy, Space, StudentGroup, StudyPlan, Subject, Teacher,
     TeacherLoadPolicy,
 };
 use crate::institution::plan::{SessionAssignment, WeeklyPlan};
@@ -19,20 +20,22 @@ use crate::temporal::template::{DayTemplate, PauseRule};
 use crate::temporal::time::DTimeSpan;
 use crate::temporal::week::{ReservedWindow, WeekCalendar, Weekday};
 use crate::workspace::{
-    ConfidenceLevel, DataSourceKind, ProvenanceRecord, ProvenanceRegistry, Workspace,
-    WorkspaceRecord,
+    ChangeAction, ConfidenceLevel, DataSourceKind, GenerationPreview, ImportIssue, ProjectedChange,
+    ProvenanceRecord, ProvenanceRegistry, Workspace, WorkspaceRecord,
 };
 
 use super::dto::{
     AreaDto, AvailabilityBoundsResponse, AvailabilityWindowDto, CalendarDto, CohortDto,
-    DataSourceResponse, DayPatternDto, DemandResponse, EvaluationResponse, InstitutionDto,
-    PauseDto, PauseStartWindowDto, ProvenanceRecordResponse, ReservedWindowDto,
+    CurriculumEntryDto, DataSourceResponse, DayPatternDto, DemandResponse, EvaluationResponse,
+    GenerationPreviewResponse, ImportIssueResponse, InstitutionDto, PauseDto, PauseStartWindowDto,
+    ProgramDto, ProjectedChangeResponse, ProvenanceRecordResponse, ReservedWindowDto,
     ScheduleEntryResponse, SectionCoverageResponse, SectionDto, SessionAssignmentDto,
-    SlotUsageResponse, SpaceDto, SpaceUtilizationResponse, StudentGroupDto, SubjectDto, TeacherDto,
-    TeacherGroupPreferenceResponse, TeacherLoadPolicyDto, TeacherLoadResponse,
-    TeacherUtilizationResponse, TemporalBlockDto, TemporalDayViewDto, TemporalReportDto,
-    TemporalResultsDto, UnplacedSessionResponse, ValidationResponse, WeeklyPlanDto,
-    WorkspaceParametersDto, WorkspaceResponse, WorkspaceResultsDto,
+    SessionLayoutRuleDto, SessionPolicyDto, SlotUsageResponse, SpaceDto, SpaceUtilizationResponse,
+    StudentGroupDto, StudyPlanDto, SubjectDto, TeacherDto, TeacherGroupPreferenceResponse,
+    TeacherLoadPolicyDto, TeacherLoadResponse, TeacherUtilizationResponse, TemporalBlockDto,
+    TemporalDayViewDto, TemporalReportDto, TemporalResultsDto, UnplacedSessionResponse,
+    ValidationResponse, WeeklyPlanDto, WorkspaceParametersDto, WorkspaceResponse,
+    WorkspaceResultsDto,
 };
 use crate::api::common::{
     block_kind_name, lunch_policy_name, map_template_error, parse_lunch_policy, parse_pause_parts,
@@ -69,11 +72,14 @@ pub(super) fn workspace_response(
 
 pub(super) fn institution_from_dto(dto: InstitutionDto) -> Result<Institution, ApiError> {
     let calendar = calendar_from_dto(dto.calendar)?;
+    let session_policy = session_policy_from_dto(dto.session_policy);
     let policy = TeacherLoadPolicy {
         recommended_weekly_periods: dto.load_policy.recommended_weekly_periods,
         alert_after_weekly_periods: dto.load_policy.alert_after_weekly_periods,
     };
-    let mut builder = Institution::builder(calendar).load_policy(policy);
+    let mut builder = Institution::builder(calendar)
+        .session_policy(session_policy)
+        .load_policy(policy);
 
     for area in dto.areas {
         builder = builder.area(Area::new(area.id, area.name).map_err(model_error_to_api)?);
@@ -85,8 +91,40 @@ pub(super) fn institution_from_dto(dto: InstitutionDto) -> Result<Institution, A
         );
     }
 
+    for program in dto.programs {
+        builder =
+            builder.program(Program::new(program.id, program.name).map_err(model_error_to_api)?);
+    }
+
+    for study_plan in dto.study_plans {
+        builder = builder.study_plan(
+            StudyPlan::new(
+                study_plan.id,
+                study_plan.program_id,
+                study_plan.name,
+                study_plan.levels,
+            )
+            .map_err(model_error_to_api)?,
+        );
+    }
+
+    for entry in dto.curriculum {
+        builder = builder.curriculum_entry(CurriculumEntry::new(
+            entry.study_plan_id,
+            entry.level,
+            entry.subject_id,
+            entry.weekly_periods,
+            entry.required_tags,
+            entry.split_by_group,
+        ));
+    }
+
     for cohort in dto.cohorts {
-        builder = builder.cohort(Cohort::new(cohort.id, cohort.name).map_err(model_error_to_api)?);
+        let mut built = Cohort::new(cohort.id, cohort.name).map_err(model_error_to_api)?;
+        built.study_plan_id = cohort.study_plan_id;
+        built.level = cohort.level;
+        built.students = cohort.students;
+        builder = builder.cohort(built);
     }
 
     for group in dto.student_groups {
@@ -207,6 +245,42 @@ fn calendar_from_dto(dto: CalendarDto) -> Result<WeekCalendar, ApiError> {
     Ok(WeekCalendar::new(pattern, excluded).with_reserved(reserved))
 }
 
+fn session_policy_from_dto(dto: SessionPolicyDto) -> SessionPolicy {
+    SessionPolicy {
+        layout_rules: dto
+            .layout_rules
+            .into_iter()
+            .map(|rule| SessionLayoutRule {
+                weekly_periods: rule.weekly_periods,
+                layout: rule.layout,
+            })
+            .collect(),
+        max_session_periods: dto.max_session_periods,
+        aligned_start_periods: dto.aligned_start_periods,
+        allow_break_crossing: dto.allow_break_crossing,
+        allow_eating_break_crossing: dto.allow_eating_break_crossing,
+        distinct_days_threshold: dto.distinct_days_threshold,
+    }
+}
+
+fn session_policy_to_dto(policy: &SessionPolicy) -> SessionPolicyDto {
+    SessionPolicyDto {
+        layout_rules: policy
+            .layout_rules
+            .iter()
+            .map(|rule| SessionLayoutRuleDto {
+                weekly_periods: rule.weekly_periods,
+                layout: rule.layout.clone(),
+            })
+            .collect(),
+        max_session_periods: policy.max_session_periods,
+        aligned_start_periods: policy.aligned_start_periods.clone(),
+        allow_break_crossing: policy.allow_break_crossing,
+        allow_eating_break_crossing: policy.allow_eating_break_crossing,
+        distinct_days_threshold: policy.distinct_days_threshold,
+    }
+}
+
 fn day_template_from_dto(dto: DayPatternDto) -> Result<DayTemplate, ApiError> {
     let start = parse_time(&dto.start, "calendar.patterns.start")?;
     let end = parse_time(&dto.end, "calendar.patterns.end")?;
@@ -278,12 +352,45 @@ fn institution_to_dto(institution: &Institution) -> InstitutionDto {
                 area_id: subject.area_id.clone(),
             })
             .collect(),
+        programs: institution
+            .programs
+            .iter()
+            .map(|program| ProgramDto {
+                id: program.id.clone(),
+                name: program.name.clone(),
+            })
+            .collect(),
+        study_plans: institution
+            .study_plans
+            .iter()
+            .map(|plan| StudyPlanDto {
+                id: plan.id.clone(),
+                program_id: plan.program_id.clone(),
+                name: plan.name.clone(),
+                levels: plan.levels.clone(),
+            })
+            .collect(),
+        curriculum: institution
+            .curriculum
+            .iter()
+            .map(|entry| CurriculumEntryDto {
+                study_plan_id: entry.study_plan_id.clone(),
+                level: entry.level,
+                subject_id: entry.subject_id.clone(),
+                weekly_periods: entry.weekly_periods,
+                required_tags: entry.required_tags.iter().cloned().collect(),
+                split_by_group: entry.split_by_group,
+            })
+            .collect(),
         cohorts: institution
             .cohorts
             .iter()
             .map(|cohort| CohortDto {
                 id: cohort.id.clone(),
                 name: cohort.name.clone(),
+                study_plan_id: cohort.study_plan_id.clone(),
+                level: cohort.level,
+                students: cohort.students,
             })
             .collect(),
         student_groups: institution
@@ -333,6 +440,7 @@ fn institution_to_dto(institution: &Institution) -> InstitutionDto {
                 exception_reason: section.exception_reason.clone(),
             })
             .collect(),
+        session_policy: session_policy_to_dto(&institution.session_policy),
         load_policy: TeacherLoadPolicyDto {
             recommended_weekly_periods: institution.load_policy.recommended_weekly_periods,
             alert_after_weekly_periods: institution.load_policy.alert_after_weekly_periods,
@@ -613,13 +721,15 @@ fn schedule_to_dto(workspace: &Workspace) -> Vec<ScheduleEntryResponse> {
 
     for assignment in workspace.plan.assignments() {
         let section = workspace.institution.section(&assignment.section_id);
+        let policy = &workspace.institution.session_policy;
         let periods = section
-            .and_then(|section| section.session_layout())
+            .and_then(|section| section.session_layout_with(policy))
             .and_then(|layout| layout.get(assignment.session_index).copied());
         let end = periods
             .and_then(|periods| {
                 resolve_session_span_bounds(
                     &workspace.institution.calendar,
+                    policy,
                     assignment.weekday,
                     assignment.start,
                     periods,
@@ -692,5 +802,39 @@ fn provenance_record_to_dto(record: &ProvenanceRecord) -> ProvenanceRecordRespon
         },
         confidence: confidence.to_string(),
         note: record.note.clone(),
+    }
+}
+
+pub(super) fn projected_change_to_dto(change: &ProjectedChange) -> ProjectedChangeResponse {
+    let action = match change.action {
+        ChangeAction::Create => "create",
+        ChangeAction::Update => "update",
+        ChangeAction::Remove => "remove",
+    };
+
+    ProjectedChangeResponse {
+        action: action.to_string(),
+        entity: change.entity.to_string(),
+        id: change.id.clone(),
+        detail: change.detail.clone(),
+    }
+}
+
+pub(super) fn preview_to_dto(preview: &GenerationPreview) -> GenerationPreviewResponse {
+    GenerationPreviewResponse {
+        changes: preview
+            .changes
+            .iter()
+            .map(projected_change_to_dto)
+            .collect(),
+        warnings: preview.warnings.clone(),
+    }
+}
+
+pub(super) fn import_issue_to_dto(issue: &ImportIssue) -> ImportIssueResponse {
+    ImportIssueResponse {
+        row: issue.row,
+        column: issue.column.clone(),
+        message: issue.message.clone(),
     }
 }

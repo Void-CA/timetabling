@@ -81,15 +81,142 @@ pub struct TemporalDayViewDto {
 #[serde(rename_all = "camelCase")]
 pub struct InstitutionDto {
     pub calendar: CalendarDto,
+    #[serde(default)]
     pub areas: Vec<AreaDto>,
+    #[serde(default)]
     pub subjects: Vec<SubjectDto>,
+    #[serde(default)]
+    pub programs: Vec<ProgramDto>,
+    #[serde(default)]
+    pub study_plans: Vec<StudyPlanDto>,
+    #[serde(default)]
+    pub curriculum: Vec<CurriculumEntryDto>,
+    #[serde(default)]
     pub cohorts: Vec<CohortDto>,
+    #[serde(default)]
     pub student_groups: Vec<StudentGroupDto>,
+    #[serde(default)]
     pub spaces: Vec<SpaceDto>,
+    #[serde(default)]
     pub teachers: Vec<TeacherDto>,
+    #[serde(default)]
     pub sections: Vec<SectionDto>,
     #[serde(default)]
+    pub session_policy: SessionPolicyDto,
+    #[serde(default)]
     pub load_policy: TeacherLoadPolicyDto,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProgramDto {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudyPlanDto {
+    pub id: String,
+    pub program_id: String,
+    pub name: String,
+    #[serde(default)]
+    pub levels: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CurriculumEntryDto {
+    pub study_plan_id: String,
+    pub level: u32,
+    pub subject_id: String,
+    pub weekly_periods: u32,
+    #[serde(default)]
+    pub required_tags: Vec<String>,
+    #[serde(default)]
+    pub split_by_group: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionLayoutRuleDto {
+    pub weekly_periods: u32,
+    pub layout: Vec<u32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionPolicyDto {
+    #[serde(default = "default_layout_rules")]
+    pub layout_rules: Vec<SessionLayoutRuleDto>,
+    #[serde(default = "default_max_session_periods")]
+    pub max_session_periods: u32,
+    #[serde(default = "default_aligned_start_periods")]
+    pub aligned_start_periods: Vec<u32>,
+    #[serde(default = "default_allow_break_crossing")]
+    pub allow_break_crossing: bool,
+    #[serde(default)]
+    pub allow_eating_break_crossing: bool,
+    #[serde(default = "default_distinct_days_threshold")]
+    pub distinct_days_threshold: Option<u32>,
+}
+
+impl Default for SessionPolicyDto {
+    fn default() -> Self {
+        Self {
+            layout_rules: default_layout_rules(),
+            max_session_periods: default_max_session_periods(),
+            aligned_start_periods: default_aligned_start_periods(),
+            allow_break_crossing: default_allow_break_crossing(),
+            allow_eating_break_crossing: false,
+            distinct_days_threshold: default_distinct_days_threshold(),
+        }
+    }
+}
+
+fn default_layout_rules() -> Vec<SessionLayoutRuleDto> {
+    vec![
+        SessionLayoutRuleDto {
+            weekly_periods: 1,
+            layout: vec![1],
+        },
+        SessionLayoutRuleDto {
+            weekly_periods: 2,
+            layout: vec![2],
+        },
+        SessionLayoutRuleDto {
+            weekly_periods: 3,
+            layout: vec![3],
+        },
+        SessionLayoutRuleDto {
+            weekly_periods: 4,
+            layout: vec![2, 2],
+        },
+        SessionLayoutRuleDto {
+            weekly_periods: 5,
+            layout: vec![3, 2],
+        },
+        SessionLayoutRuleDto {
+            weekly_periods: 6,
+            layout: vec![2, 2, 2],
+        },
+    ]
+}
+
+fn default_max_session_periods() -> u32 {
+    3
+}
+
+fn default_aligned_start_periods() -> Vec<u32> {
+    vec![2]
+}
+
+fn default_allow_break_crossing() -> bool {
+    true
+}
+
+fn default_distinct_days_threshold() -> Option<u32> {
+    Some(3)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -164,6 +291,12 @@ pub struct SubjectDto {
 pub struct CohortDto {
     pub id: String,
     pub name: String,
+    #[serde(default)]
+    pub study_plan_id: Option<String>,
+    #[serde(default)]
+    pub level: Option<u32>,
+    #[serde(default)]
+    pub students: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -409,4 +542,80 @@ pub struct ProvenanceRecordResponse {
 pub struct DataSourceResponse {
     pub kind: String,
     pub reference: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GenerateGroupsRequest {
+    pub expected_revision: u64,
+    pub max_group_size: u32,
+    #[serde(default)]
+    pub group_counts: BTreeMap<String, u32>,
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GenerateSectionsRequest {
+    pub expected_revision: u64,
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectedChangeResponse {
+    pub action: String,
+    pub entity: String,
+    pub id: String,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GenerationPreviewResponse {
+    pub changes: Vec<ProjectedChangeResponse>,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GenerationResponse {
+    pub dry_run: bool,
+    pub preview: GenerationPreviewResponse,
+    pub workspace: WorkspaceResponse,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportRequestDto {
+    pub expected_revision: u64,
+    pub target: String,
+    #[serde(default)]
+    pub format: Option<String>,
+    pub content: String,
+    #[serde(default)]
+    pub dry_run: bool,
+    #[serde(default)]
+    pub source_reference: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportIssueResponse {
+    pub row: Option<usize>,
+    pub column: Option<String>,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportResponse {
+    pub applied: bool,
+    pub target: String,
+    pub changes: Vec<ProjectedChangeResponse>,
+    pub warnings: Vec<String>,
+    pub errors: Vec<ImportIssueResponse>,
+    pub workspace: WorkspaceResponse,
 }

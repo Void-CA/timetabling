@@ -272,3 +272,275 @@ async fn rechaza_escritura_con_revision_obsoleta() {
     assert_eq!(persisted["name"], "Primera edición");
     assert_eq!(persisted["revision"], 2);
 }
+
+#[tokio::test]
+async fn actualiza_politica_de_sesiones_configurable() {
+    let app = router();
+    let original = get_workspace(&app).await;
+    let mut institution = original["parameters"]["institution"].clone();
+    assert_eq!(institution["sessionPolicy"]["maxSessionPeriods"], 3);
+    institution["sessionPolicy"]["maxSessionPeriods"] = json!(4);
+    institution["sessionPolicy"]["distinctDaysThreshold"] = Value::Null;
+    institution["sessionPolicy"]["alignedStartPeriods"] = json!([]);
+
+    let body = json!({
+        "expectedRevision": original["revision"],
+        "parameters": {
+            "institution": institution,
+            "plan": original["parameters"]["plan"],
+        },
+    });
+    let (status, updated) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+    assert_eq!(
+        updated["parameters"]["institution"]["sessionPolicy"]["maxSessionPeriods"],
+        4
+    );
+    assert!(
+        updated["parameters"]["institution"]["sessionPolicy"]["distinctDaysThreshold"].is_null()
+    );
+    assert_eq!(
+        updated["parameters"]["institution"]["sessionPolicy"]["alignedStartPeriods"],
+        json!([])
+    );
+}
+
+#[tokio::test]
+async fn genera_grupos_y_secciones_desde_planes_y_cohortes() {
+    let app = router();
+    let original = get_workspace(&app).await;
+    let mut institution = original["parameters"]["institution"].clone();
+    institution["programs"] = json!([{ "id": "prog", "name": "Programa" }]);
+    institution["studyPlans"] = json!([{
+        "id": "plan",
+        "programId": "prog",
+        "name": "Plan",
+        "levels": ["N1"]
+    }]);
+    institution["curriculum"] = json!([{
+        "studyPlanId": "plan",
+        "level": 1,
+        "subjectId": "mate-1",
+        "weeklyPeriods": 4,
+        "requiredTags": ["aula"],
+        "splitByGroup": false
+    }]);
+    institution["cohorts"].as_array_mut().unwrap().push(json!({
+        "id": "c-new",
+        "name": "Cohorte nueva",
+        "studyPlanId": "plan",
+        "level": 1,
+        "students": 60
+    }));
+
+    let body = json!({
+        "expectedRevision": original["revision"],
+        "parameters": {
+            "institution": institution,
+            "plan": original["parameters"]["plan"],
+        },
+    });
+    let (status, updated) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+    assert_eq!(updated["revision"], 2);
+
+    let (status, preview) = request(
+        &app,
+        Method::POST,
+        "/workspace/generate/groups",
+        Some(json!({
+            "expectedRevision": 2,
+            "maxGroupSize": 30,
+            "groupCounts": {},
+            "dryRun": true
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{preview}");
+    assert_eq!(preview["dryRun"], true);
+    assert_eq!(preview["preview"]["changes"].as_array().unwrap().len(), 2);
+    assert_eq!(preview["workspace"]["revision"], 2);
+
+    let (status, applied) = request(
+        &app,
+        Method::POST,
+        "/workspace/generate/groups",
+        Some(json!({
+            "expectedRevision": 2,
+            "maxGroupSize": 30,
+            "groupCounts": {},
+            "dryRun": false
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{applied}");
+    assert_eq!(applied["workspace"]["revision"], 3);
+    let groups = applied["workspace"]["parameters"]["institution"]["studentGroups"]
+        .as_array()
+        .unwrap();
+    assert!(
+        groups
+            .iter()
+            .any(|group| group["id"] == "c-new-g01" && group["size"] == 30)
+    );
+    assert!(
+        groups
+            .iter()
+            .any(|group| group["id"] == "c-new-g02" && group["size"] == 30)
+    );
+
+    let (status, sections_preview) = request(
+        &app,
+        Method::POST,
+        "/workspace/generate/sections",
+        Some(json!({ "expectedRevision": 3, "dryRun": true })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{sections_preview}");
+    assert_eq!(sections_preview["workspace"]["revision"], 3);
+    assert_eq!(
+        sections_preview["preview"]["changes"][0]["id"],
+        "c-new-mate-1"
+    );
+
+    let (status, sections_applied) = request(
+        &app,
+        Method::POST,
+        "/workspace/generate/sections",
+        Some(json!({ "expectedRevision": 3, "dryRun": false })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{sections_applied}");
+    assert_eq!(sections_applied["workspace"]["revision"], 4);
+    let sections = sections_applied["workspace"]["parameters"]["institution"]["sections"]
+        .as_array()
+        .unwrap();
+    let generated = sections
+        .iter()
+        .find(|section| section["id"] == "c-new-mate-1")
+        .unwrap();
+    assert_eq!(
+        generated["studentGroupIds"],
+        json!(["c-new-g01", "c-new-g02"])
+    );
+    assert_eq!(generated["weeklyPeriods"], 4);
+
+    let (status, conflict) = request(
+        &app,
+        Method::POST,
+        "/workspace/generate/sections",
+        Some(json!({ "expectedRevision": 3, "dryRun": false })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(conflict["error"]["code"], "workspace_conflict");
+}
+
+#[tokio::test]
+async fn importa_csv_con_preview_aplicacion_y_provenance() {
+    let app = router();
+    let original = get_workspace(&app).await;
+
+    let (status, preview) = request(
+        &app,
+        Method::POST,
+        "/workspace/import",
+        Some(json!({
+            "expectedRevision": original["revision"],
+            "target": "areas",
+            "format": "csv",
+            "content": "id,name\nnueva,Nueva",
+            "dryRun": true,
+            "sourceReference": "planilla prueba"
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{preview}");
+    assert_eq!(preview["applied"], false);
+    assert_eq!(preview["changes"].as_array().unwrap().len(), 1);
+    assert_eq!(preview["workspace"]["revision"], original["revision"]);
+    assert!(preview["workspace"]["provenance"]["area:nueva"].is_null());
+
+    let (status, applied) = request(
+        &app,
+        Method::POST,
+        "/workspace/import",
+        Some(json!({
+            "expectedRevision": original["revision"],
+            "target": "areas",
+            "format": "csv",
+            "content": "id,name\nnueva,Nueva",
+            "dryRun": false,
+            "sourceReference": "planilla prueba"
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{applied}");
+    assert_eq!(applied["applied"], true);
+    assert_eq!(applied["workspace"]["revision"], 2);
+    let areas = applied["workspace"]["parameters"]["institution"]["areas"]
+        .as_array()
+        .unwrap();
+    assert!(areas.iter().any(|area| area["id"] == "nueva"));
+    assert_eq!(
+        applied["workspace"]["provenance"]["area:nueva"]["source"]["kind"],
+        "institutionalDocument"
+    );
+    assert_eq!(
+        applied["workspace"]["provenance"]["area:nueva"]["source"]["reference"],
+        "planilla prueba"
+    );
+    assert_eq!(
+        applied["workspace"]["provenance"]["area:nueva"]["confidence"],
+        "high"
+    );
+
+    let (status, conflict) = request(
+        &app,
+        Method::POST,
+        "/workspace/import",
+        Some(json!({
+            "expectedRevision": original["revision"],
+            "target": "areas",
+            "format": "csv",
+            "content": "id,name\nnueva,Nueva",
+            "dryRun": false
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(conflict["error"]["code"], "workspace_conflict");
+
+    let (status, invalid) = request(
+        &app,
+        Method::POST,
+        "/workspace/import",
+        Some(json!({
+            "expectedRevision": 2,
+            "target": "subjects",
+            "format": "csv",
+            "content": "id,name,area_id\nx,X,missing",
+            "dryRun": false
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{invalid}");
+    assert_eq!(invalid["applied"], false);
+    assert!(!invalid["errors"].as_array().unwrap().is_empty());
+    assert_eq!(invalid["workspace"]["revision"], 2);
+
+    let (status, bad_target) = request(
+        &app,
+        Method::POST,
+        "/workspace/import",
+        Some(json!({
+            "expectedRevision": 2,
+            "target": "nope",
+            "content": "id,name\nx,X",
+            "dryRun": true
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(bad_target["error"]["code"], "invalid_import_target");
+}
