@@ -1,6 +1,6 @@
 use crate::institution::error::ModelError;
 
-use super::{non_empty_id, non_empty_name};
+use super::identity::{non_empty_id, non_empty_name};
 
 /// Programa o unidad formativa superior (carrera, ciclo, nivel, etc.).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

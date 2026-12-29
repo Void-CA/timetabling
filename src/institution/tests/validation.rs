@@ -1,4 +1,5 @@
 use super::*;
+use crate::temporal::Weekday;
 
 #[test]
 fn valida_un_plan_semanal_completo() {

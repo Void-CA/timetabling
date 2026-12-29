@@ -1,6 +1,6 @@
 use crate::institution::error::ModelError;
 
-use super::{non_empty_id, non_empty_name};
+use super::identity::{non_empty_id, non_empty_name};
 
 /// Área de conocimiento. Las materias se agrupan bajo un área principal.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

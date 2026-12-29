@@ -1,6 +1,6 @@
 use crate::institution::error::ModelError;
 
-use super::{non_empty_id, non_empty_name};
+use super::identity::{non_empty_id, non_empty_name};
 
 /// Etiqueta organizativa (carrera/año) con vínculo opcional a un plan de estudios.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

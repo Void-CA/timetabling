@@ -1,4 +1,5 @@
 use super::*;
+use crate::temporal::Weekday;
 
 fn institution_with_seven_periods(policy: SessionPolicy) -> Institution {
     Institution::builder(calendar())

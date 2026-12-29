@@ -1,5 +1,5 @@
 use super::*;
-use crate::temporal::ReservedWindow;
+use crate::temporal::{ReservedWindow, Weekday};
 
 #[test]
 fn valida_excepcion_de_sesiones_el_mismo_dia() {

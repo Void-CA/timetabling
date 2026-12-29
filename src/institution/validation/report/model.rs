@@ -1,6 +1,6 @@
 use crate::institution::error::ModelError;
 
-use super::violation::{UnplacedSession, Violation};
+use super::super::violation::{UnplacedSession, Violation};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ValidationReport {

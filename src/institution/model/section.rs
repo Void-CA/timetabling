@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use crate::institution::error::ModelError;
 
-use super::non_empty_id;
+use super::identity::non_empty_id;
 use super::session_policy::SessionPolicy;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

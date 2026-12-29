@@ -7,7 +7,7 @@ pub struct AssignmentRef {
 }
 
 impl AssignmentRef {
-    pub(super) fn new(section_id: &str, session_index: usize) -> Self {
+    pub(crate) fn new(section_id: &str, session_index: usize) -> Self {
         Self {
             section_id: section_id.to_string(),
             session_index,

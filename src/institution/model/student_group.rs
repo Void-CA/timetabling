@@ -1,6 +1,6 @@
 use crate::institution::error::ModelError;
 
-use super::non_empty_id;
+use super::identity::non_empty_id;
 
 /// Conjunto atómico de estudiantes; unidad de conflicto de solape.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

@@ -10,7 +10,8 @@ use super::space::Space;
 use super::student_group::StudentGroup;
 use super::study_plan::StudyPlan;
 use super::subject::Subject;
-use super::teacher::{Teacher, TeacherLoadPolicy};
+use super::teacher::Teacher;
+use super::teacher_load_policy::TeacherLoadPolicy;
 
 /// Agregado raíz del modelo institucional.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

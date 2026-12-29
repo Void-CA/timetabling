@@ -1,4 +1,5 @@
 use super::*;
+use crate::temporal::Weekday;
 
 #[test]
 fn la_carga_se_deriva_en_sesiones() {
