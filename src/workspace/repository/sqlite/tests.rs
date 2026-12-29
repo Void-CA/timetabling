@@ -1,21 +1,10 @@
-use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use rusqlite::{Connection, params};
 
-use super::*;
-
-fn temp_database_path() -> PathBuf {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("reloj válido")
-        .as_nanos();
-
-    std::env::temp_dir().join(format!(
-        "timetabling-test-{}-{nanos}.sqlite",
-        std::process::id()
-    ))
-}
+use crate::workspace::test_support::temp_database_path;
+use crate::workspace::{
+    DEFAULT_WORKSPACE_ID, SqliteWorkspaceRepository, WorkspaceError, WorkspaceRepository,
+    WorkspaceService, ulsa_default_workspace,
+};
 
 #[test]
 fn sqlite_persiste_el_workspace_entre_servicios() {

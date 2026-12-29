@@ -1,0 +1,136 @@
+use crate::institution::validation::Validator;
+use crate::workspace::model::Workspace;
+
+use super::apply::{
+    apply_area, apply_cohort, apply_curriculum, apply_program, apply_space, apply_study_plan,
+    apply_subject, apply_teacher,
+};
+use super::options::{ImportIssue, ImportOptions};
+use super::outcome::ImportOutcome;
+use super::provenance::import_record;
+use super::schema::column_index;
+use super::table::{detect_delimiter, parse_rows};
+use super::target::ImportTarget;
+
+/// Importa una tabla CSV/TSV en el workspace como operación de upsert.
+///
+/// No elimina entidades ausentes. Si hay errores de formato o del modelo no
+/// aplica cambios y devuelve el workspace original junto con los errores.
+pub fn import_table(workspace: &Workspace, options: &ImportOptions) -> ImportOutcome {
+    let mut errors = Vec::new();
+    let mut changes = Vec::new();
+    let mut warnings = Vec::new();
+    let mut candidate = workspace.clone();
+    let record = import_record(options);
+
+    let delimiter = detect_delimiter(&options.format, &options.content);
+    let rows = match parse_rows(&options.content, delimiter) {
+        Ok(rows) => rows,
+        Err(issue) => {
+            return ImportOutcome {
+                target: options.target,
+                changes,
+                warnings,
+                errors: vec![issue],
+                workspace: workspace.clone(),
+            };
+        }
+    };
+
+    if rows.is_empty() {
+        errors.push(ImportIssue {
+            row: Some(1),
+            column: None,
+            message: "la tabla está vacía".to_string(),
+        });
+        return ImportOutcome {
+            target: options.target,
+            changes,
+            warnings,
+            errors,
+            workspace: workspace.clone(),
+        };
+    }
+
+    let (header_line, header_fields) = &rows[0];
+    let columns = column_index(options.target, *header_line, header_fields, &mut errors);
+
+    if !errors.is_empty() {
+        return ImportOutcome {
+            target: options.target,
+            changes,
+            warnings,
+            errors,
+            workspace: workspace.clone(),
+        };
+    }
+
+    let width = header_fields.len();
+
+    for (line, fields) in rows.iter().skip(1) {
+        if fields.len() != width {
+            errors.push(ImportIssue {
+                row: Some(*line),
+                column: None,
+                message: format!(
+                    "la fila tiene {} columnas y se esperaban {width}",
+                    fields.len()
+                ),
+            });
+            continue;
+        }
+
+        let result = match options.target {
+            ImportTarget::Areas => apply_area(&mut candidate, fields, &columns, &record),
+            ImportTarget::Subjects => apply_subject(&mut candidate, fields, &columns, &record),
+            ImportTarget::Spaces => apply_space(&mut candidate, fields, &columns, &record),
+            ImportTarget::Teachers => apply_teacher(&mut candidate, fields, &columns, &record),
+            ImportTarget::Programs => apply_program(&mut candidate, fields, &columns, &record),
+            ImportTarget::StudyPlans => apply_study_plan(&mut candidate, fields, &columns, &record),
+            ImportTarget::Curriculum => apply_curriculum(&mut candidate, fields, &columns, &record),
+            ImportTarget::Cohorts => apply_cohort(&mut candidate, fields, &columns, &record),
+        };
+
+        match result {
+            Ok(mut row_changes) => changes.append(&mut row_changes),
+            Err(issue) => {
+                let mut issue = issue;
+                issue.row = Some(*line);
+                errors.push(issue);
+            }
+        }
+    }
+
+    if errors.is_empty() {
+        let model_errors = Validator::validate_model(&candidate.institution);
+        for error in model_errors {
+            errors.push(ImportIssue {
+                row: None,
+                column: None,
+                message: error.to_string(),
+            });
+        }
+    }
+
+    if !errors.is_empty() {
+        return ImportOutcome {
+            target: options.target,
+            changes,
+            warnings,
+            errors,
+            workspace: workspace.clone(),
+        };
+    }
+
+    if changes.is_empty() {
+        warnings.push("No hay cambios: las filas ya coinciden con los datos actuales.".to_string());
+    }
+
+    ImportOutcome {
+        target: options.target,
+        changes,
+        warnings,
+        errors,
+        workspace: candidate,
+    }
+}

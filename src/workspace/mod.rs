@@ -1,18 +1,15 @@
-pub mod error;
-pub mod generation;
-pub mod import;
-pub mod model;
-pub mod repository;
-pub mod seed;
-pub mod service;
-
 mod document;
+mod error;
+mod generation;
+mod import;
+mod model;
 mod provenance;
+mod repository;
+mod seed;
+mod service;
 
 #[cfg(test)]
-mod flow_tests;
-#[cfg(test)]
-mod tests;
+mod test_support;
 
 pub use self::document::CURRENT_SCHEMA_VERSION;
 pub use self::error::WorkspaceError;
