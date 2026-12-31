@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     EvaluationResponse, InstitutionDto, ProvenanceRecordResponse, ScheduleEntryResponse,
-    TemporalResultsDto, ValidationResponse, WeeklyPlanDto,
+    SpatialLayoutDto, TemporalResultsDto, ValidationResponse, WeeklyPlanDto,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -21,6 +21,8 @@ pub struct WorkspaceUpdateRequest {
 pub struct WorkspaceParametersDto {
     pub institution: InstitutionDto,
     pub plan: WeeklyPlanDto,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spatial_layout: Option<SpatialLayoutDto>,
 }
 
 #[derive(Debug, Clone, Serialize)]

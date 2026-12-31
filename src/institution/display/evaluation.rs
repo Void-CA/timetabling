@@ -56,26 +56,6 @@ impl fmt::Display for EvaluationReport {
             &teacher_rows,
         ));
 
-        if !self.teacher_group_preferences.is_empty() {
-            lines.push(String::new());
-            lines.push("Preferencias docente-grupo:".to_string());
-            let preference_rows: Vec<Vec<String>> = self
-                .teacher_group_preferences
-                .iter()
-                .map(|preference| {
-                    vec![
-                        preference.teacher_id.clone(),
-                        preference.student_group_id.clone(),
-                        preference.subject_ids.join(", "),
-                    ]
-                })
-                .collect();
-            lines.push(render_table(
-                &["Docente", "Grupo", "Materias"],
-                &preference_rows,
-            ));
-        }
-
         lines.push(String::new());
         lines.push("Cobertura de demanda:".to_string());
         let coverage_rows: Vec<Vec<String>> = self
@@ -83,7 +63,7 @@ impl fmt::Display for EvaluationReport {
             .iter()
             .map(|section| {
                 vec![
-                    section.section_id.clone(),
+                    section.group_id.clone(),
                     section.subject_id.clone(),
                     format!(
                         "{}/{}",
@@ -95,7 +75,7 @@ impl fmt::Display for EvaluationReport {
             })
             .collect();
         lines.push(render_table(
-            &["Sección", "Materia", "Sesiones", "Períodos", "Cobertura"],
+            &["Grupo", "Materia", "Sesiones", "Períodos", "Cobertura"],
             &coverage_rows,
         ));
 

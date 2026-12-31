@@ -9,7 +9,7 @@ pub(crate) fn plan_from_dto(dto: WeeklyPlanDto) -> Result<WeeklyPlan, ApiError> 
 
     for assignment in dto.assignments {
         assignments.push(SessionAssignment::new(
-            assignment.section_id,
+            assignment.group_id,
             assignment.session_index,
             parse_weekday(&assignment.weekday)?,
             parse_time(&assignment.start, "plan.assignments.start")?,
@@ -27,7 +27,7 @@ pub(crate) fn plan_to_dto(plan: &WeeklyPlan) -> WeeklyPlanDto {
             .assignments()
             .iter()
             .map(|assignment| SessionAssignmentDto {
-                section_id: assignment.section_id.clone(),
+                group_id: assignment.group_id.clone(),
                 session_index: assignment.session_index,
                 weekday: assignment.weekday.name().to_string(),
                 start: assignment.start.to_string(),

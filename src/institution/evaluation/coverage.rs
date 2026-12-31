@@ -6,8 +6,8 @@ use crate::institution::validation::{ResolvedAssignment, UnplacedSession};
 use super::ratio::ratio;
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct SectionCoverage {
-    pub section_id: String,
+pub struct GroupCoverage {
+    pub group_id: String,
     pub subject_id: String,
     pub required_sessions: usize,
     pub scheduled_sessions: usize,
@@ -18,45 +18,46 @@ pub struct SectionCoverage {
     pub completion_ratio: f32,
 }
 
-pub(super) fn section_coverage(
+pub(super) fn group_coverage(
     institution: &Institution,
     resolved_assignments: &[ResolvedAssignment],
     unplaced: &[UnplacedSession],
-) -> Vec<SectionCoverage> {
+) -> Vec<GroupCoverage> {
     let mut scheduled: BTreeMap<&str, (usize, u32)> = BTreeMap::new();
     let mut missing: BTreeMap<&str, (usize, u32)> = BTreeMap::new();
 
     for item in resolved_assignments {
-        let entry = scheduled.entry(item.section_id.as_str()).or_insert((0, 0));
+        let entry = scheduled.entry(item.group_id.as_str()).or_insert((0, 0));
         entry.0 += 1;
         entry.1 += item.periods;
     }
 
     for item in unplaced {
-        let entry = missing.entry(item.section_id.as_str()).or_insert((0, 0));
+        let entry = missing.entry(item.group_id.as_str()).or_insert((0, 0));
         entry.0 += 1;
         entry.1 += item.periods;
     }
 
+    let policy = institution.session_policy();
     let mut coverage = Vec::new();
 
-    for section in &institution.sections {
-        let Some(layout) = section.session_layout_with(&institution.session_policy) else {
+    for group in &institution.groups {
+        let Some(layout) = group.session_layout_with(&policy) else {
             continue;
         };
 
         let required_sessions = layout.len();
         let required_periods = layout.iter().sum::<u32>();
         let (scheduled_sessions, scheduled_periods) = scheduled
-            .get(section.id.as_str())
+            .get(group.id.as_str())
             .copied()
             .unwrap_or((0, 0));
         let (unplaced_sessions, unplaced_periods) =
-            missing.get(section.id.as_str()).copied().unwrap_or((0, 0));
+            missing.get(group.id.as_str()).copied().unwrap_or((0, 0));
 
-        coverage.push(SectionCoverage {
-            section_id: section.id.clone(),
-            subject_id: section.subject_id.clone(),
+        coverage.push(GroupCoverage {
+            group_id: group.id.clone(),
+            subject_id: group.subject_id.clone(),
             required_sessions,
             scheduled_sessions,
             unplaced_sessions,

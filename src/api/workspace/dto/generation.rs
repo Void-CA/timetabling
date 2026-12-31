@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
 
 use super::WorkspaceResponse;
@@ -7,17 +5,6 @@ use super::WorkspaceResponse;
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GenerateGroupsRequest {
-    pub expected_revision: u64,
-    pub max_group_size: u32,
-    #[serde(default)]
-    pub group_counts: BTreeMap<String, u32>,
-    #[serde(default)]
-    pub dry_run: bool,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GenerateSectionsRequest {
     pub expected_revision: u64,
     #[serde(default)]
     pub dry_run: bool,

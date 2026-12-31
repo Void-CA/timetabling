@@ -79,6 +79,11 @@ async fn devuelve_el_workspace_ulsa_por_defecto() {
         wednesday["reserved"][0]["purpose"],
         "actividades institucionales"
     );
+
+    let spatial = &json["parameters"]["spatialLayout"];
+    assert_eq!(spatial["canvas"]["width"], 1000);
+    assert_eq!(spatial["canvas"]["height"], 700);
+    assert_eq!(spatial["placements"], json!([]));
 }
 
 #[tokio::test]
@@ -239,14 +244,95 @@ async fn rechaza_escritura_con_revision_obsoleta() {
 }
 
 #[tokio::test]
-async fn actualiza_politica_de_sesiones_configurable() {
+async fn persiste_y_conserva_la_organizacion_espacial() {
+    let app = router();
+    let original = get_workspace(&app).await;
+    let layout = json!({
+        "canvas": { "width": 1000, "height": 700 },
+        "placements": [
+            { "spaceId": "a101", "x": 40, "y": 60, "width": 160, "height": 100 }
+        ]
+    });
+
+    let body = json!({
+        "expectedRevision": original["revision"],
+        "parameters": {
+            "institution": original["parameters"]["institution"],
+            "plan": original["parameters"]["plan"],
+            "spatialLayout": layout,
+        },
+    });
+    let (status, updated) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+    assert_eq!(updated["parameters"]["spatialLayout"], layout);
+    assert_eq!(updated["revision"], 2);
+
+    // Un PUT sin spatialLayout conserva el layout existente.
+    let body = json!({
+        "name": "ULSA con plano",
+        "expectedRevision": updated["revision"],
+        "parameters": {
+            "institution": updated["parameters"]["institution"],
+            "plan": updated["parameters"]["plan"],
+        },
+    });
+    let (status, renamed) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{renamed}");
+    assert_eq!(renamed["parameters"]["spatialLayout"], layout);
+    assert_eq!(renamed["revision"], 3);
+
+    let persisted = get_workspace(&app).await;
+    assert_eq!(persisted["parameters"]["spatialLayout"], layout);
+}
+
+#[tokio::test]
+async fn rechaza_organizacion_espacial_invalida() {
+    let app = router();
+    let original = get_workspace(&app).await;
+
+    let outside_body = json!({
+        "expectedRevision": original["revision"],
+        "parameters": {
+            "institution": original["parameters"]["institution"],
+            "plan": original["parameters"]["plan"],
+            "spatialLayout": {
+                "canvas": { "width": 1000, "height": 700 },
+                "placements": [
+                    { "spaceId": "a101", "x": 950, "y": 10, "width": 100, "height": 50 }
+                ]
+            },
+        },
+    });
+    let (status, error) = request(&app, Method::PUT, "/workspace", Some(outside_body)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(error["error"]["code"], "invalid_spatial_layout");
+
+    let unknown_body = json!({
+        "expectedRevision": original["revision"],
+        "parameters": {
+            "institution": original["parameters"]["institution"],
+            "plan": original["parameters"]["plan"],
+            "spatialLayout": {
+                "canvas": { "width": 1000, "height": 700 },
+                "placements": [
+                    { "spaceId": "inexistente", "x": 10, "y": 10, "width": 50, "height": 50 }
+                ]
+            },
+        },
+    });
+    let (status, error) = request(&app, Method::PUT, "/workspace", Some(unknown_body)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(error["error"]["code"], "invalid_spatial_layout");
+}
+
+#[tokio::test]
+async fn actualiza_el_tamano_maximo_de_grupo() {
     let app = router();
     let original = get_workspace(&app).await;
     let mut institution = original["parameters"]["institution"].clone();
-    assert_eq!(institution["sessionPolicy"]["maxSessionPeriods"], 3);
-    institution["sessionPolicy"]["maxSessionPeriods"] = json!(4);
-    institution["sessionPolicy"]["distinctDaysThreshold"] = Value::Null;
-    institution["sessionPolicy"]["alignedStartPeriods"] = json!([]);
+    assert_eq!(institution["maxGroupSize"], 30);
+    assert!(institution.get("sessionPolicy").is_none());
+    institution["maxGroupSize"] = json!(25);
 
     let body = json!({
         "expectedRevision": original["revision"],
@@ -257,15 +343,5 @@ async fn actualiza_politica_de_sesiones_configurable() {
     });
     let (status, updated) = request(&app, Method::PUT, "/workspace", Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{updated}");
-    assert_eq!(
-        updated["parameters"]["institution"]["sessionPolicy"]["maxSessionPeriods"],
-        4
-    );
-    assert!(
-        updated["parameters"]["institution"]["sessionPolicy"]["distinctDaysThreshold"].is_null()
-    );
-    assert_eq!(
-        updated["parameters"]["institution"]["sessionPolicy"]["alignedStartPeriods"],
-        json!([])
-    );
+    assert_eq!(updated["parameters"]["institution"]["maxGroupSize"], 25);
 }

@@ -30,7 +30,7 @@ impl fmt::Display for ValidationReport {
             lines.extend(self.unplaced.iter().map(|unplaced| {
                 format!(
                     "  - {} sesión #{} ({} períodos)",
-                    unplaced.section_id, unplaced.session_index, unplaced.periods
+                    unplaced.group_id, unplaced.session_index, unplaced.periods
                 )
             }));
         }

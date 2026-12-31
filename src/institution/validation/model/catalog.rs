@@ -11,11 +11,6 @@ pub(super) fn validate_catalog(institution: &Institution, errors: &mut Vec<Model
         .iter()
         .map(|area| area.id.as_str())
         .collect();
-    let cohort_ids: BTreeSet<&str> = institution
-        .cohorts
-        .iter()
-        .map(|cohort| cohort.id.as_str())
-        .collect();
 
     for subject in &institution.subjects {
         if !area_ids.contains(subject.area_id.as_str()) {
@@ -24,19 +19,15 @@ pub(super) fn validate_catalog(institution: &Institution, errors: &mut Vec<Model
                 area_id: subject.area_id.clone(),
             });
         }
-    }
 
-    for group in &institution.student_groups {
-        if group.size == 0 {
-            errors.push(ModelError::ZeroGroupSize {
-                group_id: group.id.clone(),
-            });
-        }
-
-        if !cohort_ids.contains(group.cohort_id.as_str()) {
-            errors.push(ModelError::UnknownCohort {
-                group_id: group.id.clone(),
-                cohort_id: group.cohort_id.clone(),
+        if institution
+            .session_policy()
+            .layout_for(subject.weekly_periods)
+            .is_none()
+        {
+            errors.push(ModelError::InvalidSubjectPeriods {
+                subject_id: subject.id.clone(),
+                weekly_periods: subject.weekly_periods,
             });
         }
     }

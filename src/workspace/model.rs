@@ -2,6 +2,7 @@ use crate::institution::model::Institution;
 use crate::institution::plan::WeeklyPlan;
 
 use super::provenance::ProvenanceRegistry;
+use super::spatial::SpatialLayout;
 
 /// Unidad de trabajo de la aplicación: institución base + plan semanal activo.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -10,6 +11,8 @@ pub struct Workspace {
     pub name: String,
     pub institution: Institution,
     pub plan: WeeklyPlan,
+    #[serde(default)]
+    pub spatial_layout: SpatialLayout,
     #[serde(default)]
     pub provenance: ProvenanceRegistry,
 }
@@ -26,6 +29,7 @@ impl Workspace {
             name: name.into(),
             institution,
             plan,
+            spatial_layout: SpatialLayout::default(),
             provenance: ProvenanceRegistry::new(),
         }
     }

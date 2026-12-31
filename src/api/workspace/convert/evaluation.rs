@@ -1,12 +1,12 @@
 use crate::institution::evaluation::{
-    AvailabilityBoundSummary, DemandSummary, EvaluationReport, SectionCoverage, SlotUsage,
-    SpaceUtilization, TeacherGroupPreference, TeacherLoad, TeacherLoadStatus, TeacherUtilization,
+    AvailabilityBoundSummary, DemandSummary, EvaluationReport, GroupCoverage, SlotUsage,
+    SpaceUtilization, TeacherLoad, TeacherLoadStatus, TeacherUtilization,
 };
 
 use crate::api::workspace::dto::{
-    AvailabilityBoundsResponse, DemandResponse, EvaluationResponse, SectionCoverageResponse,
-    SlotUsageResponse, SpaceUtilizationResponse, TeacherGroupPreferenceResponse,
-    TeacherLoadResponse, TeacherUtilizationResponse,
+    AvailabilityBoundsResponse, DemandResponse, EvaluationResponse, GroupCoverageResponse,
+    SlotUsageResponse, SpaceUtilizationResponse, TeacherLoadResponse,
+    TeacherUtilizationResponse,
 };
 
 pub(crate) fn evaluation_to_dto(report: &EvaluationReport) -> EvaluationResponse {
@@ -16,11 +16,6 @@ pub(crate) fn evaluation_to_dto(report: &EvaluationReport) -> EvaluationResponse
             .teacher_loads
             .iter()
             .map(teacher_load_to_dto)
-            .collect(),
-        teacher_group_preferences: report
-            .teacher_group_preferences
-            .iter()
-            .map(teacher_group_preference_to_dto)
             .collect(),
         coverage: report.coverage.iter().map(coverage_to_dto).collect(),
         space_utilization: report
@@ -64,19 +59,9 @@ fn teacher_load_to_dto(load: &TeacherLoad) -> TeacherLoadResponse {
     }
 }
 
-fn teacher_group_preference_to_dto(
-    preference: &TeacherGroupPreference,
-) -> TeacherGroupPreferenceResponse {
-    TeacherGroupPreferenceResponse {
-        teacher_id: preference.teacher_id.clone(),
-        student_group_id: preference.student_group_id.clone(),
-        subject_ids: preference.subject_ids.clone(),
-    }
-}
-
-fn coverage_to_dto(coverage: &SectionCoverage) -> SectionCoverageResponse {
-    SectionCoverageResponse {
-        section_id: coverage.section_id.clone(),
+fn coverage_to_dto(coverage: &GroupCoverage) -> GroupCoverageResponse {
+    GroupCoverageResponse {
+        group_id: coverage.group_id.clone(),
         subject_id: coverage.subject_id.clone(),
         required_sessions: coverage.required_sessions,
         scheduled_sessions: coverage.scheduled_sessions,

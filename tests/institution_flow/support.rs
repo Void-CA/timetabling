@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use timetabling::institution::{
-    Area, AvailabilityWindow, Cohort, Institution, Section, SessionAssignment, Space, StudentGroup,
-    Subject, Teacher, Violation, WeeklyPlan,
+    Area, AvailabilityWindow, Group, Institution, SessionAssignment, Space, Subject, Teacher,
+    Violation, WeeklyPlan,
 };
 use timetabling::temporal::{
     DTime, DTimeSpan, DayPattern, DayTemplate, ReservedWindow, WeekCalendar, Weekday, break_pause,
@@ -49,13 +49,10 @@ pub(super) fn full_institution() -> Institution {
         .area(Area::new("comp", "Computación").unwrap())
         .area(Area::new("dis", "Diseño").unwrap())
         .area(Area::new("idi", "Idiomas").unwrap())
-        .subject(Subject::new("mate-1", "Matemática I", "mat").unwrap())
-        .subject(Subject::new("prog-1", "Programación I", "comp").unwrap())
-        .subject(Subject::new("dibujo-1", "Dibujo Técnico", "dis").unwrap())
-        .subject(Subject::new("ingles-1", "Inglés I", "idi").unwrap())
-        .cohort(Cohort::new("igi-1", "IGI I año").unwrap())
-        .student_group(StudentGroup::new("igi-1-a", "igi-1", 30).unwrap())
-        .student_group(StudentGroup::new("igi-1-b", "igi-1", 28).unwrap())
+        .subject(Subject::new("mate-1", "Matemática I", "mat", 4, tags(&["aula"])).unwrap())
+        .subject(Subject::new("prog-1", "Programación I", "comp", 3, tags(&["lab", "computo"])).unwrap())
+        .subject(Subject::new("dibujo-1", "Dibujo Técnico", "dis", 4, tags(&["taller", "dibujo"])).unwrap())
+        .subject(Subject::new("ingles-1", "Inglés I", "idi", 6, tags(&["aula"])).unwrap())
         .space(Space::new("a101", "A101", 40, tags(&["aula", "proyector"]), None).unwrap())
         .space(
             Space::new(
@@ -101,36 +98,20 @@ pub(super) fn full_institution() -> Institution {
         )
         .teacher(Teacher::new("t-dibujo", "Docente de Dibujo", tags(&["dis"]), None, None).unwrap())
         .teacher(Teacher::new("t-ingles", "Docente de Inglés", tags(&["idi"]), None, None).unwrap())
-        .section(
-            Section::new(
-                "mate-1-a",
-                "mate-1",
-                vec!["igi-1-a".into()],
-                0,
-                4,
-                Some("t-mate".into()),
-                tags(&["aula"]),
-            )
-            .unwrap(),
+        .group(
+            Group::new("mate-1-G1", "mate-1", "Diurno", 28, 4, Some("t-mate".into()), tags(&["aula"]))
+                .unwrap(),
         )
-        .section(
-            Section::new(
-                "prog-1-a",
-                "prog-1",
-                vec!["igi-1-a".into()],
-                2,
-                3,
-                None,
-                tags(&["lab", "computo"]),
-            )
-            .unwrap(),
+        .group(
+            Group::new("prog-1-G1", "prog-1", "Diurno", 32, 3, None, tags(&["lab", "computo"]))
+                .unwrap(),
         )
-        .section(
-            Section::new(
-                "dibujo-1-a",
+        .group(
+            Group::new(
+                "dibujo-1-G1",
                 "dibujo-1",
-                vec!["igi-1-b".into()],
-                0,
+                "Diurno",
+                28,
                 4,
                 Some("t-dibujo".into()),
                 tags(&["taller", "dibujo"]),
@@ -139,19 +120,9 @@ pub(super) fn full_institution() -> Institution {
             .with_same_day_sessions(true)
             .with_exception_reason("taller de dibujo"),
         )
-        .section(
-            Section::new(
-                "ingles-1-a",
-                "ingles-1",
-                vec!["igi-1-a".into()],
-                0,
-                6,
-                Some("t-ingles".into()),
-                tags(&["aula"]),
-            )
-            .unwrap()
-            .with_session_layout_override(vec![3, 3])
-            .with_exception_reason("excepción de sección"),
+        .group(
+            Group::new("ingles-1-G1", "ingles-1", "Diurno", 30, 6, Some("t-ingles".into()), tags(&["aula"]))
+                .unwrap(),
         )
         .build()
         .unwrap()
@@ -159,11 +130,11 @@ pub(super) fn full_institution() -> Institution {
 
 pub(super) fn full_plan() -> WeeklyPlan {
     WeeklyPlan::new(vec![
-        SessionAssignment::new("mate-1-a", 0, Weekday::Monday, at(8, 0), "a101", "t-mate"),
-        SessionAssignment::new("mate-1-a", 1, Weekday::Tuesday, at(10, 0), "a101", "t-mate"),
-        SessionAssignment::new("prog-1-a", 0, Weekday::Monday, at(13, 0), "lab", "t-mate"),
+        SessionAssignment::new("mate-1-G1", 0, Weekday::Monday, at(8, 0), "a101", "t-mate"),
+        SessionAssignment::new("mate-1-G1", 1, Weekday::Tuesday, at(10, 0), "a101", "t-mate"),
+        SessionAssignment::new("prog-1-G1", 0, Weekday::Monday, at(13, 0), "lab", "t-mate"),
         SessionAssignment::new(
-            "dibujo-1-a",
+            "dibujo-1-G1",
             0,
             Weekday::Thursday,
             at(8, 0),
@@ -171,7 +142,7 @@ pub(super) fn full_plan() -> WeeklyPlan {
             "t-dibujo",
         ),
         SessionAssignment::new(
-            "dibujo-1-a",
+            "dibujo-1-G1",
             1,
             Weekday::Thursday,
             at(10, 0),
@@ -179,7 +150,7 @@ pub(super) fn full_plan() -> WeeklyPlan {
             "t-dibujo",
         ),
         SessionAssignment::new(
-            "ingles-1-a",
+            "ingles-1-G1",
             0,
             Weekday::Wednesday,
             at(8, 50),
@@ -187,7 +158,7 @@ pub(super) fn full_plan() -> WeeklyPlan {
             "t-ingles",
         ),
         SessionAssignment::new(
-            "ingles-1-a",
+            "ingles-1-G1",
             1,
             Weekday::Thursday,
             at(13, 0),
@@ -208,61 +179,27 @@ pub(super) fn conflict_institution() -> Institution {
     Institution::builder(calendar)
         .area(Area::new("mat", "Matemática").unwrap())
         .area(Area::new("comp", "Computación").unwrap())
-        .subject(Subject::new("mate", "Matemática", "mat").unwrap())
-        .subject(Subject::new("prog", "Programación", "comp").unwrap())
-        .cohort(Cohort::new("g1", "Cohorte 1").unwrap())
-        .student_group(StudentGroup::new("g1-a", "g1", 30).unwrap())
+        .subject(Subject::new("mate", "Matemática", "mat", 4, tags(&["aula"])).unwrap())
+        .subject(Subject::new("prog", "Programación", "comp", 3, tags(&["lab", "computo"])).unwrap())
         .space(Space::new("a101", "A101", 40, tags(&["aula"]), None).unwrap())
         .space(Space::new("small", "Aula pequeña", 10, tags(&[]), None).unwrap())
         .teacher(Teacher::new("t2", "Docente", tags(&["mat"]), None, None).unwrap())
         .teacher(Teacher::new("t1", "Docente de Computación", tags(&["comp"]), None, None).unwrap())
-        .section(
-            Section::new(
-                "mates-1",
-                "mate",
-                vec!["g1-a".into()],
-                0,
-                4,
-                Some("t2".into()),
-                tags(&["aula"]),
-            )
-            .unwrap(),
+        .group(
+            Group::new("mates-1", "mate", "Diurno", 30, 4, Some("t2".into()), tags(&["aula"]))
+                .unwrap(),
         )
-        .section(
-            Section::new(
-                "prog-1",
-                "prog",
-                vec!["g1-a".into()],
-                2,
-                3,
-                None,
-                tags(&["lab", "computo"]),
-            )
-            .unwrap(),
+        .group(
+            Group::new("prog-1", "prog", "Diurno", 32, 3, None, tags(&["lab", "computo"]))
+                .unwrap(),
         )
-        .section(
-            Section::new(
-                "reservada-1",
-                "mate",
-                vec!["g1-a".into()],
-                0,
-                2,
-                Some("t2".into()),
-                tags(&["aula"]),
-            )
-            .unwrap(),
+        .group(
+            Group::new("reservada-1", "mate", "Diurno", 30, 2, Some("t2".into()), tags(&["aula"]))
+                .unwrap(),
         )
-        .section(
-            Section::new(
-                "sin-ubicar-1",
-                "prog",
-                vec!["g1-a".into()],
-                0,
-                3,
-                None,
-                tags(&["lab"]),
-            )
-            .unwrap(),
+        .group(
+            Group::new("sin-ubicar-1", "prog", "Diurno", 30, 3, None, tags(&["lab"]))
+                .unwrap(),
         )
         .build()
         .unwrap()

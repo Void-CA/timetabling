@@ -22,7 +22,7 @@ fn evalua_un_plan_completo() {
     let mates = report
         .coverage
         .iter()
-        .find(|section| section.section_id == "mates-1")
+        .find(|group| group.group_id == "mates-1")
         .unwrap();
     assert_eq!(mates.required_sessions, 2);
     assert_eq!(mates.scheduled_sessions, 2);
@@ -33,7 +33,7 @@ fn evalua_un_plan_completo() {
     let prog = report
         .coverage
         .iter()
-        .find(|section| section.section_id == "prog-1")
+        .find(|group| group.group_id == "prog-1")
         .unwrap();
     assert_eq!(prog.required_sessions, 1);
     assert_eq!(prog.scheduled_sessions, 1);
@@ -61,59 +61,7 @@ fn calcula_carga_docente_y_estado() {
     assert_eq!(t2.periods, 4);
     assert_eq!(t2.status, TeacherLoadStatus::WithinRecommended);
 
-    let mut institution = base_institution();
-    institution.load_policy = TeacherLoadPolicy {
-        recommended_weekly_periods: 3,
-        alert_after_weekly_periods: 5,
-    };
-    let report = evaluate_plan(&institution, &valid_plan());
-    let t2 = report
-        .teacher_loads
-        .iter()
-        .find(|load| load.teacher_id == "t2")
-        .unwrap();
-    assert_eq!(t2.status, TeacherLoadStatus::AboveRecommended);
 
-    institution.load_policy = TeacherLoadPolicy {
-        recommended_weekly_periods: 3,
-        alert_after_weekly_periods: 3,
-    };
-    let report = evaluate_plan(&institution, &valid_plan());
-    let t2 = report
-        .teacher_loads
-        .iter()
-        .find(|load| load.teacher_id == "t2")
-        .unwrap();
-    assert_eq!(t2.status, TeacherLoadStatus::Alert);
-}
-
-#[test]
-fn reporta_docente_con_dos_materias_al_mismo_grupo() {
-    let mut institution = base_institution();
-    institution
-        .teachers
-        .iter_mut()
-        .find(|teacher| teacher.id == "t2")
-        .unwrap()
-        .areas
-        .insert("comp".into());
-
-    let plan = WeeklyPlan::new(vec![
-        SessionAssignment::new("mates-1", 0, Weekday::Monday, at(8, 0), "a101", "t2"),
-        SessionAssignment::new("mates-1", 1, Weekday::Tuesday, at(10, 0), "a101", "t2"),
-        SessionAssignment::new("prog-1", 0, Weekday::Monday, at(13, 0), "lab", "t2"),
-    ]);
-    let report = evaluate_plan(&institution, &plan);
-
-    assert!(report.is_valid(), "{:?}", report.validation);
-    assert_eq!(
-        report.teacher_group_preferences,
-        vec![TeacherGroupPreference {
-            teacher_id: "t2".into(),
-            student_group_id: "igi-1-a".into(),
-            subject_ids: vec!["mate".into(), "prog".into()],
-        }]
-    );
 }
 
 #[test]
@@ -124,7 +72,7 @@ fn calcula_cobertura_y_deficit() {
     let prog = report
         .coverage
         .iter()
-        .find(|section| section.section_id == "prog-1")
+        .find(|group| group.group_id == "prog-1")
         .unwrap();
     assert_eq!(prog.required_sessions, 1);
     assert_eq!(prog.scheduled_sessions, 0);
@@ -265,7 +213,7 @@ fn respeta_disponibilidad_en_utilizacion_y_capacidad() {
 #[test]
 fn evaluacion_con_modelo_invalido_no_produce_metricas() {
     let mut institution = base_institution();
-    institution.sections[0].subject_id = "nope".into();
+    institution.groups[0].subject_id = "nope".into();
 
     let report = evaluate_plan(&institution, &valid_plan());
 

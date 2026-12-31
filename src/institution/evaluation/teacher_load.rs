@@ -3,6 +3,9 @@ use std::collections::BTreeMap;
 use crate::institution::model::Institution;
 use crate::institution::validation::ResolvedAssignment;
 
+pub const RECOMMENDED_WEEKLY_PERIODS: u32 = 20;
+pub const ALERT_AFTER_WEEKLY_PERIODS: u32 = 30;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TeacherLoadStatus {
     WithinRecommended,
@@ -27,15 +30,14 @@ pub(super) fn teacher_loads(
         *loads.entry(item.teacher_id.as_str()).or_default() += item.periods;
     }
 
-    let policy = institution.load_policy;
     let mut report: Vec<TeacherLoad> = institution
         .teachers
         .iter()
         .map(|teacher| {
             let periods = loads.get(teacher.id.as_str()).copied().unwrap_or(0);
-            let status = if periods > policy.alert_after_weekly_periods {
+            let status = if periods > ALERT_AFTER_WEEKLY_PERIODS {
                 TeacherLoadStatus::Alert
-            } else if periods > policy.recommended_weekly_periods {
+            } else if periods > RECOMMENDED_WEEKLY_PERIODS {
                 TeacherLoadStatus::AboveRecommended
             } else {
                 TeacherLoadStatus::WithinRecommended

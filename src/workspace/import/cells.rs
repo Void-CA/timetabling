@@ -31,18 +31,6 @@ pub(crate) fn parse_optional_u32(value: &str, column: &str) -> Result<Option<u32
     }
 }
 
-pub(crate) fn parse_bool(value: &str, column: &str) -> Result<bool, ImportIssue> {
-    match value.trim().to_ascii_lowercase().as_str() {
-        "" | "false" | "0" | "no" | "n" => Ok(false),
-        "true" | "1" | "yes" | "si" | "sí" | "s" => Ok(true),
-        _ => Err(ImportIssue {
-            row: None,
-            column: Some(column.to_string()),
-            message: format!("valor booleano inválido: '{value}' (usá true/false)"),
-        }),
-    }
-}
-
 pub(crate) fn parse_list(value: &str) -> Vec<String> {
     value
         .split(['|', ';'])

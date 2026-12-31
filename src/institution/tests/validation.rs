@@ -16,7 +16,7 @@ fn reporta_sesiones_sin_ubicar() {
     assert_eq!(
         report.unplaced,
         vec![UnplacedSession {
-            section_id: "prog-1".into(),
+            group_id: "prog-1".into(),
             session_index: 0,
             periods: 3,
         }]
@@ -25,7 +25,7 @@ fn reporta_sesiones_sin_ubicar() {
 }
 
 #[test]
-fn detecta_solape_de_espacio_y_de_grupo() {
+fn detecta_solape_de_espacio() {
     let mut institution = base_institution();
     institution.spaces.push(Space {
         id: "shared".into(),
@@ -48,13 +48,6 @@ fn detecta_solape_de_espacio_y_de_grupo() {
             kind: OverlapKind::Space(space),
             ..
         } if space == "shared"
-    )));
-    assert!(has_violation(&report, |violation| matches!(
-        violation,
-        Violation::Overlap {
-            kind: OverlapKind::StudentGroup(group),
-            ..
-        } if group == "igi-1-a"
     )));
     assert!(!has_violation(&report, |violation| matches!(
         violation,
@@ -104,11 +97,11 @@ fn rechaza_espacio_sin_capacidad_o_tags() {
     assert!(has_violation(&report, |violation| matches!(
         violation,
         Violation::SpaceTooSmall {
-            section_id,
+            group_id,
             enrollment: 32,
             capacity: 20,
             ..
-        } if section_id == "prog-1"
+        } if group_id == "prog-1"
     )));
     assert!(has_violation(&report, |violation| matches!(
         violation,
@@ -143,9 +136,9 @@ fn rechaza_docente_no_habilitado() {
 fn rechaza_docente_fijo_incorrecto_y_docente_inconsistente() {
     let mut institution = base_institution();
     institution
-        .sections
+        .groups
         .iter_mut()
-        .find(|section| section.id == "mates-1")
+        .find(|group| group.id == "mates-1")
         .unwrap()
         .teacher_id = Some("t1".into());
 
@@ -154,11 +147,11 @@ fn rechaza_docente_fijo_incorrecto_y_docente_inconsistente() {
     assert!(has_violation(&report, |violation| matches!(
         violation,
         Violation::FixedTeacherMismatch {
-            section_id,
+            group_id,
             expected,
             actual,
             ..
-        } if section_id == "mates-1" && expected == "t1" && actual == "t2"
+        } if group_id == "mates-1" && expected == "t1" && actual == "t2"
     )));
 
     let mut institution = base_institution();
@@ -170,9 +163,9 @@ fn rechaza_docente_fijo_incorrecto_y_docente_inconsistente() {
         .areas
         .insert("mat".into());
     institution
-        .sections
+        .groups
         .iter_mut()
-        .find(|section| section.id == "mates-1")
+        .find(|group| group.id == "mates-1")
         .unwrap()
         .teacher_id = None;
 
@@ -185,8 +178,8 @@ fn rechaza_docente_fijo_incorrecto_y_docente_inconsistente() {
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
-        Violation::TeacherInconsistent { section_id, first, second }
-            if section_id == "mates-1" && first == "t2" && second == "t1"
+        Violation::TeacherInconsistent { group_id, first, second }
+            if group_id == "mates-1" && first == "t2" && second == "t1"
     )));
 }
 
@@ -260,22 +253,22 @@ fn rechaza_asignaciones_invalidas_o_duplicadas() {
 
     assert!(has_violation(&report, |violation| matches!(
         violation,
-        Violation::UnknownSection { section_id } if section_id == "ghost"
+        Violation::UnknownGroup { group_id } if group_id == "ghost"
     )));
     assert!(has_violation(&report, |violation| matches!(
         violation,
         Violation::InvalidSessionIndex {
-            section_id,
+            group_id,
             session_index: 9,
             session_count: 2,
-        } if section_id == "mates-1"
+        } if group_id == "mates-1"
     )));
     assert!(has_violation(&report, |violation| matches!(
         violation,
         Violation::DuplicateSession {
-            section_id,
+            group_id,
             session_index: 0,
-        } if section_id == "mates-1"
+        } if group_id == "mates-1"
     )));
     assert_eq!(report.unplaced.len(), 2);
 }

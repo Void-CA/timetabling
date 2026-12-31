@@ -1,6 +1,4 @@
-use timetabling::institution::{
-    TeacherGroupPreference, TeacherLoadStatus, Validator, evaluate_plan,
-};
+use timetabling::institution::{TeacherLoadStatus, Validator, evaluate_plan};
 use timetabling::temporal::Weekday;
 
 use super::support::{at, full_institution, full_plan};
@@ -45,15 +43,6 @@ fn flujo_completo_institucional_valido() {
         .unwrap();
     assert_eq!(unused_load.periods, 0);
     assert_eq!(unused_load.status, TeacherLoadStatus::WithinRecommended);
-
-    assert_eq!(
-        report.teacher_group_preferences,
-        vec![TeacherGroupPreference {
-            teacher_id: "t-mate".into(),
-            student_group_id: "igi-1-a".into(),
-            subject_ids: vec!["mate-1".into(), "prog-1".into()],
-        }]
-    );
 
     // 4 días × 8 bloques - 2 bloques reservados el miércoles = 30 slots.
     assert_eq!(report.slot_usage.len(), 30);

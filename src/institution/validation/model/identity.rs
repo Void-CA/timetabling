@@ -18,32 +18,6 @@ pub(super) fn validate_ids_and_names(institution: &Institution, errors: &mut Vec
         errors,
     );
     check_unique_ids(
-        "program",
-        institution
-            .programs
-            .iter()
-            .map(|program| program.id.as_str()),
-        errors,
-    );
-    check_unique_ids(
-        "study_plan",
-        institution.study_plans.iter().map(|plan| plan.id.as_str()),
-        errors,
-    );
-    check_unique_ids(
-        "cohort",
-        institution.cohorts.iter().map(|cohort| cohort.id.as_str()),
-        errors,
-    );
-    check_unique_ids(
-        "student_group",
-        institution
-            .student_groups
-            .iter()
-            .map(|group| group.id.as_str()),
-        errors,
-    );
-    check_unique_ids(
         "space",
         institution.spaces.iter().map(|space| space.id.as_str()),
         errors,
@@ -57,11 +31,8 @@ pub(super) fn validate_ids_and_names(institution: &Institution, errors: &mut Vec
         errors,
     );
     check_unique_ids(
-        "section",
-        institution
-            .sections
-            .iter()
-            .map(|section| section.id.as_str()),
+        "group",
+        institution.groups.iter().map(|group| group.id.as_str()),
         errors,
     );
 
@@ -75,24 +46,6 @@ pub(super) fn validate_ids_and_names(institution: &Institution, errors: &mut Vec
         "subject",
         &institution.subjects,
         |subject| (&subject.id, &subject.name),
-        errors,
-    );
-    check_names(
-        "program",
-        &institution.programs,
-        |program| (&program.id, &program.name),
-        errors,
-    );
-    check_names(
-        "study_plan",
-        &institution.study_plans,
-        |plan| (&plan.id, &plan.name),
-        errors,
-    );
-    check_names(
-        "cohort",
-        &institution.cohorts,
-        |cohort| (&cohort.id, &cohort.name),
         errors,
     );
     check_names(

@@ -5,8 +5,8 @@ use crate::temporal::{BlockKind, DayPattern, ReservedWindow, WeekCalendar, Weekd
 #[test]
 fn reporta_errores_de_integridad_del_modelo() {
     let mut institution = base_institution();
-    institution.sections[0].subject_id = "nope".into();
-    institution.sections[0].weekly_periods = 7;
+    institution.groups[0].subject_id = "nope".into();
+    institution.groups[0].weekly_periods = 0;
     institution.spaces[0].capacity = 0;
 
     let report = Validator::validate_plan(&institution, &valid_plan());
@@ -21,7 +21,7 @@ fn reporta_errores_de_integridad_del_modelo() {
     assert!(report.model_errors.iter().any(|error| matches!(
         error,
         ModelError::UnsupportedWeeklyPeriods {
-            weekly_periods: 7,
+            weekly_periods: 0,
             ..
         }
     )));
@@ -34,17 +34,8 @@ fn reporta_errores_de_integridad_del_modelo() {
 #[test]
 fn builder_valida_los_parametros_del_modelo() {
     let result = Institution::builder(calendar())
-        .section(
-            Section::new(
-                "ghost",
-                "nope",
-                vec!["missing-group".into()],
-                0,
-                2,
-                None,
-                set(&[]),
-            )
-            .unwrap(),
+        .group(
+            Group::new("ghost", "nope", "Diurno", 20, 2, None, set(&[])).unwrap(),
         )
         .build();
 
@@ -53,10 +44,6 @@ fn builder_valida_los_parametros_del_modelo() {
     assert!(errors.iter().any(|error| matches!(
         error,
         ModelError::UnknownSubject { subject_id, .. } if subject_id == "nope"
-    )));
-    assert!(errors.iter().any(|error| matches!(
-        error,
-        ModelError::UnknownStudentGroup { group_id, .. } if group_id == "missing-group"
     )));
 }
 
@@ -75,28 +62,18 @@ fn construye_institucion_operativamente_inviable_pero_estructuralmente_valida() 
     let institution = Institution::builder(calendar())
         .area(Area::new("mat", "Matemática").unwrap())
         .area(Area::new("comp", "Computación").unwrap())
-        .subject(Subject::new("mate", "Matemática", "mat").unwrap())
-        .cohort(Cohort::new("c1", "Cohorte").unwrap())
-        .student_group(StudentGroup::new("g1", "c1", 50).unwrap())
+        .subject(Subject::new("mate", "Matemática", "mat", 2, ["aula"]).unwrap())
         .space(Space::new("small", "Aula pequeña", 10, set(&["aula"]), None).unwrap())
         .teacher(Teacher::new("t1", "Docente", set(&["comp"]), None, None).unwrap())
-        .section(
-            Section::new(
-                "s1",
-                "mate",
-                vec!["g1".into()],
-                0,
-                2,
-                Some("t1".into()),
-                set(&["aula"]),
-            )
-            .unwrap(),
+        .group(
+            Group::new("g1", "mate", "Diurno", 50, 2, Some("t1".into()), set(&["aula"]))
+                .unwrap(),
         )
         .build()
         .expect("la configuración es estructuralmente válida");
 
     let plan = WeeklyPlan::new(vec![SessionAssignment::new(
-        "s1",
+        "g1",
         0,
         Weekday::Monday,
         at(8, 0),

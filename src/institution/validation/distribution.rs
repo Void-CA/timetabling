@@ -13,25 +13,22 @@ pub(super) fn validate_same_day_distribution(
 ) {
     let mut seen: BTreeSet<(&str, Weekday)> = BTreeSet::new();
     let mut reported: BTreeSet<&str> = BTreeSet::new();
+    let policy = institution.session_policy();
 
     for item in resolved_assignments {
-        let Some(section) = institution.section(&item.section_id) else {
+        let Some(group) = institution.group(&item.group_id) else {
             continue;
         };
 
-        if !institution
-            .session_policy
-            .requires_distinct_days(section.weekly_periods)
-            || section.allow_same_day_sessions
-        {
+        if !policy.requires_distinct_days(group.weekly_periods) || group.allow_same_day_sessions {
             continue;
         }
 
-        if !seen.insert((item.section_id.as_str(), item.weekday))
-            && reported.insert(item.section_id.as_str())
+        if !seen.insert((item.group_id.as_str(), item.weekday))
+            && reported.insert(item.group_id.as_str())
         {
             violations.push(Violation::SameDaySessions {
-                section_id: item.section_id.clone(),
+                group_id: item.group_id.clone(),
                 weekday: item.weekday,
             });
         }

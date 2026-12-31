@@ -16,7 +16,7 @@ fn flujo_con_conflictos_y_deficit() {
     assert_eq!(
         validation.unplaced,
         vec![UnplacedSession {
-            section_id: "sin-ubicar-1".into(),
+            group_id: "sin-ubicar-1".into(),
             session_index: 0,
             periods: 3,
         }]
@@ -24,8 +24,8 @@ fn flujo_con_conflictos_y_deficit() {
 
     assert!(has_violation(&validation, |violation| matches!(
         violation,
-        Violation::SameDaySessions { section_id, weekday: Weekday::Monday }
-            if section_id == "mates-1"
+        Violation::SameDaySessions { group_id, weekday: Weekday::Monday }
+            if group_id == "mates-1"
     )));
     assert!(has_violation(&validation, |violation| matches!(
         violation,
@@ -36,25 +36,18 @@ fn flujo_con_conflictos_y_deficit() {
     )));
     assert!(has_violation(&validation, |violation| matches!(
         violation,
-        Violation::Overlap {
-            kind: OverlapKind::StudentGroup(group),
-            ..
-        } if group == "g1-a"
-    )));
-    assert!(has_violation(&validation, |violation| matches!(
-        violation,
         Violation::SpaceTooSmall {
-            section_id,
+            group_id,
             space_id,
             enrollment: 32,
             capacity: 10,
             ..
-        } if section_id == "prog-1" && space_id == "small"
+        } if group_id == "prog-1" && space_id == "small"
     )));
     assert!(has_violation(&validation, |violation| matches!(
         violation,
-        Violation::MissingRequiredTag { section_id, tag, .. }
-            if section_id == "prog-1" && tag == "lab"
+        Violation::MissingRequiredTag { group_id, tag, .. }
+            if group_id == "prog-1" && tag == "lab"
     )));
     assert!(has_violation(&validation, |violation| matches!(
         violation,
@@ -67,17 +60,17 @@ fn flujo_con_conflictos_y_deficit() {
     assert!(has_violation(&validation, |violation| matches!(
         violation,
         Violation::ReservedWindowOverlap {
-            section_id,
+            group_id,
             weekday: Weekday::Monday,
             purpose,
             ..
-        } if section_id == "reservada-1" && purpose == "actividades institucionales"
+        } if group_id == "reservada-1" && purpose == "actividades institucionales"
     )));
 
     let reservada = report
         .coverage
         .iter()
-        .find(|section| section.section_id == "reservada-1")
+        .find(|group| group.group_id == "reservada-1")
         .unwrap();
     assert_eq!(reservada.scheduled_sessions, 0);
     assert_eq!(reservada.unplaced_sessions, 0);
@@ -86,7 +79,7 @@ fn flujo_con_conflictos_y_deficit() {
     let sin_ubicar = report
         .coverage
         .iter()
-        .find(|section| section.section_id == "sin-ubicar-1")
+        .find(|group| group.group_id == "sin-ubicar-1")
         .unwrap();
     assert_eq!(sin_ubicar.scheduled_sessions, 0);
     assert_eq!(sin_ubicar.unplaced_sessions, 1);

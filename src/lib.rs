@@ -1,3 +1,4 @@
+pub mod acquisition;
 pub mod api;
 pub mod assignment;
 pub mod demo;

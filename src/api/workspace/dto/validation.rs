@@ -12,7 +12,7 @@ pub struct ValidationResponse {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UnplacedSessionResponse {
-    pub section_id: String,
+    pub group_id: String,
     pub session_index: usize,
     pub periods: u32,
 }

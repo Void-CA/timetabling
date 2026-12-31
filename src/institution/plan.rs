@@ -1,9 +1,9 @@
 use crate::temporal::{DTime, Weekday};
 
-/// Asignación concreta de una sesión de una sección.
+/// Asignación concreta de una sesión de un grupo.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SessionAssignment {
-    pub section_id: String,
+    pub group_id: String,
     pub session_index: usize,
     pub weekday: Weekday,
     pub start: DTime,
@@ -13,7 +13,7 @@ pub struct SessionAssignment {
 
 impl SessionAssignment {
     pub fn new(
-        section_id: impl Into<String>,
+        group_id: impl Into<String>,
         session_index: usize,
         weekday: Weekday,
         start: DTime,
@@ -21,7 +21,7 @@ impl SessionAssignment {
         teacher_id: impl Into<String>,
     ) -> Self {
         Self {
-            section_id: section_id.into(),
+            group_id: group_id.into(),
             session_index,
             weekday,
             start,

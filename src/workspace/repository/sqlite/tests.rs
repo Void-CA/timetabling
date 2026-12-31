@@ -27,6 +27,7 @@ fn sqlite_persiste_el_workspace_entre_servicios() {
                 Some("ULSA persistido".to_string()),
                 original.workspace.institution,
                 original.workspace.plan,
+                None,
             )
             .unwrap();
         assert_eq!(updated.revision, 2);
@@ -72,6 +73,7 @@ fn sqlite_rechaza_escritura_con_revision_obsoleta() {
             Some("primera".to_string()),
             original.workspace.institution.clone(),
             original.workspace.plan.clone(),
+            None,
         )
         .unwrap();
     assert_eq!(first.revision, 2);
@@ -83,6 +85,7 @@ fn sqlite_rechaza_escritura_con_revision_obsoleta() {
             Some("segunda".to_string()),
             original.workspace.institution,
             original.workspace.plan,
+            None,
         )
         .unwrap_err();
     assert_eq!(
@@ -135,10 +138,113 @@ fn sqlite_escrituras_concurrentes_no_se_sobrescriben() {
     let _ = std::fs::remove_file(path);
 }
 
+fn legacy_v1_workspace_value() -> serde_json::Value {
+    let seed = ulsa_default_workspace();
+    let mut value = serde_json::to_value(&seed).unwrap();
+    let institution = value
+        .get_mut("institution")
+        .unwrap()
+        .as_object_mut()
+        .unwrap();
+    institution.remove("max_group_size");
+    institution.remove("demands");
+    institution.remove("groups");
+    if let Some(subjects) = institution.get_mut("subjects").and_then(|v| v.as_array_mut()) {
+        for subject in subjects {
+            let object = subject.as_object_mut().unwrap();
+            object.remove("weekly_periods");
+            object.remove("required_tags");
+        }
+    }
+    let mut area_ids: Vec<String> = institution
+        .get("areas")
+        .and_then(|v| v.as_array())
+        .map(|areas| {
+            areas
+                .iter()
+                .filter_map(|area| area.get("id").and_then(|id| id.as_str()).map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    if area_ids.is_empty() {
+        area_ids.push("mat".to_string());
+        institution.insert(
+            "areas".to_string(),
+            serde_json::json!([{ "id": "mat", "name": "Matemática" }]),
+        );
+    }
+    institution.insert(
+        "subjects".to_string(),
+        serde_json::json!([{ "id": "mate-1", "name": "Matemática I", "area_id": area_ids[0] }]),
+    );
+    institution.insert(
+        "programs".to_string(),
+        serde_json::json!([{ "id": "prog", "name": "Programa" }]),
+    );
+    institution.insert("study_plans".to_string(), serde_json::json!([]));
+    institution.insert("curriculum".to_string(), serde_json::json!([]));
+    institution.insert(
+        "cohorts".to_string(),
+        serde_json::json!([{
+            "id": "c1", "name": "Cohorte 1",
+            "study_plan_id": null, "level": null, "students": null
+        }]),
+    );
+    institution.insert(
+        "student_groups".to_string(),
+        serde_json::json!([{ "id": "g1", "cohort_id": "c1", "size": 30 }]),
+    );
+    institution.insert(
+        "sections".to_string(),
+        serde_json::json!([{
+            "id": "mate-1-a",
+            "subject_id": "mate-1",
+            "student_group_ids": ["g1"],
+            "irregular_students": 2,
+            "weekly_periods": 4,
+            "teacher_id": null,
+            "required_tags": ["aula"],
+            "session_layout_override": null,
+            "allow_same_day_sessions": false,
+            "exception_reason": null
+        }]),
+    );
+    institution.insert(
+        "session_policy".to_string(),
+        serde_json::json!({
+            "max_session_periods": 3,
+            "aligned_start_periods": [2],
+            "allow_break_crossing": true,
+            "allow_eating_break_crossing": false,
+            "distinct_days_threshold": 3
+        }),
+    );
+    institution.insert(
+        "load_policy".to_string(),
+        serde_json::json!({ "recommended_weekly_periods": 20, "alert_after_weekly_periods": 30 }),
+    );
+    let mut plan_value = serde_json::to_value(&seed.plan).unwrap();
+    let mut assignment = plan_value["assignments"][0].clone();
+    {
+        let object = assignment.as_object_mut().unwrap();
+        let group_id = object.remove("group_id").unwrap();
+        object.insert("section_id".to_string(), group_id);
+        object.insert(
+            "section_id".to_string(),
+            serde_json::json!("mate-1-a"),
+        );
+    }
+    value.as_object_mut().unwrap().insert(
+        "plan".to_string(),
+        serde_json::json!({ "assignments": [assignment] }),
+    );
+    value
+}
+
 #[test]
 fn sqlite_migra_payload_legacy_de_forma_reproducible() {
     let path = temp_database_path();
-    let legacy = ulsa_default_workspace();
+    let value = legacy_v1_workspace_value();
 
     {
         let connection = Connection::open(&path).unwrap();
@@ -152,13 +258,11 @@ fn sqlite_migra_payload_legacy_de_forma_reproducible() {
                 );",
             )
             .unwrap();
-        let mut value = serde_json::to_value(&legacy).unwrap();
-        value.as_object_mut().unwrap().remove("provenance");
         let payload = serde_json::to_string(&value).unwrap();
         connection
             .execute(
                 "INSERT INTO workspaces (id, name, payload) VALUES (?1, ?2, ?3)",
-                params![DEFAULT_WORKSPACE_ID, &legacy.name, payload],
+                params![DEFAULT_WORKSPACE_ID, &value["name"].as_str().unwrap(), payload],
             )
             .unwrap();
     }
@@ -168,9 +272,21 @@ fn sqlite_migra_payload_legacy_de_forma_reproducible() {
         service.get(DEFAULT_WORKSPACE_ID).unwrap()
     };
     assert_eq!(first.revision, 1);
-    assert!(first.workspace.provenance.is_empty());
-    assert_eq!(first.workspace.institution, legacy.institution);
-    assert_eq!(first.workspace.plan, legacy.plan);
+    assert_eq!(first.workspace.institution.groups.len(), 1);
+    let group = &first.workspace.institution.groups[0];
+    assert_eq!(group.id, "mate-1-a");
+    assert_eq!(group.shift, "Diurno");
+    assert_eq!(group.students, 32);
+    assert_eq!(first.workspace.plan.assignments()[0].group_id, "mate-1-a");
+    assert_eq!(
+        first.workspace.institution.demand("mate-1", "Diurno").unwrap().students,
+        32
+    );
+    assert_eq!(first.workspace.institution.max_group_size, 30);
+    let serialized = serde_json::to_value(&first.workspace.institution).unwrap();
+    assert!(serialized.get("sections").is_none());
+    assert!(serialized.get("cohorts").is_none());
+    assert!(serialized.get("programs").is_none());
 
     let second = {
         let service = WorkspaceService::with_sqlite(&path).unwrap();
@@ -182,32 +298,9 @@ fn sqlite_migra_payload_legacy_de_forma_reproducible() {
 }
 
 #[test]
-fn sqlite_carga_payload_v1_anterior_sin_campos_academicos() {
-    use crate::institution::model::SessionPolicy;
-
+fn sqlite_carga_payload_v1_con_envelope() {
     let path = temp_database_path();
-    let seed = ulsa_default_workspace();
-    let mut value = serde_json::to_value(&seed).unwrap();
-    let institution = value
-        .get_mut("institution")
-        .unwrap()
-        .as_object_mut()
-        .unwrap();
-    institution.remove("programs");
-    institution.remove("study_plans");
-    institution.remove("curriculum");
-    institution.remove("session_policy");
-    if let Some(cohorts) = institution
-        .get_mut("cohorts")
-        .and_then(|value| value.as_array_mut())
-    {
-        for cohort in cohorts {
-            let object = cohort.as_object_mut().unwrap();
-            object.remove("study_plan_id");
-            object.remove("level");
-            object.remove("students");
-        }
-    }
+    let value = legacy_v1_workspace_value();
     let document = serde_json::json!({
         "schemaVersion": 1,
         "revision": 1,
@@ -233,27 +326,19 @@ fn sqlite_carga_payload_v1_anterior_sin_campos_academicos() {
             .execute(
                 "INSERT INTO workspaces (id, name, payload, schema_version, revision)
                  VALUES (?1, ?2, ?3, 1, 1)",
-                params![DEFAULT_WORKSPACE_ID, &seed.name, payload],
+                params![DEFAULT_WORKSPACE_ID, "legacy", payload],
             )
             .unwrap();
     }
 
     let service = WorkspaceService::with_sqlite(&path).unwrap();
     let loaded = service.get(DEFAULT_WORKSPACE_ID).unwrap();
-    assert!(loaded.workspace.institution.programs.is_empty());
-    assert!(loaded.workspace.institution.study_plans.is_empty());
-    assert!(loaded.workspace.institution.curriculum.is_empty());
+    assert_eq!(loaded.workspace.institution.groups.len(), 1);
+    assert_eq!(loaded.workspace.institution.groups[0].id, "mate-1-a");
     assert_eq!(
-        loaded.workspace.institution.session_policy,
-        SessionPolicy::default()
+        loaded.workspace.spatial_layout,
+        crate::workspace::SpatialLayout::default()
     );
-    assert!(
-        loaded.workspace.institution.cohorts[0]
-            .study_plan_id
-            .is_none()
-    );
-    assert!(loaded.workspace.institution.cohorts[0].level.is_none());
-    assert!(loaded.workspace.institution.cohorts[0].students.is_none());
 
     let _ = std::fs::remove_file(path);
 }

@@ -15,7 +15,7 @@ pub(crate) fn validation_to_dto(report: &ValidationReport) -> ValidationResponse
             .unplaced
             .iter()
             .map(|unplaced| UnplacedSessionResponse {
-                section_id: unplaced.section_id.clone(),
+                group_id: unplaced.group_id.clone(),
                 session_index: unplaced.session_index,
                 periods: unplaced.periods,
             })

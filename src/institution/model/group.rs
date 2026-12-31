@@ -5,14 +5,20 @@ use crate::institution::error::ModelError;
 use super::identity::non_empty_id;
 use super::session_policy::SessionPolicy;
 
+/// Grupo ofertado de una materia: la unidad programable y exportable de la oferta.
+///
+/// Reemplaza la antigua separación entre sección y grupo de estudiantes: el
+/// grupo es un cupo de una materia en un turno, con su docente y sesiones.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct Section {
+pub struct Group {
     pub id: String,
     pub subject_id: String,
-    pub student_group_ids: Vec<String>,
-    pub irregular_students: u32,
+    #[serde(default)]
+    pub shift: String,
+    pub students: u32,
     pub weekly_periods: u32,
     pub teacher_id: Option<String>,
+    #[serde(default)]
     pub required_tags: BTreeSet<String>,
     /// Excepción explícita al patrón institucional de sesiones.
     pub session_layout_override: Option<Vec<u32>>,
@@ -21,28 +27,23 @@ pub struct Section {
     pub exception_reason: Option<String>,
 }
 
-impl Section {
+impl Group {
     pub fn new(
         id: impl Into<String>,
         subject_id: impl Into<String>,
-        student_group_ids: Vec<String>,
-        irregular_students: u32,
+        shift: impl Into<String>,
+        students: u32,
         weekly_periods: u32,
         teacher_id: Option<String>,
         required_tags: impl IntoIterator<Item = impl Into<String>>,
     ) -> Result<Self, ModelError> {
-        let id = non_empty_id("section", id)?;
-        let subject_id = subject_id.into();
-
-        if student_group_ids.is_empty() && irregular_students == 0 {
-            return Err(ModelError::EmptySectionEnrollment { section_id: id });
-        }
+        let id = non_empty_id("group", id)?;
 
         Ok(Self {
             id,
-            subject_id,
-            student_group_ids,
-            irregular_students,
+            subject_id: subject_id.into(),
+            shift: shift.into().trim().to_string(),
+            students,
             weekly_periods,
             teacher_id,
             required_tags: required_tags.into_iter().map(Into::into).collect(),
@@ -67,14 +68,10 @@ impl Section {
         self
     }
 
-    /// Cantidad de períodos de cada sesión semanal usando una política
-    /// institucional explícita.
     pub fn session_layout_with(&self, policy: &SessionPolicy) -> Option<Vec<u32>> {
         policy.resolve_layout(self)
     }
 
-    /// Cantidad de períodos de cada sesión semanal usando el perfil ULSA por
-    /// defecto. Preferir `session_layout_with` cuando exista una institución.
     pub fn session_layout(&self) -> Option<Vec<u32>> {
         self.session_layout_with(&SessionPolicy::default())
     }

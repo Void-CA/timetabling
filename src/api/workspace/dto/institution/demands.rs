@@ -2,13 +2,21 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SectionDto {
+pub struct DemandDto {
+    pub subject_id: String,
+    #[serde(default)]
+    pub shift: String,
+    pub students: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupDto {
     pub id: String,
     pub subject_id: String,
     #[serde(default)]
-    pub student_group_ids: Vec<String>,
-    #[serde(default)]
-    pub irregular_students: u32,
+    pub shift: String,
+    pub students: u32,
     pub weekly_periods: u32,
     #[serde(default)]
     pub teacher_id: Option<String>,

@@ -1,4 +1,4 @@
-use crate::institution::model::{Section, SessionPolicy};
+use crate::institution::model::{Group, SessionPolicy};
 use crate::institution::plan::SessionAssignment;
 use crate::temporal::{BlockKind, DTime, DaySchedule, WeekCalendar, Weekday};
 
@@ -85,8 +85,8 @@ fn resolve_session_span_in_day(
             }
         } else {
             match block.kind() {
-                BlockKind::Break if policy.allow_break_crossing => {}
-                BlockKind::EatingBreak if policy.allow_eating_break_crossing => {}
+                BlockKind::Break if SessionPolicy::ALLOW_BREAK_CROSSING => {}
+                BlockKind::EatingBreak if SessionPolicy::ALLOW_EATING_BREAK_CROSSING => {}
                 kind => {
                     return Err(SessionSpanError::ForbiddenPause {
                         kind,
@@ -102,7 +102,7 @@ fn resolve_session_span_in_day(
 }
 
 pub(super) fn push_session_span_violation(
-    section: &Section,
+    group: &Group,
     assignment: &SessionAssignment,
     periods: u32,
     error: SessionSpanError,
@@ -110,18 +110,18 @@ pub(super) fn push_session_span_violation(
 ) {
     match error {
         SessionSpanError::DayNotConfigured => violations.push(Violation::DayNotConfigured {
-            section_id: section.id.clone(),
+            group_id: group.id.clone(),
             session_index: assignment.session_index,
             weekday: assignment.weekday,
         }),
         SessionSpanError::InvalidStart => violations.push(Violation::InvalidStart {
-            section_id: section.id.clone(),
+            group_id: group.id.clone(),
             session_index: assignment.session_index,
             weekday: assignment.weekday,
             start: assignment.start,
         }),
         SessionSpanError::UnalignedStart => violations.push(Violation::UnalignedStart {
-            section_id: section.id.clone(),
+            group_id: group.id.clone(),
             session_index: assignment.session_index,
             weekday: assignment.weekday,
             start: assignment.start,
@@ -131,7 +131,7 @@ pub(super) fn push_session_span_violation(
             start: pause_start,
             end: pause_end,
         } => violations.push(Violation::ForbiddenPause {
-            section_id: section.id.clone(),
+            group_id: group.id.clone(),
             session_index: assignment.session_index,
             weekday: assignment.weekday,
             start: assignment.start,
@@ -140,7 +140,7 @@ pub(super) fn push_session_span_violation(
             pause_end,
         }),
         SessionSpanError::NotEnoughDayLeft => violations.push(Violation::NotEnoughDayLeft {
-            section_id: section.id.clone(),
+            group_id: group.id.clone(),
             session_index: assignment.session_index,
             weekday: assignment.weekday,
             start: assignment.start,

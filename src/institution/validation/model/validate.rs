@@ -1,11 +1,7 @@
 use crate::institution::error::ModelError;
 use crate::institution::model::Institution;
 
-use super::academic;
-use super::catalog;
-use super::identity;
-use super::reserved;
-use super::sections;
+use super::{catalog, demands, groups, identity, reserved};
 
 pub(crate) fn validate_model(institution: &Institution) -> Vec<ModelError> {
     let mut errors = Vec::new();
@@ -14,11 +10,15 @@ pub(crate) fn validate_model(institution: &Institution) -> Vec<ModelError> {
         errors.push(ModelError::EmptyCalendar);
     }
 
+    if institution.max_group_size == 0 {
+        errors.push(ModelError::InvalidMaxGroupSize);
+    }
+
     reserved::validate_reserved_windows(institution, &mut errors);
     identity::validate_ids_and_names(institution, &mut errors);
     catalog::validate_catalog(institution, &mut errors);
-    academic::validate_academic(institution, &mut errors);
-    sections::validate_sections(institution, &mut errors);
+    demands::validate_demands(institution, &mut errors);
+    groups::validate_groups(institution, &mut errors);
 
     errors
 }

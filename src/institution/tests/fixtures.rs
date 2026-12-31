@@ -32,39 +32,22 @@ pub(super) fn calendar() -> WeekCalendar {
 
 pub(super) fn base_institution() -> Institution {
     Institution::builder(calendar())
+        .max_group_size(30)
         .area(Area::new("comp", "Computación").unwrap())
         .area(Area::new("mat", "Matemática").unwrap())
-        .subject(Subject::new("prog", "Programación", "comp").unwrap())
-        .subject(Subject::new("mate", "Matemática", "mat").unwrap())
-        .cohort(Cohort::new("igi-1", "IGI I año").unwrap())
-        .student_group(StudentGroup::new("igi-1-a", "igi-1", 30).unwrap())
+        .subject(Subject::new("prog", "Programación", "comp", 3, ["lab", "computo"]).unwrap())
+        .subject(Subject::new("mate", "Matemática", "mat", 4, ["aula"]).unwrap())
         .space(Space::new("a101", "A101", 40, set(&["aula", "proyector"]), None).unwrap())
         .space(Space::new("lab", "Laboratorio", 35, set(&["lab", "computo"]), None).unwrap())
         .teacher(Teacher::new("t1", "Ana", set(&["comp"]), None, None).unwrap())
         .teacher(Teacher::new("t2", "Luis", set(&["mat"]), None, None).unwrap())
-        .section(
-            Section::new(
-                "mates-1",
-                "mate",
-                vec!["igi-1-a".into()],
-                0,
-                4,
-                Some("t2".into()),
-                set(&["aula"]),
-            )
-            .unwrap(),
+        .group(
+            Group::new("mates-1", "mate", "Diurno", 30, 4, Some("t2".into()), set(&["aula"]))
+                .unwrap(),
         )
-        .section(
-            Section::new(
-                "prog-1",
-                "prog",
-                vec!["igi-1-a".into()],
-                2,
-                3,
-                None,
-                set(&["lab", "computo"]),
-            )
-            .unwrap(),
+        .group(
+            Group::new("prog-1", "prog", "Diurno", 32, 3, None, set(&["lab", "computo"]))
+                .unwrap(),
         )
         .build()
         .unwrap()

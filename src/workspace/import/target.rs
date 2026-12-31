@@ -4,10 +4,7 @@ pub enum ImportTarget {
     Subjects,
     Spaces,
     Teachers,
-    Programs,
-    StudyPlans,
-    Curriculum,
-    Cohorts,
+    Demands,
 }
 
 impl ImportTarget {
@@ -17,12 +14,9 @@ impl ImportTarget {
             "subjects" => Ok(Self::Subjects),
             "spaces" => Ok(Self::Spaces),
             "teachers" => Ok(Self::Teachers),
-            "programs" => Ok(Self::Programs),
-            "study_plans" | "studyplans" | "plans" => Ok(Self::StudyPlans),
-            "curriculum" => Ok(Self::Curriculum),
-            "cohorts" => Ok(Self::Cohorts),
+            "demands" => Ok(Self::Demands),
             other => Err(format!(
-                "destino de importación inválido: '{other}' (usá areas, subjects, spaces, teachers, programs, study_plans, curriculum o cohorts)"
+                "destino de importación inválido: '{other}' (usá areas, subjects, spaces, teachers o demands)"
             )),
         }
     }
@@ -33,30 +27,17 @@ impl ImportTarget {
             Self::Subjects => "subjects",
             Self::Spaces => "spaces",
             Self::Teachers => "teachers",
-            Self::Programs => "programs",
-            Self::StudyPlans => "study_plans",
-            Self::Curriculum => "curriculum",
-            Self::Cohorts => "cohorts",
+            Self::Demands => "demands",
         }
     }
 
     pub(super) fn required_columns(self) -> &'static [&'static str] {
         match self {
             Self::Areas => &["id", "name"],
-            Self::Subjects => &["id", "name", "area_id"],
+            Self::Subjects => &["id", "name", "area_id", "weekly_periods"],
             Self::Spaces => &["id", "name", "capacity", "tags"],
             Self::Teachers => &["id", "name", "areas", "max_weekly_periods"],
-            Self::Programs => &["id", "name"],
-            Self::StudyPlans => &["id", "program_id", "name", "levels"],
-            Self::Curriculum => &[
-                "study_plan_id",
-                "level",
-                "subject_id",
-                "weekly_periods",
-                "required_tags",
-                "split_by_group",
-            ],
-            Self::Cohorts => &["id", "name", "study_plan_id", "level", "students"],
+            Self::Demands => &["subject_id", "shift", "students"],
         }
     }
 }

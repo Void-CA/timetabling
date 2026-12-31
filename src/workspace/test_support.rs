@@ -2,9 +2,7 @@ use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::*;
-use crate::institution::model::{
-    Area, Cohort, CurriculumEntry, Institution, Program, Space, StudyPlan, Subject, Teacher,
-};
+use crate::institution::model::{Area, Demand, Institution, Space, Subject, Teacher};
 use crate::institution::plan::WeeklyPlan;
 use crate::temporal::{
     DTime, DTimeSpan, DayPattern, DayTemplate, WeekCalendar, Weekday, break_pause,
@@ -33,29 +31,13 @@ pub(crate) fn calendar_week() -> WeekCalendar {
 
 pub(crate) fn flow_workspace() -> Workspace {
     let institution = Institution::builder(calendar_week())
+        .max_group_size(20)
         .area(Area::new("mat", "Matemática").unwrap())
         .area(Area::new("comp", "Computación").unwrap())
-        .subject(Subject::new("mate", "Matemática", "mat").unwrap())
-        .subject(Subject::new("prog", "Programación", "comp").unwrap())
-        .program(Program::new("prog-igi", "Programa").unwrap())
-        .study_plan(
-            StudyPlan::new(
-                "plan",
-                "prog-igi",
-                "Plan",
-                vec!["Nivel 1".into(), "Nivel 2".into()],
-            )
-            .unwrap(),
-        )
-        .curriculum_entry(CurriculumEntry::new("plan", 1, "mate", 4, ["aula"], false))
-        .curriculum_entry(CurriculumEntry::new("plan", 1, "prog", 3, ["lab"], true))
-        .curriculum_entry(CurriculumEntry::new("plan", 2, "mate", 2, ["aula"], false))
-        .cohort(
-            Cohort::new("c1", "Cohorte 1")
-                .unwrap()
-                .with_study_plan("plan", 1)
-                .with_students(125),
-        )
+        .subject(Subject::new("mate", "Matemática", "mat", 4, ["aula"]).unwrap())
+        .subject(Subject::new("prog", "Programación", "comp", 3, ["lab"]).unwrap())
+        .demand(Demand::new("mate", "Diurno", 60))
+        .demand(Demand::new("prog", "Diurno", 25))
         .space(Space::new("a101", "A101", 40, ["aula"], None).unwrap())
         .teacher(Teacher::new("t1", "Docente", ["mat", "comp"], None, None).unwrap())
         .build()

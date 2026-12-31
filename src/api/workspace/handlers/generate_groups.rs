@@ -3,7 +3,7 @@ use axum::extract::State;
 
 use crate::api::error::ApiError;
 use crate::api::state::ApiState;
-use crate::workspace::{DEFAULT_WORKSPACE_ID, GroupGenerationOptions, generate_groups};
+use crate::workspace::{DEFAULT_WORKSPACE_ID, generate_groups};
 
 use super::super::convert::{preview_to_dto, workspace_response};
 use super::super::dto::{GenerateGroupsRequest, GenerationResponse};
@@ -19,11 +19,7 @@ pub(crate) async fn generate_groups_handler(
         .get(DEFAULT_WORKSPACE_ID)
         .map_err(map_workspace_error)?;
     ensure_revision(&record, request.expected_revision, request.dry_run)?;
-    let options = GroupGenerationOptions {
-        max_group_size: request.max_group_size,
-        group_counts: request.group_counts,
-    };
-    let (candidate, preview) = generate_groups(&record.workspace, &options)
+    let (candidate, preview) = generate_groups(&record.workspace)
         .map_err(|message| ApiError::validation("invalid_generation", message, "generateGroups"))?;
 
     let final_record = if request.dry_run || preview.changes.is_empty() {

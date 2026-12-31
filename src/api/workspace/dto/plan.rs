@@ -10,7 +10,7 @@ pub struct WeeklyPlanDto {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionAssignmentDto {
-    pub section_id: String,
+    pub group_id: String,
     pub session_index: usize,
     pub weekday: String,
     pub start: String,

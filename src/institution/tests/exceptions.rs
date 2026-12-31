@@ -5,9 +5,9 @@ use crate::temporal::{ReservedWindow, Weekday};
 fn valida_excepcion_de_sesiones_el_mismo_dia() {
     let mut institution = base_institution();
     institution
-        .sections
+        .groups
         .iter_mut()
-        .find(|section| section.id == "mates-1")
+        .find(|group| group.id == "mates-1")
         .unwrap()
         .allow_same_day_sessions = true;
 
@@ -24,19 +24,19 @@ fn valida_excepcion_de_sesiones_el_mismo_dia() {
 #[test]
 fn valida_override_de_seis_periodos_en_dos_sesiones_de_tres() {
     let mut institution = base_institution();
-    let extra = Section::new(
+    let extra = Group::new(
         "ingles-1",
         "mate",
-        vec!["igi-1-a".into()],
-        0,
+        "Diurno",
+        20,
         6,
         Some("t2".into()),
         set(&["aula"]),
     )
     .unwrap()
     .with_session_layout_override(vec![3, 3])
-    .with_exception_reason("excepción de sección");
-    institution.sections.push(extra);
+    .with_exception_reason("excepción de grupo");
+    institution.groups.push(extra);
 
     let mut assignments = valid_plan().assignments().to_vec();
     assignments.push(SessionAssignment::new(
@@ -75,11 +75,11 @@ fn rechaza_sesion_en_bloque_reservado() {
     assert!(has_violation(&report, |violation| matches!(
         violation,
         Violation::ReservedWindowOverlap {
-            section_id,
+            group_id,
             weekday: Weekday::Monday,
             purpose,
             ..
-        } if section_id == "prog-1" && purpose == "actividades institucionales"
+        } if group_id == "prog-1" && purpose == "actividades institucionales"
     )));
     assert!(!report.is_valid());
 }

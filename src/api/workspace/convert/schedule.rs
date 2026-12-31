@@ -12,18 +12,18 @@ pub(crate) fn schedule_to_dto(workspace: &Workspace) -> Vec<ScheduleEntryRespons
         usize,
         ScheduleEntryResponse,
     )> = Vec::new();
+    let policy = workspace.institution.session_policy();
 
     for assignment in workspace.plan.assignments() {
-        let section = workspace.institution.section(&assignment.section_id);
-        let policy = &workspace.institution.session_policy;
-        let periods = section
-            .and_then(|section| section.session_layout_with(policy))
+        let group = workspace.institution.group(&assignment.group_id);
+        let periods = group
+            .and_then(|group| group.session_layout_with(&policy))
             .and_then(|layout| layout.get(assignment.session_index).copied());
         let end = periods
             .and_then(|periods| {
                 resolve_session_span_bounds(
                     &workspace.institution.calendar,
-                    policy,
+                    &policy,
                     assignment.weekday,
                     assignment.start,
                     periods,
@@ -32,8 +32,8 @@ pub(crate) fn schedule_to_dto(workspace: &Workspace) -> Vec<ScheduleEntryRespons
             .map(|(_, end)| end.to_string());
 
         let entry = ScheduleEntryResponse {
-            section_id: assignment.section_id.clone(),
-            subject_id: section.map(|section| section.subject_id.clone()),
+            group_id: assignment.group_id.clone(),
+            subject_id: group.map(|group| group.subject_id.clone()),
             session_index: assignment.session_index,
             weekday: assignment.weekday.name().to_string(),
             start: assignment.start.to_string(),
@@ -41,15 +41,12 @@ pub(crate) fn schedule_to_dto(workspace: &Workspace) -> Vec<ScheduleEntryRespons
             periods,
             space_id: assignment.space_id.clone(),
             teacher_id: assignment.teacher_id.clone(),
-            group_ids: section
-                .map(|section| section.student_group_ids.clone())
-                .unwrap_or_default(),
         };
 
         entries.push((
             assignment.weekday,
             assignment.start,
-            assignment.section_id.clone(),
+            assignment.group_id.clone(),
             assignment.session_index,
             entry,
         ));

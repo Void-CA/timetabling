@@ -5,8 +5,7 @@ use serde::Serialize;
 pub struct EvaluationResponse {
     pub demand: DemandResponse,
     pub teacher_loads: Vec<TeacherLoadResponse>,
-    pub teacher_group_preferences: Vec<TeacherGroupPreferenceResponse>,
-    pub coverage: Vec<SectionCoverageResponse>,
+    pub coverage: Vec<GroupCoverageResponse>,
     pub space_utilization: Vec<SpaceUtilizationResponse>,
     pub teacher_utilization: Vec<TeacherUtilizationResponse>,
     pub slot_usage: Vec<SlotUsageResponse>,
@@ -35,16 +34,8 @@ pub struct TeacherLoadResponse {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct TeacherGroupPreferenceResponse {
-    pub teacher_id: String,
-    pub student_group_id: String,
-    pub subject_ids: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SectionCoverageResponse {
-    pub section_id: String,
+pub struct GroupCoverageResponse {
+    pub group_id: String,
     pub subject_id: String,
     pub required_sessions: usize,
     pub scheduled_sessions: usize,

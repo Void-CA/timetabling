@@ -1,8 +1,7 @@
 use crate::temporal::WeekCalendar;
 
 use super::model::{
-    Area, Cohort, CurriculumEntry, Institution, Program, Section, SessionPolicy, Space,
-    StudentGroup, StudyPlan, Subject, Teacher, TeacherLoadPolicy,
+    Area, Demand, Group, Institution, Space, Subject, Teacher, default_max_group_size,
 };
 use super::validation::{ModelError, Validator};
 
@@ -12,46 +11,31 @@ use super::validation::{ModelError, Validator};
 #[derive(Debug, Clone)]
 pub struct InstitutionBuilder {
     calendar: WeekCalendar,
+    max_group_size: u32,
     areas: Vec<Area>,
     subjects: Vec<Subject>,
-    programs: Vec<Program>,
-    study_plans: Vec<StudyPlan>,
-    curriculum: Vec<CurriculumEntry>,
-    cohorts: Vec<Cohort>,
-    student_groups: Vec<StudentGroup>,
     spaces: Vec<Space>,
     teachers: Vec<Teacher>,
-    sections: Vec<Section>,
-    session_policy: SessionPolicy,
-    load_policy: TeacherLoadPolicy,
+    demands: Vec<Demand>,
+    groups: Vec<Group>,
 }
 
 impl InstitutionBuilder {
     pub fn new(calendar: WeekCalendar) -> Self {
         Self {
             calendar,
+            max_group_size: default_max_group_size(),
             areas: Vec::new(),
             subjects: Vec::new(),
-            programs: Vec::new(),
-            study_plans: Vec::new(),
-            curriculum: Vec::new(),
-            cohorts: Vec::new(),
-            student_groups: Vec::new(),
             spaces: Vec::new(),
             teachers: Vec::new(),
-            sections: Vec::new(),
-            session_policy: SessionPolicy::default(),
-            load_policy: TeacherLoadPolicy::default(),
+            demands: Vec::new(),
+            groups: Vec::new(),
         }
     }
 
-    pub fn session_policy(mut self, policy: SessionPolicy) -> Self {
-        self.session_policy = policy;
-        self
-    }
-
-    pub fn load_policy(mut self, policy: TeacherLoadPolicy) -> Self {
-        self.load_policy = policy;
+    pub fn max_group_size(mut self, max_group_size: u32) -> Self {
+        self.max_group_size = max_group_size;
         self
     }
 
@@ -65,31 +49,6 @@ impl InstitutionBuilder {
         self
     }
 
-    pub fn program(mut self, program: Program) -> Self {
-        self.programs.push(program);
-        self
-    }
-
-    pub fn study_plan(mut self, study_plan: StudyPlan) -> Self {
-        self.study_plans.push(study_plan);
-        self
-    }
-
-    pub fn curriculum_entry(mut self, entry: CurriculumEntry) -> Self {
-        self.curriculum.push(entry);
-        self
-    }
-
-    pub fn cohort(mut self, cohort: Cohort) -> Self {
-        self.cohorts.push(cohort);
-        self
-    }
-
-    pub fn student_group(mut self, student_group: StudentGroup) -> Self {
-        self.student_groups.push(student_group);
-        self
-    }
-
     pub fn space(mut self, space: Space) -> Self {
         self.spaces.push(space);
         self
@@ -100,26 +59,26 @@ impl InstitutionBuilder {
         self
     }
 
-    pub fn section(mut self, section: Section) -> Self {
-        self.sections.push(section);
+    pub fn demand(mut self, demand: Demand) -> Self {
+        self.demands.push(demand);
+        self
+    }
+
+    pub fn group(mut self, group: Group) -> Self {
+        self.groups.push(group);
         self
     }
 
     pub fn build(self) -> Result<Institution, Vec<ModelError>> {
         let institution = Institution {
             calendar: self.calendar,
+            max_group_size: self.max_group_size,
             areas: self.areas,
             subjects: self.subjects,
-            programs: self.programs,
-            study_plans: self.study_plans,
-            curriculum: self.curriculum,
-            cohorts: self.cohorts,
-            student_groups: self.student_groups,
             spaces: self.spaces,
             teachers: self.teachers,
-            sections: self.sections,
-            session_policy: self.session_policy,
-            load_policy: self.load_policy,
+            demands: self.demands,
+            groups: self.groups,
         };
 
         let errors = Validator::validate_model(&institution);

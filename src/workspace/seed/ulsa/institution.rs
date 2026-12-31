@@ -1,5 +1,5 @@
 use crate::institution::model::{
-    Area, AvailabilityWindow, Cohort, Institution, Section, Space, StudentGroup, Subject, Teacher,
+    Area, AvailabilityWindow, Demand, Group, Institution, Space, Subject, Teacher,
 };
 use crate::temporal::{WeekCalendar, Weekday};
 
@@ -7,17 +7,17 @@ use super::template::at;
 
 pub(super) fn ulsa_institution(calendar: WeekCalendar) -> Institution {
     Institution::builder(calendar)
+        .max_group_size(30)
         .area(Area::new("mat", "Matemática").unwrap())
         .area(Area::new("comp", "Computación").unwrap())
         .area(Area::new("dis", "Diseño").unwrap())
         .area(Area::new("idi", "Idiomas").unwrap())
-        .subject(Subject::new("mate-1", "Matemática I", "mat").unwrap())
-        .subject(Subject::new("prog-1", "Programación I", "comp").unwrap())
-        .subject(Subject::new("dibujo-1", "Dibujo Técnico", "dis").unwrap())
-        .subject(Subject::new("ingles-1", "Inglés I", "idi").unwrap())
-        .cohort(Cohort::new("igi-1", "IGI I año").unwrap())
-        .student_group(StudentGroup::new("igi-1-a", "igi-1", 30).unwrap())
-        .student_group(StudentGroup::new("igi-1-b", "igi-1", 28).unwrap())
+        .subject(Subject::new("mate-1", "Matemática I", "mat", 4, ["aula"]).unwrap())
+        .subject(
+            Subject::new("prog-1", "Programación I", "comp", 3, ["lab", "computo"]).unwrap(),
+        )
+        .subject(Subject::new("dibujo-1", "Dibujo Técnico", "dis", 4, ["taller", "dibujo"]).unwrap())
+        .subject(Subject::new("ingles-1", "Inglés I", "idi", 6, ["aula"]).unwrap())
         .space(Space::new("a101", "A101", 40, ["aula", "proyector"], None).unwrap())
         .space(
             Space::new(
@@ -54,36 +54,24 @@ pub(super) fn ulsa_institution(calendar: WeekCalendar) -> Institution {
         )
         .teacher(Teacher::new("t-dibujo", "Docente de Dibujo", ["dis"], None, None).unwrap())
         .teacher(Teacher::new("t-ingles", "Docente de Inglés", ["idi"], None, None).unwrap())
-        .section(
-            Section::new(
-                "mate-1-a",
-                "mate-1",
-                vec!["igi-1-a".into()],
-                0,
-                4,
-                Some("t-mate".into()),
-                ["aula"],
-            )
-            .unwrap(),
+        .demand(Demand::new("mate-1", "Diurno", 28))
+        .demand(Demand::new("prog-1", "Diurno", 26))
+        .demand(Demand::new("dibujo-1", "Diurno", 24))
+        .demand(Demand::new("ingles-1", "Diurno", 27))
+        .group(
+            Group::new("mate-1-G1", "mate-1", "Diurno", 28, 4, Some("t-mate".into()), ["aula"])
+                .unwrap(),
         )
-        .section(
-            Section::new(
-                "prog-1-a",
-                "prog-1",
-                vec!["igi-1-a".into()],
-                2,
-                3,
-                None,
-                ["lab", "computo"],
-            )
-            .unwrap(),
+        .group(
+            Group::new("prog-1-G1", "prog-1", "Diurno", 26, 3, None, ["lab", "computo"])
+                .unwrap(),
         )
-        .section(
-            Section::new(
-                "dibujo-1-a",
+        .group(
+            Group::new(
+                "dibujo-1-G1",
                 "dibujo-1",
-                vec!["igi-1-b".into()],
-                0,
+                "Diurno",
+                24,
                 4,
                 Some("t-dibujo".into()),
                 ["taller", "dibujo"],
@@ -92,19 +80,17 @@ pub(super) fn ulsa_institution(calendar: WeekCalendar) -> Institution {
             .with_same_day_sessions(true)
             .with_exception_reason("taller de dibujo"),
         )
-        .section(
-            Section::new(
-                "ingles-1-a",
+        .group(
+            Group::new(
+                "ingles-1-G1",
                 "ingles-1",
-                vec!["igi-1-a".into()],
-                0,
+                "Diurno",
+                27,
                 6,
                 Some("t-ingles".into()),
                 ["aula"],
             )
-            .unwrap()
-            .with_session_layout_override(vec![3, 3])
-            .with_exception_reason("excepción de sección"),
+            .unwrap(),
         )
         .build()
         .expect("el seed de ULSA es un modelo válido")

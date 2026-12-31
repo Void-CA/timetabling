@@ -20,8 +20,7 @@ pub(super) fn seed_provenance(institution: &Institution) -> ProvenanceRegistry {
     for path in [
         "calendar.excluded_weekdays",
         "calendar.reserved",
-        "session_policy",
-        "load_policy",
+        "max_group_size",
         "plan",
     ] {
         registry.insert(ProvenanceKey::parameter(path), entity_record.clone());
@@ -39,15 +38,12 @@ pub(super) fn seed_provenance(institution: &Institution) -> ProvenanceRegistry {
             entity_record.clone(),
         );
     }
-    for cohort in &institution.cohorts {
+    for demand in &institution.demands {
         registry.insert(
-            ProvenanceKey::entity("cohort", &cohort.id),
-            entity_record.clone(),
-        );
-    }
-    for group in &institution.student_groups {
-        registry.insert(
-            ProvenanceKey::entity("student_group", &group.id),
+            ProvenanceKey::entity(
+                "demand",
+                &format!("{}:{}", demand.subject_id, demand.shift),
+            ),
             entity_record.clone(),
         );
     }
@@ -63,9 +59,9 @@ pub(super) fn seed_provenance(institution: &Institution) -> ProvenanceRegistry {
             entity_record.clone(),
         );
     }
-    for section in &institution.sections {
+    for group in &institution.groups {
         registry.insert(
-            ProvenanceKey::entity("section", &section.id),
+            ProvenanceKey::entity("group", &group.id),
             entity_record.clone(),
         );
     }

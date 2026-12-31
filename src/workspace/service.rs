@@ -6,10 +6,11 @@ use crate::institution::plan::WeeklyPlan;
 
 use super::error::WorkspaceError;
 use super::model::{Workspace, WorkspaceRecord};
+use super::spatial::SpatialLayout;
 use super::repository::{
     MemoryWorkspaceRepository, SqliteWorkspaceRepository, WorkspaceRepository,
 };
-use super::seed::{DEFAULT_WORKSPACE_ID, ulsa_default_workspace};
+use super::seed::{DEFAULT_WORKSPACE_ID, blank_workspace, ulsa_default_workspace};
 
 #[derive(Clone)]
 pub struct WorkspaceService {
@@ -65,6 +66,7 @@ impl WorkspaceService {
         name: Option<String>,
         institution: Institution,
         plan: WeeklyPlan,
+        spatial_layout: Option<SpatialLayout>,
     ) -> Result<WorkspaceRecord, WorkspaceError> {
         let existing = self.get(id)?;
         let workspace = Workspace {
@@ -72,6 +74,7 @@ impl WorkspaceService {
             name: name.unwrap_or(existing.workspace.name),
             institution,
             plan,
+            spatial_layout: spatial_layout.unwrap_or(existing.workspace.spatial_layout),
             provenance: existing.workspace.provenance,
         };
 
@@ -99,6 +102,10 @@ impl WorkspaceService {
 
     pub fn reset_default(&self) -> Result<WorkspaceRecord, WorkspaceError> {
         self.repository.save(ulsa_default_workspace(), None)
+    }
+
+    pub fn reset_blank(&self) -> Result<WorkspaceRecord, WorkspaceError> {
+        self.repository.save(blank_workspace(), None)
     }
 }
 

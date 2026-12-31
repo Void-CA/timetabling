@@ -23,7 +23,7 @@ impl<'a> WeeklyTableView<'a> {
 struct ScheduleRow {
     weekday: Weekday,
     start: DTime,
-    section_id: String,
+    group_id: String,
     session_index: usize,
     cells: Vec<String>,
 }
@@ -33,21 +33,17 @@ impl fmt::Display for WeeklyTableView<'_> {
         let mut rows: Vec<ScheduleRow> = Vec::new();
 
         for assignment in self.plan.assignments() {
-            let section = self.institution.section(&assignment.section_id);
+            let group = self.institution.group(&assignment.group_id);
 
-            let subject = section
-                .and_then(|section| self.institution.subject(&section.subject_id))
+            let subject = group
+                .and_then(|group| self.institution.subject(&group.subject_id))
                 .map(|subject| subject.name.clone())
-                .or_else(|| section.map(|section| section.subject_id.clone()))
-                .unwrap_or_else(|| assignment.section_id.clone());
+                .or_else(|| group.map(|group| group.subject_id.clone()))
+                .unwrap_or_else(|| assignment.group_id.clone());
 
-            let section_label = section
-                .map(|section| section.id.clone())
-                .unwrap_or_else(|| assignment.section_id.clone());
-
-            let groups = section
-                .map(|section| section.student_group_ids.join(", "))
-                .unwrap_or_default();
+            let group_label = group
+                .map(|group| group.id.clone())
+                .unwrap_or_else(|| assignment.group_id.clone());
 
             let teacher = self
                 .institution
@@ -61,13 +57,14 @@ impl fmt::Display for WeeklyTableView<'_> {
                 .map(|space| space.name.clone())
                 .unwrap_or_else(|| assignment.space_id.clone());
 
-            let time_label = section
-                .and_then(|section| section.session_layout_with(&self.institution.session_policy))
+            let policy = self.institution.session_policy();
+            let time_label = group
+                .and_then(|group| group.session_layout_with(&policy))
                 .and_then(|layout| layout.get(assignment.session_index).copied())
                 .and_then(|periods| {
                     resolve_session_span_bounds(
                         &self.institution.calendar,
-                        &self.institution.session_policy,
+                        &policy,
                         assignment.weekday,
                         assignment.start,
                         periods,
@@ -79,14 +76,13 @@ impl fmt::Display for WeeklyTableView<'_> {
             rows.push(ScheduleRow {
                 weekday: assignment.weekday,
                 start: assignment.start,
-                section_id: section_label.clone(),
+                group_id: group_label.clone(),
                 session_index: assignment.session_index,
                 cells: vec![
                     weekday_label(assignment.weekday).to_string(),
                     time_label,
                     subject,
-                    section_label,
-                    groups,
+                    group_label,
                     teacher,
                     space,
                 ],
@@ -97,7 +93,7 @@ impl fmt::Display for WeeklyTableView<'_> {
             left.weekday
                 .cmp(&right.weekday)
                 .then_with(|| left.start.cmp(&right.start))
-                .then_with(|| left.section_id.cmp(&right.section_id))
+                .then_with(|| left.group_id.cmp(&right.group_id))
                 .then_with(|| left.session_index.cmp(&right.session_index))
         });
 
@@ -108,9 +104,7 @@ impl fmt::Display for WeeklyTableView<'_> {
         } else {
             let cells: Vec<Vec<String>> = rows.into_iter().map(|row| row.cells).collect();
             lines.push(render_table(
-                &[
-                    "Día", "Horario", "Materia", "Sección", "Grupos", "Docente", "Espacio",
-                ],
+                &["Día", "Horario", "Materia", "Grupo", "Docente", "Espacio"],
                 &cells,
             ));
         }

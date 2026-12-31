@@ -1,6 +1,4 @@
-use std::collections::BTreeMap;
-
-use crate::institution::model::{Section, Space, StudentGroup, Subject, Teacher};
+use crate::institution::model::{Group, Space, Subject, Teacher};
 
 /// Predicados explícitos de compatibilidad entre recursos y actividades.
 ///
@@ -9,8 +7,8 @@ pub fn teacher_qualified_for_subject(teacher: &Teacher, subject: &Subject) -> bo
     teacher.areas.contains(&subject.area_id)
 }
 
-pub fn missing_required_tags<'a>(section: &'a Section, space: &Space) -> Vec<&'a str> {
-    section
+pub fn missing_required_tags<'a>(group: &'a Group, space: &Space) -> Vec<&'a str> {
+    group
         .required_tags
         .iter()
         .filter(|tag| !space.tags.contains(*tag))
@@ -18,23 +16,14 @@ pub fn missing_required_tags<'a>(section: &'a Section, space: &Space) -> Vec<&'a
         .collect()
 }
 
-pub fn space_matches_required_tags(space: &Space, section: &Section) -> bool {
-    missing_required_tags(section, space).is_empty()
-}
-
-pub fn section_enrollment(section: &Section, groups: &BTreeMap<&str, &StudentGroup>) -> u32 {
-    section
-        .student_group_ids
-        .iter()
-        .map(|group_id| groups.get(group_id.as_str()).map_or(0, |group| group.size))
-        .sum::<u32>()
-        + section.irregular_students
+pub fn space_matches_required_tags(space: &Space, group: &Group) -> bool {
+    missing_required_tags(group, space).is_empty()
 }
 
 pub fn space_fits_enrollment(space: &Space, enrollment: u32) -> bool {
     space.capacity >= enrollment
 }
 
-pub fn space_compatible_with_section(space: &Space, section: &Section, enrollment: u32) -> bool {
-    space_fits_enrollment(space, enrollment) && space_matches_required_tags(space, section)
+pub fn space_compatible_with_group(space: &Space, group: &Group) -> bool {
+    space_fits_enrollment(space, group.students) && space_matches_required_tags(space, group)
 }

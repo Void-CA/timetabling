@@ -3,34 +3,17 @@ use serde_json::json;
 
 use crate::api::router;
 
-use super::fixtures::{get_workspace, request};
+use super::fixtures::{get_workspace, request, request_raw};
 
 #[tokio::test]
-async fn genera_grupos_y_secciones_desde_planes_y_cohortes() {
+async fn genera_grupos_desde_la_demanda_con_preview_y_aplicacion() {
     let app = router();
     let original = get_workspace(&app).await;
     let mut institution = original["parameters"]["institution"].clone();
-    institution["programs"] = json!([{ "id": "prog", "name": "Programa" }]);
-    institution["studyPlans"] = json!([{
-        "id": "plan",
-        "programId": "prog",
-        "name": "Plan",
-        "levels": ["N1"]
-    }]);
-    institution["curriculum"] = json!([{
-        "studyPlanId": "plan",
-        "level": 1,
+    institution["demands"].as_array_mut().unwrap().push(json!({
         "subjectId": "mate-1",
-        "weeklyPeriods": 4,
-        "requiredTags": ["aula"],
-        "splitByGroup": false
-    }]);
-    institution["cohorts"].as_array_mut().unwrap().push(json!({
-        "id": "c-new",
-        "name": "Cohorte nueva",
-        "studyPlanId": "plan",
-        "level": 1,
-        "students": 60
+        "shift": "Sabatino",
+        "students": 45
     }));
 
     let body = json!({
@@ -48,12 +31,7 @@ async fn genera_grupos_y_secciones_desde_planes_y_cohortes() {
         &app,
         Method::POST,
         "/workspace/generate/groups",
-        Some(json!({
-            "expectedRevision": 2,
-            "maxGroupSize": 30,
-            "groupCounts": {},
-            "dryRun": true
-        })),
+        Some(json!({ "expectedRevision": 2, "dryRun": true })),
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{preview}");
@@ -65,73 +43,58 @@ async fn genera_grupos_y_secciones_desde_planes_y_cohortes() {
         &app,
         Method::POST,
         "/workspace/generate/groups",
-        Some(json!({
-            "expectedRevision": 2,
-            "maxGroupSize": 30,
-            "groupCounts": {},
-            "dryRun": false
-        })),
+        Some(json!({ "expectedRevision": 2, "dryRun": false })),
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{applied}");
     assert_eq!(applied["workspace"]["revision"], 3);
-    let groups = applied["workspace"]["parameters"]["institution"]["studentGroups"]
+    let groups = applied["workspace"]["parameters"]["institution"]["groups"]
         .as_array()
         .unwrap();
-    assert!(
-        groups
-            .iter()
-            .any(|group| group["id"] == "c-new-g01" && group["size"] == 30)
-    );
-    assert!(
-        groups
-            .iter()
-            .any(|group| group["id"] == "c-new-g02" && group["size"] == 30)
-    );
-
-    let (status, sections_preview) = request(
-        &app,
-        Method::POST,
-        "/workspace/generate/sections",
-        Some(json!({ "expectedRevision": 3, "dryRun": true })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{sections_preview}");
-    assert_eq!(sections_preview["workspace"]["revision"], 3);
-    assert_eq!(
-        sections_preview["preview"]["changes"][0]["id"],
-        "c-new-mate-1"
-    );
-
-    let (status, sections_applied) = request(
-        &app,
-        Method::POST,
-        "/workspace/generate/sections",
-        Some(json!({ "expectedRevision": 3, "dryRun": false })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{sections_applied}");
-    assert_eq!(sections_applied["workspace"]["revision"], 4);
-    let sections = sections_applied["workspace"]["parameters"]["institution"]["sections"]
-        .as_array()
-        .unwrap();
-    let generated = sections
-        .iter()
-        .find(|section| section["id"] == "c-new-mate-1")
-        .unwrap();
-    assert_eq!(
-        generated["studentGroupIds"],
-        json!(["c-new-g01", "c-new-g02"])
-    );
-    assert_eq!(generated["weeklyPeriods"], 4);
+    let g2 = groups.iter().find(|group| group["id"] == "mate-1-G2").unwrap();
+    assert_eq!(g2["shift"], "Sabatino");
+    assert_eq!(g2["students"], 23);
+    let g3 = groups.iter().find(|group| group["id"] == "mate-1-G3").unwrap();
+    assert_eq!(g3["students"], 22);
 
     let (status, conflict) = request(
         &app,
         Method::POST,
-        "/workspace/generate/sections",
-        Some(json!({ "expectedRevision": 3, "dryRun": false })),
+        "/workspace/generate/groups",
+        Some(json!({ "expectedRevision": 2, "dryRun": false })),
     )
     .await;
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(conflict["error"]["code"], "workspace_conflict");
+}
+
+#[tokio::test]
+async fn exporta_la_oferta_en_xlsx_solo_si_es_valida() {
+    let app = router();
+    let workspace = get_workspace(&app).await;
+
+    let (status, headers, bytes) =
+        request_raw(&app, Method::GET, "/workspace/offer.xlsx", "", Vec::new()).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(headers
+        .get("content-type")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .contains("spreadsheetml"));
+    assert_eq!(&bytes[..2], b"PK");
+
+    let mut parameters = workspace["parameters"].clone();
+    parameters["plan"]["assignments"] = json!([]);
+    let body = json!({
+        "expectedRevision": workspace["revision"],
+        "parameters": parameters,
+    });
+    let (status, _) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, error) =
+        request(&app, Method::GET, "/workspace/offer.xlsx", None).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(error["error"]["code"], "offer_not_ready");
 }
