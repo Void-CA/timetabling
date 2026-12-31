@@ -37,24 +37,27 @@ grupos y plan para planificar el siguiente.
 
 ## 3. Flujo de trabajo
 
-1. **Datos**: cargar Docentes, Espacios, Materias, Demanda, Disponibilidad e
-   Inscripción real desde plantillas XLSX/CSV (o editar en Configuración).
-2. **Demanda**: cargar estudiantes esperados por materia y turno; ajustar el
-   máximo recomendado de grupo.
-3. **Grupos**: previsualizar y aplicar la generación desde demanda; revisar o
-   ajustar grupos (docente, cupo, tipo de espacio, excepciones) y filtrar por
-   turno.
-4. **Plan semanal**: ubicar las sesiones a mano o con **Asignar automáticamente**
-   (docente, aula y horario para sesiones pendientes), validar y ver incidencias.
-5. **Exportar**: descargar `oferta-ulsa.xlsx` desde Plan semanal. Solo se exporta
-   una oferta completa y sin incidencias.
-6. **Nuevo período**: en Datos, conserva catálogo, disponibilidad y demanda y
-   limpia grupos y plan para el período siguiente.
+La UI es un flujo guiado de **Oferta** en cinco pasos:
+
+1. **Materias y demanda**: tabla única por materia + turno con plantilla
+   combinada o alta manual.
+2. **Docentes y espacios**: recursos y disponibilidad opcional con chequeo de
+   faltantes.
+3. **Grupos**: previsualizar y aplicar la generación; ajustes por grupo
+   colapsados.
+4. **Horario**: asignar automáticamente las sesiones pendientes, revisar
+   incidencias y ajustar manualmente solo si hace falta.
+5. **Exportar**: descargar `oferta-ulsa.xlsx`; solo con oferta completa y válida.
+
+`Configuración` (Materias, Áreas, Docentes, Espacios, Calendario, Datos y
+período) queda como capa secundaria para edición avanzada, importación por
+conjuntos, importación avanzada, `Nuevo período` y reset.
 
 ## 4. Adquisición de datos
 
-- Catálogo de conjuntos con esquema único: **Docentes**, **Espacios**,
-  **Materias**, **Demanda**, **Disponibilidad** e **Inscripción real**.
+- Catálogo de conjuntos con esquema único: **Materias y demanda** (planilla
+  combinada), **Docentes**, **Espacios**, **Materias**, **Demanda**,
+  **Disponibilidad** e **Inscripción real**.
   Generación de plantilla XLSX con hojas `Datos`, `Ejemplo` e `Instrucciones`;
   mismo esquema en CSV/TSV.
 - Las plantillas de Docentes y Materias crean áreas faltantes en la misma
@@ -68,13 +71,14 @@ grupos y plan para planificar el siguiente.
 
 ## 5. Principios de UX
 
-- El flujo del producto cabe en una secuencia: **Datos → Demanda → Grupos →
-  Plan semanal → Exportar**. La navegación es `Resumen · Datos · Demanda ·
-  Grupos · Plan semanal · Análisis · Configuración`.
-- La guía del Resumen refleja esa secuencia y el diagnóstico por inscripción
-  real muestra ajustes en Análisis.
-- La edición de Demanda y Grupos valida en línea duplicados, cupos y layouts
-  antes de disparar el guardado.
+- El flujo del producto cabe en una secuencia: **Materias y demanda → Docentes
+  y espacios → Grupos → Horario → Exportar**. La navegación superior es `Oferta
+  · Configuración`; cada paso solo muestra la información necesaria y los
+  ajustes finos quedan colapsados.
+- El diagnóstico y la inscripción real se muestran dentro de Horario/Exportar,
+  con acceso al diagnóstico detallado desde ahí.
+- La edición de Materias/Demanda y Grupos valida en línea duplicados, cupos y
+  layouts antes de disparar el guardado.
 - El diagnóstico de validación habla de grupos, materias, docentes y espacios
   (no de secciones/cohortes).
 - La exportación muestra un error accionable si la oferta todavía tiene

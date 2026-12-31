@@ -15,27 +15,25 @@ dirección de producto en
 
 ## Flujo
 
-1. **Datos**: Docentes, Espacios, Materias, Demanda, Disponibilidad e
-   Inscripción real desde plantillas XLSX/CSV (o edición manual en
-   Configuración).
-2. **Demanda**: estudiantes esperados por materia y turno; máximo recomendado de
-   estudiantes por grupo (`maxGroupSize`).
-3. **Grupos**: generar la oferta desde la demanda con previsualización. Los IDs
-   son `{materia}-G{n}` por materia y turno; se conservan docente y excepciones.
-   La generación acota el tamaño de grupo a la capacidad máxima de aulas del
-   tipo requerido.
-4. **Plan semanal**: ubicar sesiones a mano o con **Asignar automáticamente**
-   (docente, aula y horario para sesiones pendientes), bajo las reglas fijas de
-   ULSA (máximo 3 períodos por sesión, inicios alineados, etc.).
-5. **Exportar**: descargar `oferta-ulsa.xlsx` (una fila por sesión) desde Plan
-   semanal cuando la oferta está completa y válida.
-6. **Nuevo período**: en Datos, conserva catálogo, disponibilidad y demanda y
-   limpia grupos y plan semanal.
+La interfaz principal es un **flujo guiado de Oferta** con cinco pasos:
 
-La interfaz usa un **navbar superior** y una vista **Resumen tipo bento** como
-landing, con seed paramétrico de ULSA editable. Secciones: `Resumen`, `Datos`,
-`Demanda`, `Grupos`, `Plan semanal`, `Análisis` y `Configuración` (Materias,
-Áreas, Docentes, Espacios, Calendario).
+1. **Materias y demanda**: tabla única por materia + turno (código, nombre, área,
+   períodos, tipo de espacio, turno, estudiantes), con plantilla combinada
+   XLSX/CSV o alta manual.
+2. **Docentes y espacios**: carga o importación de recursos y disponibilidad
+   opcional, con chequeo rápido de faltantes.
+3. **Grupos**: previsualizar y aplicar la generación desde la demanda; ajustes
+   finos por grupo ocultos hasta abrirlos.
+4. **Horario**: asignación automática de sesiones pendientes, diagnóstico de
+   incidencias y ajuste manual opcional.
+5. **Exportar**: descargar `oferta-ulsa.xlsx` cuando la oferta está completa y
+   válida.
+
+La navegación superior queda en `Oferta` y `Configuración` (Materias, Áreas,
+Docentes, Espacios, Calendario, Datos y período). El diagnóstico detallado y la
+inscripción real se consultan desde Horario/Exportar. En Configuración también
+están la importación por conjuntos, la importación avanzada, `Nuevo período` y
+el reset al seed ULSA.
 
 ## Desarrollo
 

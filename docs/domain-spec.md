@@ -155,8 +155,9 @@ identidad de estudiantes ni inscripción nominal en el modelo.
 
 ## 6. Adquisición de datos
 
-- Conjuntos XLSX/CSV del catálogo de esquemas: **Docentes**, **Espacios**,
-  **Materias**, **Demanda**, **Disponibilidad** e **Inscripción real**. La
+- Conjuntos XLSX/CSV del catálogo de esquemas: **Materias y demanda** (planilla
+  combinada), **Docentes**, **Espacios**, **Materias**, **Demanda**,
+  **Disponibilidad** e **Inscripción real**. La
   plantilla de Docentes crea áreas faltantes y la de Materias también. El tipo de
   espacio se valida contra `SpaceKind`.
 - **Disponibilidad** reemplaza las ventanas de un docente o espacio con formato
