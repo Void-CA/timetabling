@@ -1,46 +1,49 @@
 import { useEffect, useState } from "react";
 import {
-  ACADEMIC_TAB_IDS,
-  DEFAULT_ACADEMIC_TAB,
-  type AcademicTab,
-} from "../features/academic/tabs";
-import {
   ANALYSIS_TAB_IDS,
   DEFAULT_ANALYSIS_TAB,
   type AnalysisTab,
 } from "../features/analysis/tabs";
 import {
-  CALENDAR_TAB_IDS,
-  DEFAULT_CALENDAR_TAB,
-  type CalendarTab,
-} from "../features/calendar/tabs";
-import {
-  DEFAULT_RESOURCE_TAB,
-  RESOURCE_TAB_IDS,
-  type ResourceTab,
-} from "../features/resources/tabs";
+  CONFIG_TAB_IDS,
+  DEFAULT_CONFIG_TAB,
+  type ConfigTab,
+} from "../features/config/tabs";
 
 export type Page =
   | "overview"
   | "data"
-  | "calendar"
-  | "academic"
-  | "spaces"
-  | "resources"
+  | "demand"
+  | "groups"
   | "plan"
-  | "analysis";
+  | "analysis"
+  | "config";
 
 export type Route =
   | { page: "overview" }
   | { page: "data" }
-  | { page: "calendar"; tab: CalendarTab }
-  | { page: "academic"; tab: AcademicTab }
-  | { page: "spaces" }
-  | { page: "resources"; tab: ResourceTab }
+  | { page: "demand" }
+  | { page: "groups" }
   | { page: "plan" }
-  | { page: "analysis"; tab: AnalysisTab };
+  | { page: "analysis"; tab: AnalysisTab }
+  | { page: "config"; tab: ConfigTab };
 
 export const DEFAULT_ROUTE: Route = { page: "overview" };
+
+function analysisRoute(requested: string | undefined): Route {
+  const normalized = requested === "capacity" ? "availability" : requested;
+  const tab = ANALYSIS_TAB_IDS.includes(normalized as AnalysisTab)
+    ? (normalized as AnalysisTab)
+    : DEFAULT_ANALYSIS_TAB;
+  return { page: "analysis", tab };
+}
+
+function configRoute(requested: string | undefined): Route {
+  const tab = CONFIG_TAB_IDS.includes(requested as ConfigTab)
+    ? (requested as ConfigTab)
+    : DEFAULT_CONFIG_TAB;
+  return { page: "config", tab };
+}
 
 export function parseRoute(hash: string): Route {
   const parts = hash
@@ -49,48 +52,35 @@ export function parseRoute(hash: string): Route {
     .filter(Boolean);
   const page = parts[0] ?? "overview";
 
-  if (page === "data") {
-    return { page: "data" };
+  switch (page) {
+    case "data":
+      return { page: "data" };
+    case "demand":
+      return { page: "demand" };
+    case "groups":
+      return { page: "groups" };
+    case "plan":
+      return { page: "plan" };
+    case "analysis":
+      return analysisRoute(parts[1]);
+    case "config":
+      return configRoute(parts[1]);
+    // Compatibilidad con rutas anteriores.
+    case "academic":
+      if (parts[1] === "offer") return { page: "groups" };
+      if (parts[1] === "subjects") return configRoute("subjects");
+      if (parts[1] === "areas") return configRoute("areas");
+      if (parts[1] === "import") return { page: "data" };
+      return { page: "demand" };
+    case "spaces":
+      return configRoute("spaces");
+    case "resources":
+      return configRoute("teachers");
+    case "calendar":
+      return configRoute("calendar");
+    default:
+      return DEFAULT_ROUTE;
   }
-
-  if (page === "calendar") {
-    const tab = CALENDAR_TAB_IDS.includes(parts[1] as CalendarTab)
-      ? (parts[1] as CalendarTab)
-      : DEFAULT_CALENDAR_TAB;
-    return { page: "calendar", tab };
-  }
-
-  if (page === "academic") {
-    const tab = ACADEMIC_TAB_IDS.includes(parts[1] as AcademicTab)
-      ? (parts[1] as AcademicTab)
-      : DEFAULT_ACADEMIC_TAB;
-    return { page: "academic", tab };
-  }
-
-  if (page === "spaces") {
-    return { page: "spaces" };
-  }
-
-  if (page === "resources") {
-    const tab = RESOURCE_TAB_IDS.includes(parts[1] as ResourceTab)
-      ? (parts[1] as ResourceTab)
-      : DEFAULT_RESOURCE_TAB;
-    return { page: "resources", tab };
-  }
-
-  if (page === "plan") {
-    return { page: "plan" };
-  }
-
-  if (page === "analysis") {
-    const requested = parts[1] === "capacity" ? "availability" : parts[1];
-    const tab = ANALYSIS_TAB_IDS.includes(requested as AnalysisTab)
-      ? (requested as AnalysisTab)
-      : DEFAULT_ANALYSIS_TAB;
-    return { page: "analysis", tab };
-  }
-
-  return DEFAULT_ROUTE;
 }
 
 export function routeToHash(route: Route): string {
@@ -99,15 +89,16 @@ export function routeToHash(route: Route): string {
       return "#/overview";
     case "data":
       return "#/data";
-    case "spaces":
-      return "#/spaces";
-    case "calendar":
-    case "academic":
-    case "resources":
-    case "analysis":
-      return `#/${route.page}/${route.tab}`;
+    case "demand":
+      return "#/demand";
+    case "groups":
+      return "#/groups";
     case "plan":
       return "#/plan";
+    case "analysis":
+      return `#/analysis/${route.tab}`;
+    case "config":
+      return `#/config/${route.tab}`;
   }
 }
 

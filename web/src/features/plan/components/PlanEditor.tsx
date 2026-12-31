@@ -143,7 +143,7 @@ export function PlanEditor({
               <input
                 type="search"
                 className={cx(inputClass, "h-8 pl-8 text-xs")}
-                placeholder="Buscar por materia, grupo, cohorte o docente…"
+                placeholder="Buscar por materia, grupo o docente…"
                 aria-label="Buscar sesiones"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}

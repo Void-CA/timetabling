@@ -241,7 +241,7 @@ export function SpaceCanvas({
       preserveAspectRatio="xMidYMid meet"
       className="h-auto w-full touch-none select-none rounded-xl border border-line bg-surface-soft"
       role="img"
-      aria-label="Plano espacial de los espacios institucionales"
+      aria-label="Plano espacial de los espacios"
       onPointerMove={handlePointerMove}
       onPointerUp={(event) => finishInteraction(event, false)}
       onPointerCancel={(event) => finishInteraction(event, true)}

@@ -52,52 +52,28 @@ export function OverviewBento({ workspace, lastSavedAt, onNavigate }: OverviewBe
 
   const steps: SetupStep[] = [
     {
-      label: "Datos institucionales",
-      detail: `${institution.teachers.length} docentes · ${institution.spaces.length} espacios cargados desde plantillas`,
-      done: institution.teachers.length > 0 && institution.spaces.length > 0,
+      label: "Datos y catálogo",
+      detail: `${institution.teachers.length} docentes · ${institution.spaces.length} espacios · ${institution.subjects.length} materias`,
+      done:
+        institution.teachers.length > 0 &&
+        institution.spaces.length > 0 &&
+        institution.subjects.length > 0,
       route: { page: "data" },
-    },
-    {
-      label: "Calendario y jornada base",
-      detail: `${activeDays} día${activeDays === 1 ? "" : "s"} activo${activeDays === 1 ? "" : "s"}`,
-      done: activeDays > 0,
-      route: { page: "calendar", tab: "base" },
-    },
-    {
-      label: "Catálogo académico",
-      detail: `${institution.areas.length} áreas · ${institution.subjects.length} materias`,
-      done: institution.areas.length > 0 && institution.subjects.length > 0,
-      route:
-        institution.areas.length > 0
-          ? { page: "academic", tab: "subjects" }
-          : { page: "academic", tab: "areas" },
     },
     {
       label: "Demanda esperada",
       detail: `${institution.demands.length} demanda${institution.demands.length === 1 ? "" : "s"} por materia y turno`,
       done: institution.demands.length > 0,
-      route: { page: "academic", tab: "demand" },
+      route: { page: "demand" },
     },
     {
-      label: "Oferta de grupos",
-      detail: `${institution.groups.length} grupo${institution.groups.length === 1 ? "" : "s"} ofertado${institution.groups.length === 1 ? "" : "s"}`,
+      label: "Grupos ofertados",
+      detail: `${institution.groups.length} grupo${institution.groups.length === 1 ? "" : "s"} generado${institution.groups.length === 1 ? "" : "s"}`,
       done: institution.groups.length > 0,
-      route: { page: "academic", tab: "offer" },
+      route: { page: "groups" },
     },
     {
-      label: "Recursos",
-      detail: `${institution.spaces.length} espacios · ${teachersWithAreas}/${institution.teachers.length} docentes con áreas`,
-      done:
-        institution.spaces.length > 0 &&
-        institution.teachers.length > 0 &&
-        teachersWithAreas > 0,
-      route:
-        institution.spaces.length === 0
-          ? { page: "spaces" }
-          : { page: "resources", tab: "teachers" },
-    },
-    {
-      label: "Plan semanal válido",
+      label: "Plan semanal",
       detail:
         plan.assignments.length === 0
           ? "sin sesiones ubicadas"
@@ -105,6 +81,15 @@ export function OverviewBento({ workspace, lastSavedAt, onNavigate }: OverviewBe
             ? `${plan.assignments.length} asignaciones · sin incidencias`
             : `${plan.assignments.length} asignaciones · ${incidences} incidencia${incidences === 1 ? "" : "s"}`,
       done: plan.assignments.length > 0 && validation.valid,
+      route: { page: "plan" },
+    },
+    {
+      label: "Exportar oferta",
+      detail:
+        validation.valid && plan.assignments.length > 0
+          ? "lista para descargar en XLSX"
+          : "pendiente de un plan válido",
+      done: validation.valid && plan.assignments.length > 0,
       route: { page: "plan" },
     },
   ];
@@ -187,8 +172,8 @@ export function OverviewBento({ workspace, lastSavedAt, onNavigate }: OverviewBe
             {validation.valid ? "Oferta válida" : "Oferta con incidencias"}
           </strong>
           <span className="text-[13px] leading-relaxed text-ink-muted">
-            {validation.violations.length} violaciones · {validation.modelErrors.length} errores de
-            modelo · {validation.unplaced.length} sesiones sin ubicar
+            {validation.violations.length} conflictos · {validation.modelErrors.length} errores de
+            datos · {validation.unplaced.length} sesiones sin ubicar
           </span>
           <span className="mt-1 text-[11px] text-ink-faint">
             Persistencia: {storageLabel(workspace.storage)} · {savedAtLabel(lastSavedAt)}
@@ -198,7 +183,7 @@ export function OverviewBento({ workspace, lastSavedAt, onNavigate }: OverviewBe
         <button
           type="button"
           className={cx(CARD, "border-line md:col-span-2 xl:col-span-3")}
-          onClick={() => onNavigate({ page: "calendar", tab: "base" })}
+          onClick={() => onNavigate({ page: "config", tab: "calendar" })}
         >
           <CardKicker>01 · Calendario</CardKicker>
           <strong className="text-lg font-semibold tracking-tight text-ink">
@@ -214,9 +199,9 @@ export function OverviewBento({ workspace, lastSavedAt, onNavigate }: OverviewBe
         <button
           type="button"
           className={cx(CARD, "border-line xl:col-span-2")}
-          onClick={() => onNavigate({ page: "academic", tab: "offer" })}
+          onClick={() => onNavigate({ page: "groups" })}
         >
-          <CardKicker>02 · Oferta</CardKicker>
+          <CardKicker>02 · Grupos</CardKicker>
           <strong className="text-lg font-semibold tracking-tight text-ink">
             {institution.groups.length} grupos
           </strong>
@@ -229,7 +214,7 @@ export function OverviewBento({ workspace, lastSavedAt, onNavigate }: OverviewBe
         <button
           type="button"
           className={cx(CARD, "border-line xl:col-span-2")}
-          onClick={() => onNavigate({ page: "spaces" })}
+          onClick={() => onNavigate({ page: "config", tab: "spaces" })}
         >
           <CardKicker>03 · Espacios</CardKicker>
           <strong className="text-lg font-semibold tracking-tight text-ink">
@@ -243,7 +228,7 @@ export function OverviewBento({ workspace, lastSavedAt, onNavigate }: OverviewBe
         <button
           type="button"
           className={cx(CARD, "border-line xl:col-span-2")}
-          onClick={() => onNavigate({ page: "resources", tab: "teachers" })}
+          onClick={() => onNavigate({ page: "config", tab: "teachers" })}
         >
           <CardKicker>04 · Recursos</CardKicker>
           <strong className="text-lg font-semibold tracking-tight text-ink">

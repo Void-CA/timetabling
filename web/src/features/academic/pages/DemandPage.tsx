@@ -1,12 +1,16 @@
 import { Plus, Trash2 } from "lucide-react";
+import { navigate } from "../../../app/routes";
 import { subjectName } from "../../../workspace/format";
 import type { DemandDto } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
 import { Button } from "../../../ui/Button";
 import { ConfirmButton } from "../../../ui/ConfirmButton";
 import { NumberInput } from "../../../ui/NumberInput";
-import { Field, fieldGridClass, inputClass, selectClass } from "../../../ui/Field";
+import { Field, inputClass, selectClass } from "../../../ui/Field";
 import { SectionHeading } from "../../../ui/SectionHeading";
+import { PageHeading } from "../../../ui/PageHeading";
+import { panelClass } from "../../../ui/Panel";
+import { cx } from "../../../ui/cx";
 
 function demandKey(demand: DemandDto): string {
   return `${demand.subjectId}::${demand.shift}`;
@@ -45,7 +49,13 @@ export function DemandPage() {
   };
 
   return (
-    <div className="grid gap-5">
+    <section className="grid gap-5">
+      <PageHeading
+        eyebrow="03 · Entrada"
+        title="Demanda"
+        description="Estudiantes esperados por materia y turno: la entrada para generar la oferta."
+      />
+      <div className={cx(panelClass, "grid min-w-0 gap-5 p-5 sm:p-6")}>
       <section className="grid gap-3 rounded-xl border border-line bg-surface-soft p-4">
         <SectionHeading
           title="Demanda esperada"
@@ -75,15 +85,24 @@ export function DemandPage() {
       <section className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold tracking-tight text-ink">Demanda por materia y turno</h3>
-          <Button
-            variant="soft"
-            size="sm"
-            disabled={institution.subjects.length === 0}
-            onClick={addDemand}
-          >
-            <Plus className="size-3.5" aria-hidden="true" />
-            Demanda
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate({ page: "groups" })}
+            >
+              Ir a Grupos
+            </Button>
+            <Button
+              variant="soft"
+              size="sm"
+              disabled={institution.subjects.length === 0}
+              onClick={addDemand}
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              Demanda
+            </Button>
+          </div>
         </div>
 
         {institution.subjects.length === 0 ? (
@@ -156,6 +175,7 @@ export function DemandPage() {
           </div>
         )}
       </section>
-    </div>
+      </div>
+    </section>
   );
 }

@@ -52,7 +52,7 @@ export function TeachersPage() {
               size="sm"
               onConfirm={remove}
               confirmTitle="Eliminar docente"
-              confirmMessage={`Se eliminará el docente "${teacher.name}". Las secciones y asignaciones que lo referencian quedarán inconsistentes hasta que se corrijan.`}
+              confirmMessage={`Se eliminará el docente "${teacher.name}". Los grupos y asignaciones que lo referencian quedarán inconsistentes hasta que se corrijan.`}
               confirmLabel="Eliminar docente"
             >
               <Trash2 className="size-3.5" aria-hidden="true" />

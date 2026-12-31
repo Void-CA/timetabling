@@ -21,6 +21,7 @@ import { PageHeading } from "../../ui/PageHeading";
 import { panelClass } from "../../ui/Panel";
 import { cx } from "../../ui/cx";
 import { blankWorkspace, fetchDatasets, importDataset } from "../../workspace/api";
+import { ImportPage } from "../academic/pages/ImportPage";
 import type {
   DatasetImportResponse,
   DatasetSchemaDto,
@@ -58,11 +59,11 @@ function entityPlural(entity: string): string {
 function entityRoute(entity: string): Route | null {
   switch (entity) {
     case "teacher":
-      return { page: "resources", tab: "teachers" };
+      return { page: "config", tab: "teachers" };
     case "space":
-      return { page: "spaces" };
+      return { page: "config", tab: "spaces" };
     case "demand":
-      return { page: "academic", tab: "demand" };
+      return { page: "demand" };
     default:
       return null;
   }
@@ -208,12 +209,12 @@ export function DataView() {
       if (fileInputRef.current) fileInputRef.current.value = "";
       setNotice({
         tone: "neutral",
-        text: "Se creó una institución vacía con el calendario predeterminado. Podés empezar cargando docentes y espacios.",
+        text: "Se creó un catálogo vacío con el calendario predeterminado. Podés empezar cargando docentes, espacios y materias.",
       });
     } catch (cause) {
       setNotice({
         tone: "danger",
-        text: cause instanceof Error ? cause.message : "No se pudo crear la institución vacía.",
+        text: cause instanceof Error ? cause.message : "No se pudo crear el catálogo vacío.",
       });
     } finally {
       setBusy(null);
@@ -225,15 +226,15 @@ export function DataView() {
       <PageHeading
         eyebrow="01 · Adquisición"
         title="Datos"
-        description="Incorporá información de una institución existente desde plantillas: descargá, completá, revisá los cambios y recién entonces aplicalos."
+        description="Cargá los datos de la oferta desde plantillas: descargá, completá, revisá los cambios y recién entonces aplicalos."
       />
 
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-soft px-4 py-3">
         <div className="grid gap-0.5">
-          <span className="text-xs font-semibold text-ink">¿Empezás una institución de prueba?</span>
+          <span className="text-xs font-semibold text-ink">¿Preparar una oferta desde cero?</span>
           <span className="text-xs text-ink-muted">
-            Podés vaciar los datos actuales y partir de una institución sin áreas, demanda, grupos ni
-            recursos. Se conserva el calendario predeterminado.
+            Podés vaciar los datos actuales y partir de un catálogo sin áreas, materias, demanda,
+            grupos ni recursos. Se conserva el calendario predeterminado.
           </span>
         </div>
         <ConfirmButton
@@ -241,7 +242,7 @@ export function DataView() {
           size="sm"
           disabled={busy === "blank"}
           onConfirm={() => void startBlank()}
-          confirmTitle="Empezar con una institución vacía"
+          confirmTitle="Empezar desde cero"
           confirmMessage="Se eliminarán las áreas, materias, demanda, grupos, docentes, espacios y el plan semanal actuales. No se puede deshacer."
           confirmLabel="Empezar de cero"
         >
@@ -516,7 +517,7 @@ export function DataView() {
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-success-line bg-brand-50 px-3 py-2">
                       <span className="flex items-center gap-1.5 text-xs font-semibold text-brand-800">
                         <CheckCircle2 className="size-4" aria-hidden="true" />
-                        Cambios aplicados al modelo institucional.
+                        Cambios aplicados al catálogo y la oferta.
                       </span>
                       {destination ? (
                         <Button variant="soft" size="sm" onClick={() => navigate(destination)}>
@@ -557,6 +558,17 @@ export function DataView() {
           ) : null}
         </section>
       ) : null}
+
+      <details className="rounded-xl border border-line bg-surface p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-ink">
+          Importación avanzada (CSV / TSV)
+        </summary>
+        <p className="mb-3 mt-1 text-xs leading-relaxed text-ink-muted">
+          Vía alternativa por tabla para áreas, materias, docentes, espacios y demanda. La carga
+          principal es por plantillas.
+        </p>
+        <ImportPage />
+      </details>
     </section>
   );
 }

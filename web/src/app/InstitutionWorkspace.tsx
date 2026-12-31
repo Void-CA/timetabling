@@ -7,13 +7,12 @@ import { panelClass } from "../ui/Panel";
 import { navigate, useHashRoute } from "./routes";
 import { OverviewBento } from "../features/overview/OverviewBento";
 import { TopNav } from "./TopNav";
-import { AcademicView } from "../features/academic/AcademicView";
+import { DemandPage } from "../features/academic/pages/DemandPage";
+import { OfferPage } from "../features/academic/pages/OfferPage";
 import { AnalysisView } from "../features/analysis/AnalysisView";
-import { CalendarView } from "../features/calendar/CalendarView";
+import { ConfigView } from "../features/config/ConfigView";
 import { DataView } from "../features/data/DataView";
 import { PlanView } from "../features/plan/PlanView";
-import { ResourcesView } from "../features/resources/ResourcesView";
-import { SpacesView } from "../features/spaces/SpacesView";
 import { WorkspaceProvider, useWorkspace } from "../workspace/WorkspaceContext";
 
 export function InstitutionWorkspace() {
@@ -76,7 +75,7 @@ function WorkspaceShell() {
     return (
       <div className="mx-auto grid min-h-[60vh] w-full max-w-3xl place-items-center px-4">
         <div className={cx(panelClass, "w-full px-6 py-10 text-center text-sm text-ink-muted")}>
-          {error ?? "No se encontró el workspace institucional."}
+          {error ?? "No se encontró la oferta."}
         </div>
       </div>
     );
@@ -115,8 +114,8 @@ function WorkspaceShell() {
             <section className="grid gap-5">
               <PageHeading
                 eyebrow="Resumen"
-                title="Semana institucional"
-                description="Estado general del modelo, el calendario, los recursos y la planificación."
+                title="Oferta ULSA"
+                description="Estado de la demanda, los grupos, el plan semanal y la exportación."
               />
               <OverviewBento
                 workspace={workspace}
@@ -128,26 +127,14 @@ function WorkspaceShell() {
 
           {route.page === "data" ? <DataView /> : null}
 
-          {route.page === "calendar" ? (
-            <CalendarView
-              tab={route.tab}
-              onTabChange={(tab) => navigate({ page: "calendar", tab })}
-            />
-          ) : null}
+          {route.page === "demand" ? <DemandPage /> : null}
 
-          {route.page === "academic" ? (
-            <AcademicView
-              tab={route.tab}
-              onTabChange={(tab) => navigate({ page: "academic", tab })}
-            />
-          ) : null}
+          {route.page === "groups" ? <OfferPage /> : null}
 
-          {route.page === "spaces" ? <SpacesView /> : null}
-
-          {route.page === "resources" ? (
-            <ResourcesView
+          {route.page === "config" ? (
+            <ConfigView
               tab={route.tab}
-              onTabChange={(tab) => navigate({ page: "resources", tab })}
+              onTabChange={(tab) => navigate({ page: "config", tab })}
             />
           ) : null}
 

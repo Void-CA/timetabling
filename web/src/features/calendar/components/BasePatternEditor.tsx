@@ -9,7 +9,6 @@ import {
   compactSelectClass,
   compactTimeClass,
   inputClass,
-  selectClass,
 } from "../../../ui/Field";
 import { SectionHeading } from "../../../ui/SectionHeading";
 
@@ -43,8 +42,8 @@ export function BasePatternEditor({ pattern, onChange }: BasePatternEditorProps)
         </Field>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.2fr)]">
-        <Field label="Período">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:items-end">
+        <Field label="Duración del período">
           <div className="flex h-9 w-full min-w-0 items-center rounded-lg border border-line bg-surface transition-colors hover:border-line-strong focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-600/15">
             <NumberInput
               min={1}
@@ -55,31 +54,10 @@ export function BasePatternEditor({ pattern, onChange }: BasePatternEditorProps)
             <span className="pr-3 text-xs font-medium text-ink-faint">min</span>
           </div>
         </Field>
-        <Field label="Períodos/grupo">
-          <NumberInput
-            min={1}
-            title="Períodos por grupo"
-            className={inputClass}
-            value={pattern.groupSize}
-            onValueChange={(groupSize) => onChange({ ...pattern, groupSize })}
-          />
-        </Field>
-        <Field label="Almuerzo" className="col-span-2 sm:col-span-1">
-          <select
-            className={selectClass}
-            value={pattern.lunchPolicy}
-            onChange={(event) =>
-              onChange({
-                ...pattern,
-                lunchPolicy: event.target.value as DayPatternDto["lunchPolicy"],
-              })
-            }
-          >
-            <option value="always">Siempre</option>
-            <option value="requiredFrom6Hours">Desde 6 h</option>
-            <option value="optional">Opcional</option>
-          </select>
-        </Field>
+        <p className="text-[11px] leading-relaxed text-ink-faint">
+          Los bloques de 2 períodos y las reglas de sesión de ULSA son fijos; acá se ajustan los
+          horarios y las pausas de la jornada.
+        </p>
       </div>
 
       <PatternPauses

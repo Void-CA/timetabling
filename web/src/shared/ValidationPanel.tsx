@@ -6,10 +6,10 @@ import { Badge } from "../ui/Badge";
 interface ValidationPanelProps {
   validation: ValidationDto;
   institution?: InstitutionDto;
-  onFocusSection?: (groupId: string) => void;
+  onFocusGroup?: (groupId: string) => void;
 }
 
-export function ValidationPanel({ validation, institution, onFocusSection }: ValidationPanelProps) {
+export function ValidationPanel({ validation, institution, onFocusGroup }: ValidationPanelProps) {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -21,25 +21,25 @@ export function ValidationPanel({ validation, institution, onFocusSection }: Val
 
       {validation.valid ? (
         <p className="text-sm text-ink-muted">
-          Sin errores de modelo, violaciones ni sesiones sin ubicar.
+          Sin errores de datos, conflictos ni sesiones sin ubicar.
         </p>
       ) : null}
 
       {validation.modelErrors.length > 0 ? (
         <IssueList
-          title="Errores de modelo"
+          title="Errores de datos"
           items={validation.modelErrors}
           institution={institution}
-          onFocusSection={onFocusSection}
+          onFocusGroup={onFocusGroup}
         />
       ) : null}
 
       {validation.violations.length > 0 ? (
         <IssueList
-          title="Violaciones"
+          title="Conflictos de la oferta"
           items={validation.violations}
           institution={institution}
-          onFocusSection={onFocusSection}
+          onFocusGroup={onFocusGroup}
         />
       ) : null}
 
@@ -60,13 +60,13 @@ export function ValidationPanel({ validation, institution, onFocusSection }: Val
                     : unplaced.groupId}{" "}
                   · sesión #{unplaced.sessionIndex + 1} ({unplaced.periods} períodos)
                 </span>
-                {onFocusSection ? (
+                {onFocusGroup ? (
                   <button
                     type="button"
                     className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-900"
-                    onClick={() => onFocusSection(unplaced.groupId)}
+                    onClick={() => onFocusGroup(unplaced.groupId)}
                   >
-                    Ir a la grupo
+                    Ir al grupo
                     <ArrowRight className="size-3.5" aria-hidden="true" />
                   </button>
                 ) : null}
@@ -83,12 +83,12 @@ function IssueList({
   title,
   items,
   institution,
-  onFocusSection,
+  onFocusGroup,
 }: {
   title: string;
   items: string[];
   institution?: InstitutionDto;
-  onFocusSection?: (groupId: string) => void;
+  onFocusGroup?: (groupId: string) => void;
 }) {
   return (
     <section className="grid gap-2">
@@ -98,19 +98,19 @@ function IssueList({
       <ul className="m-0 grid list-disc gap-1.5 pl-5 text-[13px] text-ink-muted marker:text-ink-faint">
         {items.map((item, index) => {
           const groupId =
-            institution && onFocusSection
+            institution && onFocusGroup
               ? findGroupIdInMessage(institution, item)
               : null;
           return (
             <li key={index} className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span>{institution ? humanizeMessage(institution, item) : item}</span>
-              {groupId && onFocusSection ? (
+              {groupId && onFocusGroup ? (
                 <button
                   type="button"
                   className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-900"
-                  onClick={() => onFocusSection(groupId)}
+                  onClick={() => onFocusGroup(groupId)}
                 >
-                  Ir a la grupo
+                  Ir al grupo
                   <ArrowRight className="size-3.5" aria-hidden="true" />
                 </button>
               ) : null}

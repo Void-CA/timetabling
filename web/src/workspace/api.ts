@@ -41,7 +41,7 @@ export async function resetWorkspace(signal?: AbortSignal): Promise<WorkspaceRes
 
 export async function blankWorkspace(signal?: AbortSignal): Promise<WorkspaceResponse> {
   const response = await fetch("/api/v1/workspace/blank", { method: "POST", signal });
-  if (!response.ok) throw await parseError(response, "No se pudo crear la institución vacía");
+  if (!response.ok) throw await parseError(response, "No se pudo crear el catálogo vacío");
   return (await response.json()) as WorkspaceResponse;
 }
 
@@ -93,6 +93,16 @@ export async function downloadOffer(): Promise<Blob> {
   const response = await fetch("/api/v1/workspace/offer.xlsx");
   if (!response.ok) throw await parseError(response, "No se pudo exportar la oferta");
   return await response.blob();
+}
+
+export async function downloadOfferFile(fileName = "oferta-ulsa.xlsx"): Promise<void> {
+  const blob = await downloadOffer();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }
 
 export async function importTable(request: {

@@ -249,7 +249,7 @@ export function ImportPage() {
             <Button
               variant="soft"
               size="sm"
-              onClick={() => navigate({ page: "academic", tab: "offer" })}
+              onClick={() => navigate({ page: "groups" })}
             >
               Ir a Grupos para generar la oferta
             </Button>

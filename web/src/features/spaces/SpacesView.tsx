@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { cx } from "../../ui/cx";
-import { PageHeading } from "../../ui/PageHeading";
 import { panelClass } from "../../ui/Panel";
 import { SectionHeading } from "../../ui/SectionHeading";
 import { Badge } from "../../ui/Badge";
@@ -233,13 +232,6 @@ export function SpacesView() {
   };
 
   return (
-    <section className="grid gap-5">
-      <PageHeading
-        eyebrow="03 · Espacios"
-        title="Espacios"
-        description="Organización espacial aproximada: ubicá los espacios en el plano y revisá qué tienen asignado."
-      />
-
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className={cx(panelClass, "grid min-w-0 gap-3 p-4 sm:p-5")}>
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -295,7 +287,7 @@ export function SpacesView() {
 
             {institution.spaces.length === 0 ? (
               <p className="px-1 text-xs text-ink-faint">
-                Sin espacios cargados. También podés importarlos desde Académico.
+                Sin espacios cargados. También podés importarlos desde Datos.
               </p>
             ) : (
               <div className="grid max-h-56 gap-1 overflow-y-auto pr-1">
@@ -527,6 +519,5 @@ export function SpacesView() {
           ) : null}
         </aside>
       </div>
-    </section>
   );
 }

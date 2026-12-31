@@ -28,9 +28,9 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
   return (
     <section className="grid gap-5">
       <PageHeading
-        eyebrow="06 · Evaluación"
+        eyebrow="06 · Diagnóstico"
         title="Análisis"
-        description="Diagnóstico de cobertura, carga docente, uso de recursos y disponibilidad."
+        description="Diagnóstico de la oferta: validación, cobertura, carga docente y uso de recursos."
       />
 
       <Subnav items={ANALYSIS_TABS} active={tab} onChange={onTabChange} label="Reportes de análisis" />
@@ -49,7 +49,7 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
                 </p>
               </div>
               <div className="grid content-start gap-3">
-                <h4 className="text-sm font-semibold text-ink">Alertas blandas</h4>
+                <h4 className="text-sm font-semibold text-ink">Alertas de carga</h4>
                 <p className="text-[13px] leading-relaxed text-ink-muted">
                   {evaluation.teacherLoads.filter((load) => load.status !== "withinRecommended").length}{" "}
                   docentes fuera de la carga recomendada.
@@ -63,7 +63,7 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
           <ValidationPanel
             validation={validation}
             institution={institution}
-            onFocusSection={(groupId) => {
+            onFocusGroup={(groupId) => {
               focusGroup(groupId);
               navigate({ page: "plan" });
             }}

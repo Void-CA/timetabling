@@ -1,9 +1,9 @@
+import { useState } from "react";
 import { formatDuration } from "../../lib/time";
 import { Badge } from "../../ui/Badge";
 import { cx } from "../../ui/cx";
 import { EmptyState } from "../../ui/EmptyState";
 import { MetricCard } from "../../ui/MetricCard";
-import { PageHeading } from "../../ui/PageHeading";
 import { panelClass } from "../../ui/Panel";
 import { SectionHeading } from "../../ui/SectionHeading";
 import { Subnav } from "../../shared/Subnav";
@@ -15,13 +15,9 @@ import { CALENDAR_TABS, type CalendarTab } from "./tabs";
 import type { DayPatternDto, ReservedWindowDto, Weekday } from "../../workspace/types";
 import { useWorkspace } from "../../workspace/WorkspaceContext";
 
-interface CalendarViewProps {
-  tab: CalendarTab;
-  onTabChange: (tab: CalendarTab) => void;
-}
-
-export function CalendarView({ tab, onTabChange }: CalendarViewProps) {
+export function CalendarView() {
   const { workspace, updateCalendar } = useWorkspace();
+  const [tab, setTab] = useState<CalendarTab>("base");
   if (!workspace) return null;
 
   const institution = workspace.parameters.institution;
@@ -45,17 +41,17 @@ export function CalendarView({ tab, onTabChange }: CalendarViewProps) {
   };
 
   return (
-    <section className="grid gap-5">
-      <PageHeading
-        eyebrow="01 · Capa temporal"
-        title="Calendario"
-        description="Una jornada base, días excluidos y reservas generales reconstruyen toda la semana."
-      />
+    <div className="grid gap-4">
+      <p className="text-xs leading-relaxed text-ink-muted">
+        La jornada base, los días excluidos y las reservas generales definen la semana operativa.
+        Las reglas de sesión de ULSA (máximo 3 períodos, inicios alineados, cruce de descansos) son
+        fijas y se aplican al validar el plan.
+      </p>
 
       <Subnav
         items={CALENDAR_TABS}
         active={tab}
-        onChange={onTabChange}
+        onChange={setTab}
         label="Configuración del calendario"
       />
 
@@ -129,6 +125,6 @@ export function CalendarView({ tab, onTabChange }: CalendarViewProps) {
           </div>
         </section>
       </div>
-    </section>
+    </div>
   );
 }

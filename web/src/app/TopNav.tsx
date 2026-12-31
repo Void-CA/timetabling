@@ -22,12 +22,11 @@ interface TopNavProps {
 const NAV_ITEMS: { page: Route["page"]; label: string }[] = [
   { page: "overview", label: "Resumen" },
   { page: "data", label: "Datos" },
-  { page: "calendar", label: "Calendario" },
-  { page: "academic", label: "Oferta" },
-  { page: "spaces", label: "Espacios" },
-  { page: "resources", label: "Recursos" },
+  { page: "demand", label: "Demanda" },
+  { page: "groups", label: "Grupos" },
   { page: "plan", label: "Plan semanal" },
   { page: "analysis", label: "Análisis" },
+  { page: "config", label: "Configuración" },
 ];
 
 function routeForPage(page: Route["page"]): Route {
@@ -36,18 +35,16 @@ function routeForPage(page: Route["page"]): Route {
       return { page: "overview" };
     case "data":
       return { page: "data" };
-    case "calendar":
-      return { page: "calendar", tab: "base" };
-    case "academic":
-      return { page: "academic", tab: "demand" };
-    case "spaces":
-      return { page: "spaces" };
-    case "resources":
-      return { page: "resources", tab: "teachers" };
+    case "demand":
+      return { page: "demand" };
+    case "groups":
+      return { page: "groups" };
     case "plan":
       return { page: "plan" };
     case "analysis":
       return { page: "analysis", tab: "overview" };
+    case "config":
+      return { page: "config", tab: "subjects" };
   }
 }
 
@@ -87,7 +84,7 @@ export function TopNav({
 
         <nav
           className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto pb-0.5 lg:mx-auto lg:w-auto lg:flex-wrap lg:overflow-visible lg:pb-0"
-          aria-label="Secciones principales"
+          aria-label="Navegación principal"
         >
           {NAV_ITEMS.map((item) => (
             <Button
@@ -142,7 +139,7 @@ export function TopNav({
             disabled={resetting}
             onConfirm={onReset}
             confirmTitle="Restablecer workspace"
-            confirmMessage="Se reemplazarán todos los datos del modelo y del plan semanal por el seed de ejemplo de ULSA. Esta acción no se puede deshacer."
+            confirmMessage="Se reemplazarán la demanda, los grupos, el plan semanal y el catálogo por el seed de ejemplo de ULSA. Esta acción no se puede deshacer."
             confirmLabel="Restablecer"
           >
             <RotateCcw className="size-3.5" aria-hidden="true" />

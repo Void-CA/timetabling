@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Download, WandSparkles } from "lucide-react";
-import { downloadOffer, generateGroups } from "../../../workspace/api";
+import { ArrowRight, Download, WandSparkles } from "lucide-react";
+import { navigate } from "../../../app/routes";
+import { downloadOfferFile, generateGroups } from "../../../workspace/api";
 import { GenerationPreview, PreviewNotice } from "../../../shared/GenerationPreview";
 import {
   groupLayout,
@@ -16,6 +17,9 @@ import { ConfirmButton } from "../../../ui/ConfirmButton";
 import { NumberInput } from "../../../ui/NumberInput";
 import { Field, checkboxLabelClass, inputClass, selectClass } from "../../../ui/Field";
 import { SectionHeading } from "../../../ui/SectionHeading";
+import { PageHeading } from "../../../ui/PageHeading";
+import { panelClass } from "../../../ui/Panel";
+import { cx } from "../../../ui/cx";
 
 type Notice = { tone: "neutral" | "danger" | "success"; text: string };
 
@@ -85,13 +89,7 @@ export function OfferPage() {
     setBusy("export");
     setNotice(null);
     try {
-      const blob = await downloadOffer();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "oferta-ulsa.xlsx";
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await downloadOfferFile();
       setNotice({ tone: "success", text: "Oferta exportada en XLSX." });
     } catch (cause) {
       setNotice({
@@ -106,7 +104,13 @@ export function OfferPage() {
   const canApply = preview !== null && preview.changes.length > 0;
 
   return (
-    <div className="grid gap-5">
+    <section className="grid gap-5">
+      <PageHeading
+        eyebrow="04 · Oferta"
+        title="Grupos"
+        description="Generá la oferta desde la demanda, asigná docente y ajustá cupos, turnos y excepciones."
+      />
+      <div className={cx(panelClass, "grid min-w-0 gap-5 p-5 sm:p-6")}>
       <section className="grid gap-3 rounded-xl border border-line bg-surface-soft p-4">
         <SectionHeading
           title="Generar oferta desde la demanda"
@@ -143,6 +147,15 @@ export function OfferPage() {
           >
             <Download className="size-3.5" aria-hidden="true" />
             {busy === "export" ? "Exportando…" : "Exportar oferta XLSX"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={institution.groups.length === 0}
+            onClick={() => navigate({ page: "plan" })}
+          >
+            Ir al plan semanal
+            <ArrowRight className="size-3.5" aria-hidden="true" />
           </Button>
           <Badge tone={validation.valid ? "success" : "warning"}>
             {validation.valid ? "Oferta válida" : "Con incidencias"}
@@ -322,6 +335,7 @@ export function OfferPage() {
           </div>
         )}
       </section>
-    </div>
+      </div>
+    </section>
   );
 }

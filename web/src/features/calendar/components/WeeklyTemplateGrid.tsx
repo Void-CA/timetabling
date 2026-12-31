@@ -10,14 +10,14 @@ import { cx } from "../../../ui/cx";
 
 const LABELS: Record<TemporalBlockKind, string> = {
   academic: "Académico",
-  break: "Break",
+  break: "Descanso",
   eatingBreak: "Almuerzo",
   unavailable: "No disponible",
 };
 
 const LEGEND: { kind: TemporalBlockKind; label: string }[] = [
   { kind: "academic", label: "Académico" },
-  { kind: "break", label: "Break" },
+  { kind: "break", label: "Descanso" },
   { kind: "eatingBreak", label: "Almuerzo" },
   { kind: "unavailable", label: "No disponible" },
 ];
