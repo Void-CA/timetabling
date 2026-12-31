@@ -1,65 +1,35 @@
 # timetabling
 
-Explorador web de la estructura temporal de una jornada y base de un modelo
-institucional para planificación académica y análisis de capacidad.
+Generador de la **oferta horaria inscribible de ULSA**: recibe la demanda
+esperada por materia y turno, genera grupos, permite asignar docente, aula y
+horario, valida las reglas institucionales y exporta la oferta en XLSX.
 
 - Backend: Rust + Axum.
 - Core: `temporal`, `institution`, `workspace`, `assignment`, `evaluation`.
 - Frontend: React + Vite + TypeScript + Tailwind CSS v4.
 
 El modelo de dominio está documentado en
-[`docs/domain-spec.md`](docs/domain-spec.md) (v0.4). Es un modelo **paramétrico
-y aplicable a distintas instituciones**: se construye desde biblioteca
-(constructores y `Institution::builder`) o mediante parámetros de API/UI,
-incluyendo importación masiva CSV/TSV como operación explícita del usuario con
-preview, validación y procedencia (los archivos de `docs/as-is/` no son fuente
-del runtime). Incluye entidades institucionales (áreas, materias, programas,
-planes de estudio con niveles genéricos, cohortes, grupos, secciones, docentes
-y espacios), calendario semanal con bloques reservados, excepciones por sección,
-política de sesiones configurable, reglas duras de validación y una capa de
-evaluación con carga docente, utilización, cobertura de demanda y cotas de
-disponibilidad. La capacidad institucional todavía no está implementada: las
-cotas actuales solo consideran disponibilidad de recursos y no compatibilidad,
-demanda ni restricciones. La generación automática cubre grupos y secciones a
-partir de matrícula y planes; la asignación automática de tiempo/recursos sigue
-pendiente.
+[`docs/domain-spec.md`](docs/domain-spec.md) (v0.6, modelo ULSA de oferta) y la
+dirección de producto en
+[`docs/product-direction.md`](docs/product-direction.md).
 
-La interfaz web usa un **navbar superior** y una vista **Resumen tipo bento**
-como landing, con un seed paramétrico de ULSA editable. Las secciones son
-`Calendario`, `Académico`, `Recursos`, `Plan semanal` y `Análisis`; la grilla
-es una vista derivada del calendario del workspace. En `Calendario` se edita la
-política de sesiones; en `Académico` están áreas, materias, planes de estudio,
-cohortes, grupos, secciones e importación masiva. La generación de grupos y
-secciones se previsualiza y aplica desde `Grupos` y `Secciones`. El backend
-persiste el workspace en una base SQLite local (configurable con
-`TIMETABLING_DB`, por defecto `timetabling.sqlite`):
+## Flujo
 
-```http
-GET  /api/v1/workspace
-PUT  /api/v1/workspace
-POST /api/v1/workspace/reset
-POST /api/v1/workspace/generate/groups
-POST /api/v1/workspace/generate/sections
-POST /api/v1/workspace/import
-```
+1. **Datos**: Docentes y Espacios desde plantillas XLSX/CSV (o edición manual).
+   Materias y Áreas desde `Oferta` o importación de tabla.
+2. **Demanda**: estudiantes esperados por materia y turno; máximo recomendado de
+   estudiantes por grupo (`maxGroupSize`).
+3. **Grupos**: generar la oferta desde la demanda con previsualización. Los IDs
+   son `{materia}-G{n}` por materia y turno; se conservan docente y excepciones.
+4. **Plan semanal**: ubicar sesiones bajo las reglas fijas de ULSA (máximo 3
+   períodos por sesión, inicios alineados, etc.).
+5. **Exportar**: descargar `oferta-ulsa.xlsx` (una fila por sesión) cuando la
+   oferta está completa y válida.
 
-Los horarios en `docs/as-is/` son únicamente material de análisis de
-referencia; no forman parte del runtime ni del formato de importación.
-
-## Generación e importación
-
-- **Grupos**: cada cohorte con `students` declarado se reparte en grupos
-  balanceados según `maxGroupSize` (o una cantidad fija opcional por cohorte).
-  Regenerar actualiza tamaños, crea/elimina grupos generados no referenciados y
-  avisa si un grupo referenciado impide reducir la cohorte.
-- **Secciones**: por cada cohorte vinculada a un plan/nivel se crea una sección
-  por materia del nivel (o una por grupo si la entrada curricular tiene
-  `splitByGroup`). Los IDs son estables y se conservan docente, irregulares y
-  excepciones de la sección existente.
-- **Importación**: las plantillas y ejemplos están en la pestaña `Importar` de
-  `Académico`; se puede pegar desde una hoja de cálculo (TSV) o cargar CSV.
-  La importación no elimina entidades ausentes y registra la procedencia como
-  `institutionalDocument`.
+La interfaz usa un **navbar superior** y una vista **Resumen tipo bento** como
+landing, con seed paramétrico de ULSA editable. Secciones: `Datos`, `Calendario`,
+`Oferta` (Áreas, Materias, Demanda, Grupos, Importar), `Espacios`, `Recursos`,
+`Plan semanal` y `Análisis`.
 
 ## Desarrollo
 
@@ -71,59 +41,33 @@ make dev
 
 Levanta Axum en `http://127.0.0.1:3000` y Vite en `http://127.0.0.1:5173`.
 
-También se pueden levantar por separado:
+También:
 
 ```bash
 make backend
 make frontend
 ```
 
-O manualmente:
-
-```bash
-cargo run
-```
-
-```bash
-cd web
-pnpm install
-pnpm dev
-```
+o manualmente `cargo run` y `cd web && pnpm dev`.
 
 ## Producción
 
 ```bash
-cd web
-pnpm build
-cd ..
+cd web && pnpm build && cd ..
 cargo run --release
 ```
 
-Axum sirve `web/dist` y la API en `/api/v1` en `http://127.0.0.1:3000`.
+Axum sirve `web/dist` y la API en `/api/v1`. La persistencia usa SQLite local
+(`TIMETABLING_DB`, por defecto `timetabling.sqlite`).
 
 ## Comandos
 
-El Makefile es intencionalmente mínimo:
-
 ```bash
-make help       # lista los comandos
-make install    # instala dependencias del frontend
-make dev        # levanta backend y frontend
-make backend    # solo Axum
-make frontend   # solo Vite
-make build      # build frontend + Rust release
-```
-
-Tests y limpieza se ejecutan directamente:
-
-```bash
+make help
+make install
+make build
 cargo test
 cd web && pnpm check
-```
-
-```bash
-cargo clean
-rm -rf web/dist
 ```
 
 ## API
@@ -133,45 +77,32 @@ GET  /api/v1/health
 GET  /api/v1/workspace
 PUT  /api/v1/workspace
 POST /api/v1/workspace/reset
+POST /api/v1/workspace/blank
 POST /api/v1/workspace/generate/groups
-POST /api/v1/workspace/generate/sections
+GET  /api/v1/workspace/offer.xlsx
 POST /api/v1/workspace/import
+POST /api/v1/workspace/dataset-imports/{dataset}
+GET  /api/v1/import/datasets
+GET  /api/v1/import/datasets/{dataset}/template
 ```
 
-- `GET /api/v1/workspace` devuelve `id`, `name`, `storage` (`sqlite` o
-  `memory`), `revision`, `provenance` (metadata sidecar), `parameters`
-  (institución + plan) y `results` derivados: `temporal` (bloques/reporte de la
-  jornada base y días activos), `validation`, `schedule` y `evaluation`.
-  `evaluation.availabilityBounds` es una cota de disponibilidad, no capacidad
-  institucional.
-- `parameters.institution` incluye `sessionPolicy` (`layoutRules`,
-  `maxSessionPeriods`, `alignedStartPeriods`, `allowBreakCrossing`,
-  `allowEatingBreakCrossing`, `distinctDaysThreshold`), `programs`,
-  `studyPlans`, `curriculum` y cohortes con `studyPlanId`/`level`/`students`
-  opcionales. Los defaults de `sessionPolicy` reproducen el perfil ULSA.
-- El calendario se parametriza con una **jornada base**, `excludedWeekdays`
-  (universo lunes–domingo) y `reserved` generales.
+- `GET /api/v1/workspace` devuelve `parameters` (institución + plan) y
+  `results` derivados: `temporal`, `validation`, `schedule`, `evaluation`.
+  `parameters.institution` incluye `calendar`, `maxGroupSize`, `areas`,
+  `subjects` (con `weeklyPeriods` y `requiredTags`), `spaces`, `teachers`,
+  `demands` (`subjectId`, `shift`, `students`) y `groups` (`id`, `subjectId`,
+  `shift`, `students`, `weeklyPeriods`, `teacherId`, `requiredTags`,
+  excepciones).
 - `PUT /api/v1/workspace` recibe `{ name?, expectedRevision, parameters }`.
-  La revisión se comprueba condicionalmente en el repositorio; si no coincide
-  responde `409 workspace_conflict` sin sobrescribir.
-- `POST /api/v1/workspace/generate/groups` recibe
-  `{ expectedRevision, maxGroupSize, groupCounts?, dryRun }` y reparte la
-  matrícula de cada cohorte en grupos balanceados con IDs estables
-  `{cohorte}-gNN`. Con `dryRun: true` devuelve solo la previsualización.
-- `POST /api/v1/workspace/generate/sections` recibe
-  `{ expectedRevision, dryRun }` y genera secciones desde los planes, cohortes
-  y grupos, conservando docente y excepciones ya configurados.
-- `POST /api/v1/workspace/import` recibe
-  `{ expectedRevision, target, format?, content, dryRun, sourceReference? }`.
-  `target` acepta `areas`, `subjects`, `spaces`, `teachers`, `programs`,
-  `study_plans`, `curriculum` y `cohorts`; el contenido puede ser CSV o TSV y
-  se inserta/actualiza por clave con validación, preview y procedencia.
-- `POST /api/v1/workspace/reset` restaura el seed paramétrico de ULSA.
-- El workspace persistido usa un documento con `schemaVersion` y migración al
-  cargar datos legacy; ver `docs/model-review.md` para definiciones y límites.
-
-Ejemplo:
-
-```bash
-curl http://127.0.0.1:3000/api/v1/workspace | jq '.results.temporal.activeDays'
-```
+  Revisión obsoleta → `409 workspace_conflict`.
+- `POST /api/v1/workspace/generate/groups` recibe `{ expectedRevision, dryRun }`
+  y genera grupos desde la demanda usando `maxGroupSize`.
+- `GET /api/v1/workspace/offer.xlsx` exporta la oferta (una fila por sesión con
+  código y nombre de materia, grupo, turno, docente, día, horas, aula y cupo).
+  Si hay incidencias responde error `offer_not_ready`.
+- `POST /api/v1/workspace/import` con `target` en `areas`, `subjects`, `spaces`,
+  `teachers`, `demands`.
+- Conjuntos de adquisición: Docentes, Espacios y Demanda.
+- `POST /api/v1/workspace/reset` restaura el seed ULSA; `blank` crea un catálogo
+  vacío con calendario predeterminado.
+- El documento persistido usa `schemaVersion = 2` con migración desde v0/v1.
