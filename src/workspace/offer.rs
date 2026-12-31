@@ -1,19 +1,21 @@
 use rust_xlsxwriter::{Format, Workbook};
 
+use crate::institution::display::weekday_label;
 use crate::institution::validation::{Validator, resolve_session_span_bounds};
 use crate::temporal::Weekday;
 use crate::workspace::Workspace;
 
-fn weekday_label(weekday: Weekday) -> &'static str {
-    match weekday {
-        Weekday::Monday => "Lunes",
-        Weekday::Tuesday => "Martes",
-        Weekday::Wednesday => "Miércoles",
-        Weekday::Thursday => "Jueves",
-        Weekday::Friday => "Viernes",
-        Weekday::Saturday => "Sábado",
-        Weekday::Sunday => "Domingo",
-    }
+struct OfferRow {
+    subject_id: String,
+    subject_name: String,
+    group_id: String,
+    shift: String,
+    teacher: String,
+    weekday: Weekday,
+    start: String,
+    end: String,
+    space: String,
+    students: u32,
 }
 
 /// Construye el libro XLSX con la oferta inscribible del período.
@@ -25,9 +27,8 @@ pub fn offer_workbook(workspace: &Workspace) -> Result<Vec<u8>, String> {
     let validation = Validator::validate_plan(institution, &workspace.plan);
 
     if !validation.is_valid() {
-        let total = validation.model_errors.len()
-            + validation.violations.len()
-            + validation.unplaced.len();
+        let total =
+            validation.model_errors.len() + validation.violations.len() + validation.unplaced.len();
         return Err(format!(
             "La oferta todavía no está completa ni válida ({total} incidencia(s)); resolvé las incidencias antes de exportar."
         ));
@@ -35,20 +36,7 @@ pub fn offer_workbook(workspace: &Workspace) -> Result<Vec<u8>, String> {
 
     let policy = institution.session_policy();
 
-    let mut records: Vec<(
-        String,
-        String,
-        String,
-        String,
-        String,
-        String,
-        String,
-        String,
-        String,
-        u32,
-        Weekday,
-        String,
-    )> = Vec::new();
+    let mut records: Vec<OfferRow> = Vec::new();
     for assignment in workspace.plan.assignments() {
         let Some(group) = institution.group(&assignment.group_id) else {
             continue;
@@ -80,28 +68,26 @@ pub fn offer_workbook(workspace: &Workspace) -> Result<Vec<u8>, String> {
             .map(|space| space.name.clone())
             .unwrap_or_else(|| assignment.space_id.clone());
 
-        records.push((
-            subject.id.clone(),
-            subject.name.clone(),
-            group.id.clone(),
-            group.shift.clone(),
+        records.push(OfferRow {
+            subject_id: subject.id.clone(),
+            subject_name: subject.name.clone(),
+            group_id: group.id.clone(),
+            shift: group.shift.clone(),
             teacher,
-            weekday_label(assignment.weekday).to_string(),
-            assignment.start.to_string(),
-            end.to_string(),
+            weekday: assignment.weekday,
+            start: assignment.start.to_string(),
+            end: end.to_string(),
             space,
-            group.students,
-            assignment.weekday,
-            assignment.start.to_string(),
-        ));
+            students: group.students,
+        });
     }
 
     records.sort_by(|left, right| {
-        left.0
-            .cmp(&right.0)
-            .then_with(|| left.2.cmp(&right.2))
-            .then_with(|| left.10.cmp(&right.10))
-            .then_with(|| left.8.cmp(&right.8))
+        left.subject_id
+            .cmp(&right.subject_id)
+            .then_with(|| left.group_id.cmp(&right.group_id))
+            .then_with(|| left.weekday.cmp(&right.weekday))
+            .then_with(|| left.space.cmp(&right.space))
     });
 
     let mut workbook = Workbook::new();
@@ -153,16 +139,16 @@ pub fn offer_workbook(workspace: &Workspace) -> Result<Vec<u8>, String> {
     for (index, record) in records.iter().enumerate() {
         let row = index as u32 + 1;
         let cells: [String; 10] = [
-            record.0.clone(),
-            record.1.clone(),
-            record.2.clone(),
-            record.3.clone(),
-            record.4.clone(),
-            record.5.clone(),
-            record.6.clone(),
-            record.7.clone(),
-            record.8.clone(),
-            record.9.to_string(),
+            record.subject_id.clone(),
+            record.subject_name.clone(),
+            record.group_id.clone(),
+            record.shift.clone(),
+            record.teacher.clone(),
+            weekday_label(record.weekday).to_string(),
+            record.start.clone(),
+            record.end.clone(),
+            record.space.clone(),
+            record.students.to_string(),
         ];
         for (column, value) in cells.iter().enumerate() {
             sheet

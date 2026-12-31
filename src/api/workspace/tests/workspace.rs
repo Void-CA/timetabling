@@ -231,7 +231,12 @@ async fn guarda_carrera_y_malla_y_rechaza_ciclos() {
     let (status, error) = request(&app, Method::PUT, "/workspace", Some(body)).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(error["error"]["code"], "invalid_institution");
-    assert!(error["error"]["message"].as_str().unwrap().contains("ciclo"));
+    assert!(
+        error["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("ciclo")
+    );
 }
 
 #[tokio::test]
@@ -430,7 +435,12 @@ async fn prepara_un_nuevo_periodo_conservando_catalogo_y_demanda() {
     let subjects_before = original["parameters"]["institution"]["subjects"].clone();
     let teachers_before = original["parameters"]["institution"]["teachers"].clone();
     let demands_before = original["parameters"]["institution"]["demands"].clone();
-    assert!(!original["parameters"]["institution"]["groups"].as_array().unwrap().is_empty());
+    assert!(
+        !original["parameters"]["institution"]["groups"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
 
     let (status, next_period) = request(
         &app,
@@ -446,7 +456,13 @@ async fn prepara_un_nuevo_periodo_conservando_catalogo_y_demanda() {
     assert_eq!(institution["subjects"], subjects_before);
     assert_eq!(institution["teachers"], teachers_before);
     assert_eq!(institution["demands"], demands_before);
-    assert_eq!(next_period["parameters"]["plan"]["assignments"].as_array().unwrap().len(), 0);
+    assert_eq!(
+        next_period["parameters"]["plan"]["assignments"]
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
     let provenance = next_period["provenance"].as_object().unwrap();
     assert!(!provenance.keys().any(|key| key.starts_with("group:")));
 

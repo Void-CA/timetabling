@@ -69,7 +69,11 @@ fn importa_tabla_con_preview_provenance_y_errores() {
             "subject_id,shift,students\nmate,Sabatino,18",
         ),
     );
-    assert!(demand_outcome.errors.is_empty(), "{:?}", demand_outcome.errors);
+    assert!(
+        demand_outcome.errors.is_empty(),
+        "{:?}",
+        demand_outcome.errors
+    );
     assert_eq!(demand_outcome.changes.len(), 1);
     assert_eq!(
         demand_outcome
@@ -89,8 +93,16 @@ fn importa_tabla_con_preview_provenance_y_errores() {
             "id,name,area_id,weekly_periods,required_kind\nmate,Matemática,mat,5,Salón de Cómputo",
         ),
     );
-    assert!(subject_outcome.errors.is_empty(), "{:?}", subject_outcome.errors);
-    let subject = subject_outcome.workspace.institution.subject("mate").unwrap();
+    assert!(
+        subject_outcome.errors.is_empty(),
+        "{:?}",
+        subject_outcome.errors
+    );
+    let subject = subject_outcome
+        .workspace
+        .institution
+        .subject("mate")
+        .unwrap();
     assert_eq!(subject.weekly_periods, 5);
     assert_eq!(subject.required_kind, SpaceKind::SalonComputo);
 

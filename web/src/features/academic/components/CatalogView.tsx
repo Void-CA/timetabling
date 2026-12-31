@@ -12,7 +12,7 @@ import { areaName, nextId } from "../../../workspace/format";
 import { SPACE_KINDS } from "../../../workspace/spaceKinds";
 import type { AreaDto, SubjectDto } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
-import { makeArea, termTitle } from "../curriculum";
+import { addAreaForSubject, makeArea, termTitle } from "../curriculum";
 import { AreaPicker } from "./AreaPicker";
 
 export function CatalogView() {
@@ -32,19 +32,12 @@ export function CatalogView() {
   };
 
   const createAreaForSubject = (subjectId: string, name: string) => {
-    const result = makeArea(institution.areas, name);
-    if (result.error || !result.area) {
+    const result = addAreaForSubject(institution, subjectId, name);
+    if (result.error || !result.institution) {
       return { error: result.error ?? "No se pudo crear el área." };
     }
-    const area = result.area;
-    updateInstitution({
-      ...institution,
-      areas: [...institution.areas, area],
-      subjects: institution.subjects.map((subject) =>
-        subject.id === subjectId ? { ...subject, areaId: area.id } : subject,
-      ),
-    });
-    return { error: null, areaId: area.id };
+    updateInstitution(result.institution);
+    return { error: null, areaId: result.areaId };
   };
 
   return (

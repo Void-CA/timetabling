@@ -53,10 +53,6 @@ impl DTime {
         }
     }
 
-    pub fn hour(&self) -> u8 {
-        self.hour
-    }
-
     pub fn minutes(&self) -> u8 {
         self.minutes
     }

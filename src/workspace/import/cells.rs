@@ -33,10 +33,7 @@ pub(crate) fn parse_optional_u32(value: &str, column: &str) -> Result<Option<u32
     }
 }
 
-pub(crate) fn parse_space_kind(
-    value: &str,
-    column: &str,
-) -> Result<SpaceKind, ImportIssue> {
+pub(crate) fn parse_space_kind(value: &str, column: &str) -> Result<SpaceKind, ImportIssue> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
         return Ok(SpaceKind::default());

@@ -71,7 +71,12 @@ pub fn render_template(schema: &DatasetSchema) -> Result<Vec<u8>, String> {
             .map_err(|error| error.to_string())?;
 
         sheet
-            .write_string_with_format(0, 0, format!("Plantilla de {}", schema.title), &title_format)
+            .write_string_with_format(
+                0,
+                0,
+                format!("Plantilla de {}", schema.title),
+                &title_format,
+            )
             .map_err(|error| error.to_string())?;
         sheet
             .write_string(1, 0, schema.description)

@@ -149,7 +149,10 @@ fn legacy_v1_workspace_value() -> serde_json::Value {
     institution.remove("max_group_size");
     institution.remove("demands");
     institution.remove("groups");
-    if let Some(subjects) = institution.get_mut("subjects").and_then(|v| v.as_array_mut()) {
+    if let Some(subjects) = institution
+        .get_mut("subjects")
+        .and_then(|v| v.as_array_mut())
+    {
         for subject in subjects {
             let object = subject.as_object_mut().unwrap();
             object.remove("weekly_periods");
@@ -162,7 +165,11 @@ fn legacy_v1_workspace_value() -> serde_json::Value {
         .map(|areas| {
             areas
                 .iter()
-                .filter_map(|area| area.get("id").and_then(|id| id.as_str()).map(str::to_string))
+                .filter_map(|area| {
+                    area.get("id")
+                        .and_then(|id| id.as_str())
+                        .map(str::to_string)
+                })
                 .collect()
         })
         .unwrap_or_default();
@@ -229,10 +236,7 @@ fn legacy_v1_workspace_value() -> serde_json::Value {
         let object = assignment.as_object_mut().unwrap();
         let group_id = object.remove("group_id").unwrap();
         object.insert("section_id".to_string(), group_id);
-        object.insert(
-            "section_id".to_string(),
-            serde_json::json!("mate-1-a"),
-        );
+        object.insert("section_id".to_string(), serde_json::json!("mate-1-a"));
     }
     value.as_object_mut().unwrap().insert(
         "plan".to_string(),
@@ -262,7 +266,11 @@ fn sqlite_migra_payload_legacy_de_forma_reproducible() {
         connection
             .execute(
                 "INSERT INTO workspaces (id, name, payload) VALUES (?1, ?2, ?3)",
-                params![DEFAULT_WORKSPACE_ID, &value["name"].as_str().unwrap(), payload],
+                params![
+                    DEFAULT_WORKSPACE_ID,
+                    &value["name"].as_str().unwrap(),
+                    payload
+                ],
             )
             .unwrap();
     }
@@ -279,7 +287,12 @@ fn sqlite_migra_payload_legacy_de_forma_reproducible() {
     assert_eq!(group.students, 32);
     assert_eq!(first.workspace.plan.assignments()[0].group_id, "mate-1-a");
     assert_eq!(
-        first.workspace.institution.demand("mate-1", "Diurno").unwrap().students,
+        first
+            .workspace
+            .institution
+            .demand("mate-1", "Diurno")
+            .unwrap()
+            .students,
         32
     );
     assert_eq!(first.workspace.institution.max_group_size, 30);

@@ -6,11 +6,11 @@ use crate::institution::plan::WeeklyPlan;
 
 use super::error::WorkspaceError;
 use super::model::{Workspace, WorkspaceRecord};
-use super::spatial::SpatialLayout;
 use super::repository::{
     MemoryWorkspaceRepository, SqliteWorkspaceRepository, WorkspaceRepository,
 };
 use super::seed::{DEFAULT_WORKSPACE_ID, blank_workspace, ulsa_default_workspace};
+use super::spatial::SpatialLayout;
 
 #[derive(Clone)]
 pub struct WorkspaceService {
@@ -111,9 +111,9 @@ impl WorkspaceService {
         let mut workspace = existing.workspace;
         workspace.institution.groups.clear();
         workspace.plan = WeeklyPlan::default();
-        workspace.provenance.retain(|key| {
-            !key.starts_with("group:") && key != "parameter:plan"
-        });
+        workspace
+            .provenance
+            .retain(|key| !key.starts_with("group:") && key != "parameter:plan");
         self.repository.save(workspace, Some(expected_revision))
     }
 

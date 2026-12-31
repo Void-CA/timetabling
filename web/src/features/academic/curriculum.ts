@@ -29,6 +29,46 @@ export function makeArea(
   return { area: { id, name } };
 }
 
+export function resolveOrCreateArea(
+  areas: AreaDto[],
+  rawName: string,
+): { areas: AreaDto[]; areaId: string } {
+  const name = rawName.trim();
+  const normalized = name.toLowerCase();
+  const existing = areas.find(
+    (area) => area.id.toLowerCase() === normalized || area.name.toLowerCase() === normalized,
+  );
+  if (existing) return { areas, areaId: existing.id };
+
+  const created = makeArea(areas, name);
+  if (!created.area) {
+    return { areas, areaId: areas[0]?.id ?? "" };
+  }
+  return { areas: [...areas, created.area], areaId: created.area.id };
+}
+
+export function addAreaForSubject(
+  institution: InstitutionDto,
+  subjectId: string,
+  rawName: string,
+): { institution?: InstitutionDto; areaId?: string; error?: string } {
+  const result = makeArea(institution.areas, rawName);
+  if (result.error || !result.area) {
+    return { error: result.error ?? "No se pudo crear el área." };
+  }
+  const area = result.area;
+  return {
+    areaId: area.id,
+    institution: {
+      ...institution,
+      areas: [...institution.areas, area],
+      subjects: institution.subjects.map((subject) =>
+        subject.id === subjectId ? { ...subject, areaId: area.id } : subject,
+      ),
+    },
+  };
+}
+
 export function entriesForProgram(
   institution: InstitutionDto,
   programId: string,

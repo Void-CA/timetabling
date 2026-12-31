@@ -36,7 +36,9 @@ pub(crate) fn parse_source(
 
     let looks_xlsx = bytes.starts_with(b"PK\x03\x04")
         || file_name
-            .map(|name| name.to_lowercase().ends_with(".xlsx") || name.to_lowercase().ends_with(".xlsm"))
+            .map(|name| {
+                name.to_lowercase().ends_with(".xlsx") || name.to_lowercase().ends_with(".xlsm")
+            })
             .unwrap_or(false);
 
     if looks_xlsx {
@@ -60,18 +62,19 @@ fn parse_xlsx(bytes: &[u8]) -> Result<SourceTable, ImportIssue> {
         .cloned();
     let ordered: Vec<String> = preferred
         .into_iter()
-        .chain(names.iter().filter(|name| {
-            !name.trim().eq_ignore_ascii_case(super::schema::DATA_SHEET)
-        }).cloned())
+        .chain(
+            names
+                .iter()
+                .filter(|name| !name.trim().eq_ignore_ascii_case(super::schema::DATA_SHEET))
+                .cloned(),
+        )
         .collect();
 
     for name in ordered {
         let range = match workbook.worksheet_range(&name) {
             Ok(range) => range,
             Err(error) => {
-                return Err(issue(format!(
-                    "No se pudo leer la hoja «{name}»: {error}"
-                )));
+                return Err(issue(format!("No se pudo leer la hoja «{name}»: {error}")));
             }
         };
         let table = table_from_range(&name, &range);

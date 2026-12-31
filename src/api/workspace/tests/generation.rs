@@ -51,10 +51,16 @@ async fn genera_grupos_desde_la_demanda_con_preview_y_aplicacion() {
     let groups = applied["workspace"]["parameters"]["institution"]["groups"]
         .as_array()
         .unwrap();
-    let g2 = groups.iter().find(|group| group["id"] == "mate-1-G2").unwrap();
+    let g2 = groups
+        .iter()
+        .find(|group| group["id"] == "mate-1-G2")
+        .unwrap();
     assert_eq!(g2["shift"], "Sabatino");
     assert_eq!(g2["students"], 23);
-    let g3 = groups.iter().find(|group| group["id"] == "mate-1-G3").unwrap();
+    let g3 = groups
+        .iter()
+        .find(|group| group["id"] == "mate-1-G3")
+        .unwrap();
     assert_eq!(g3["students"], 22);
 
     let (status, conflict) = request(
@@ -76,12 +82,14 @@ async fn exporta_la_oferta_en_xlsx_solo_si_es_valida() {
     let (status, headers, bytes) =
         request_raw(&app, Method::GET, "/workspace/offer.xlsx", "", Vec::new()).await;
     assert_eq!(status, StatusCode::OK);
-    assert!(headers
-        .get("content-type")
-        .unwrap()
-        .to_str()
-        .unwrap()
-        .contains("spreadsheetml"));
+    assert!(
+        headers
+            .get("content-type")
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .contains("spreadsheetml")
+    );
     assert_eq!(&bytes[..2], b"PK");
 
     let mut parameters = workspace["parameters"].clone();
@@ -93,8 +101,7 @@ async fn exporta_la_oferta_en_xlsx_solo_si_es_valida() {
     let (status, _) = request(&app, Method::PUT, "/workspace", Some(body)).await;
     assert_eq!(status, StatusCode::OK);
 
-    let (status, error) =
-        request(&app, Method::GET, "/workspace/offer.xlsx", None).await;
+    let (status, error) = request(&app, Method::GET, "/workspace/offer.xlsx", None).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(error["error"]["code"], "offer_not_ready");
 }
@@ -112,7 +119,13 @@ async fn asigna_sesiones_pendientes_con_preview_y_aplicacion() {
     let (status, updated) = request(&app, Method::PUT, "/workspace", Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{updated}");
     assert_eq!(updated["revision"], 2);
-    assert_eq!(updated["parameters"]["plan"]["assignments"].as_array().unwrap().len(), 0);
+    assert_eq!(
+        updated["parameters"]["plan"]["assignments"]
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
 
     let (status, preview) = request(
         &app,
@@ -124,7 +137,13 @@ async fn asigna_sesiones_pendientes_con_preview_y_aplicacion() {
     assert_eq!(status, StatusCode::OK, "{preview}");
     assert_eq!(preview["workspace"]["revision"], 2);
     assert!(!preview["preview"]["changes"].as_array().unwrap().is_empty());
-    assert_eq!(preview["workspace"]["parameters"]["plan"]["assignments"].as_array().unwrap().len(), 0);
+    assert_eq!(
+        preview["workspace"]["parameters"]["plan"]["assignments"]
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
 
     let (status, applied) = request(
         &app,
@@ -135,7 +154,13 @@ async fn asigna_sesiones_pendientes_con_preview_y_aplicacion() {
     .await;
     assert_eq!(status, StatusCode::OK, "{applied}");
     assert_eq!(applied["workspace"]["revision"], 3);
-    assert_eq!(applied["workspace"]["parameters"]["plan"]["assignments"].as_array().unwrap().len(), 7);
+    assert_eq!(
+        applied["workspace"]["parameters"]["plan"]["assignments"]
+            .as_array()
+            .unwrap()
+            .len(),
+        7
+    );
     assert_eq!(applied["workspace"]["results"]["validation"]["valid"], true);
 
     let (status, conflict) = request(

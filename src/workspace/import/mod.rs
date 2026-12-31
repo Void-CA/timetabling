@@ -14,6 +14,6 @@ mod tests;
 
 pub use self::options::{ImportIssue, ImportOptions};
 pub use self::outcome::ImportOutcome;
-pub(crate) use self::run::{TableRow, import_rows};
 pub use self::run::import_table;
+pub(crate) use self::run::{TableRow, import_rows};
 pub use self::target::ImportTarget;

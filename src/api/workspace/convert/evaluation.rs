@@ -75,7 +75,6 @@ fn coverage_to_dto(coverage: &GroupCoverage) -> GroupCoverageResponse {
     }
 }
 
-
 fn occupancy_to_dto(occupancy: &GroupOccupancy) -> GroupOccupancyResponse {
     let status = match occupancy.status {
         OccupancyStatus::Pending => "pending",

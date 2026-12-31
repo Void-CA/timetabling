@@ -9,16 +9,13 @@ use crate::workspace::{DEFAULT_WORKSPACE_ID, offer_workbook};
 
 use super::super::error::map_workspace_error;
 
-pub(crate) async fn download_offer(
-    State(state): State<ApiState>,
-) -> Result<Response, ApiError> {
+pub(crate) async fn download_offer(State(state): State<ApiState>) -> Result<Response, ApiError> {
     let record = state
         .workspaces
         .get(DEFAULT_WORKSPACE_ID)
         .map_err(map_workspace_error)?;
-    let bytes = offer_workbook(&record.workspace).map_err(|message| {
-        ApiError::validation("offer_not_ready", message, "offer")
-    })?;
+    let bytes = offer_workbook(&record.workspace)
+        .map_err(|message| ApiError::validation("offer_not_ready", message, "offer"))?;
 
     Response::builder()
         .status(StatusCode::OK)

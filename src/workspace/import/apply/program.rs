@@ -49,9 +49,10 @@ pub(crate) fn apply_program(
     }
 
     if !changes.is_empty() {
-        workspace
-            .provenance
-            .insert(ProvenanceKey::entity("program", &program.id), record.clone());
+        workspace.provenance.insert(
+            ProvenanceKey::entity("program", &program.id),
+            record.clone(),
+        );
     }
     Ok(changes)
 }

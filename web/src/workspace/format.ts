@@ -35,17 +35,6 @@ export function groupLayout(group: GroupDto): number[] | null {
   return valid ? override : base;
 }
 
-export function storageLabel(storage: string): string {
-  switch (storage) {
-    case "sqlite":
-      return "SQLite local";
-    case "memory":
-      return "Memoria temporal";
-    default:
-      return storage;
-  }
-}
-
 export function savedAtLabel(date: Date | null): string {
   if (!date) return "Sincronizado";
   const time = date.toLocaleTimeString("es", {

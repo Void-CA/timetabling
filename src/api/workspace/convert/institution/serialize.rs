@@ -1,8 +1,6 @@
 use crate::institution::model::Institution;
 
-use super::academic::{
-    area_to_dto, curriculum_entry_to_dto, program_to_dto, subject_to_dto,
-};
+use super::academic::{area_to_dto, curriculum_entry_to_dto, program_to_dto, subject_to_dto};
 use super::calendar::calendar_to_dto;
 use super::demands::{demand_to_dto, group_to_dto};
 use super::resources::{space_to_dto, teacher_to_dto};

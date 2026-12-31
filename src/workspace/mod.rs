@@ -17,9 +17,7 @@ mod test_support;
 pub use self::auto_assign::assign_pending_sessions;
 pub use self::document::CURRENT_SCHEMA_VERSION;
 pub use self::error::WorkspaceError;
-pub use self::generation::{
-    ChangeAction, GenerationPreview, ProjectedChange, generate_groups,
-};
+pub use self::generation::{ChangeAction, GenerationPreview, ProjectedChange, generate_groups};
 pub use self::import::{ImportIssue, ImportOptions, ImportOutcome, ImportTarget, import_table};
 pub use self::model::{Workspace, WorkspaceRecord};
 pub use self::offer::offer_workbook;
@@ -32,4 +30,4 @@ pub use self::repository::{
 };
 pub use self::seed::{DEFAULT_WORKSPACE_ID, blank_workspace, ulsa_default_workspace};
 pub use self::service::WorkspaceService;
-pub use self::spatial::{SpatialGrid, SpatialLayout, SpacePlacement};
+pub use self::spatial::{SpacePlacement, SpatialGrid, SpatialLayout};

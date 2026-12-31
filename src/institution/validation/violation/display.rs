@@ -34,10 +34,7 @@ impl fmt::Display for Violation {
             Self::DuplicateSession {
                 group_id,
                 session_index,
-            } => write!(
-                f,
-                "el grupo '{group_id}' repite la sesión #{session_index}"
-            ),
+            } => write!(f, "el grupo '{group_id}' repite la sesión #{session_index}"),
             Self::UnknownSpace {
                 group_id,
                 session_index,
@@ -107,10 +104,7 @@ impl fmt::Display for Violation {
                 "la sesión {group_id}#{session_index} de {periods} períodos no cabe el {} desde las {start}",
                 weekday_label(*weekday)
             ),
-            Self::SameDaySessions {
-                group_id,
-                weekday,
-            } => write!(
+            Self::SameDaySessions { group_id, weekday } => write!(
                 f,
                 "el grupo '{group_id}' tiene más de una sesión el {} sin excepción",
                 weekday_label(*weekday)

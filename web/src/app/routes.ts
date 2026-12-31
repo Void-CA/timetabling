@@ -11,8 +11,6 @@ import {
 } from "../features/config/tabs";
 import { OFFER_STEP_IDS, type OfferStep } from "../features/offer/steps";
 
-export type Page = "offer" | "analysis" | "config";
-
 export type Route =
   | { page: "offer"; step?: OfferStep }
   | { page: "analysis"; tab: AnalysisTab }

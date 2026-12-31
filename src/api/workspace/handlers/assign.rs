@@ -19,9 +19,8 @@ pub(crate) async fn assign_handler(
         .get(DEFAULT_WORKSPACE_ID)
         .map_err(map_workspace_error)?;
     ensure_revision(&record, request.expected_revision, request.dry_run)?;
-    let (candidate, preview) = assign_pending_sessions(&record.workspace).map_err(|message| {
-        ApiError::validation("invalid_assignment", message, "assign")
-    })?;
+    let (candidate, preview) = assign_pending_sessions(&record.workspace)
+        .map_err(|message| ApiError::validation("invalid_assignment", message, "assign"))?;
 
     let final_record = if request.dry_run || preview.changes.is_empty() {
         record

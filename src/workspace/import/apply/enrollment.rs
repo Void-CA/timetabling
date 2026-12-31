@@ -37,10 +37,9 @@ pub(crate) fn apply_enrollment(
     }
 
     group.enrolled_students = Some(enrolled);
-    workspace.provenance.insert(
-        ProvenanceKey::entity("group", &group_id),
-        record.clone(),
-    );
+    workspace
+        .provenance
+        .insert(ProvenanceKey::entity("group", &group_id), record.clone());
     Ok(vec![ProjectedChange {
         action: ChangeAction::Update,
         entity: "group",

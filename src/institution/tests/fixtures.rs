@@ -42,12 +42,28 @@ pub(super) fn base_institution() -> Institution {
         .teacher(Teacher::new("t1", "Ana", set(&["comp"]), None, None).unwrap())
         .teacher(Teacher::new("t2", "Luis", set(&["mat"]), None, None).unwrap())
         .group(
-            Group::new("mates-1", "mate", "Diurno", 30, 4, Some("t2".into()), SpaceKind::Aula)
-                .unwrap(),
+            Group::new(
+                "mates-1",
+                "mate",
+                "Diurno",
+                30,
+                4,
+                Some("t2".into()),
+                SpaceKind::Aula,
+            )
+            .unwrap(),
         )
         .group(
-            Group::new("prog-1", "prog", "Diurno", 32, 3, None, SpaceKind::SalonComputo)
-                .unwrap(),
+            Group::new(
+                "prog-1",
+                "prog",
+                "Diurno",
+                32,
+                3,
+                None,
+                SpaceKind::SalonComputo,
+            )
+            .unwrap(),
         )
         .build()
         .unwrap()

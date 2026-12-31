@@ -60,8 +60,6 @@ fn calcula_carga_docente_y_estado() {
     assert_eq!(t1.status, TeacherLoadStatus::WithinRecommended);
     assert_eq!(t2.periods, 4);
     assert_eq!(t2.status, TeacherLoadStatus::WithinRecommended);
-
-
 }
 
 #[test]
@@ -251,11 +249,17 @@ fn detecta_sobrecupo_y_subocupacion_por_inscripcion_real() {
         .iter()
         .find(|item| item.group_id == "mates-1")
         .unwrap();
-    assert_eq!(mates.status, crate::institution::OccupancyStatus::OverCapacity);
+    assert_eq!(
+        mates.status,
+        crate::institution::OccupancyStatus::OverCapacity
+    );
     let prog = report
         .occupancy
         .iter()
         .find(|item| item.group_id == "prog-1")
         .unwrap();
-    assert_eq!(prog.status, crate::institution::OccupancyStatus::UnderCapacity);
+    assert_eq!(
+        prog.status,
+        crate::institution::OccupancyStatus::UnderCapacity
+    );
 }

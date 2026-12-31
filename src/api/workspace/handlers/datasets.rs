@@ -11,9 +11,7 @@ use crate::api::error::ApiError;
 use crate::api::state::ApiState;
 use crate::workspace::DEFAULT_WORKSPACE_ID;
 
-use super::super::convert::{
-    import_issue_to_dto, projected_change_to_dto, workspace_response,
-};
+use super::super::convert::{import_issue_to_dto, projected_change_to_dto, workspace_response};
 use super::super::dto::{
     DatasetCatalogResponse, DatasetFieldResponse, DatasetImportQuery, DatasetImportResponse,
     DatasetSchemaResponse, WorkspaceResponse,
@@ -37,7 +35,11 @@ fn schema_to_response(schema: &crate::acquisition::DatasetSchema) -> DatasetSche
                 help: field.help.to_string(),
             })
             .collect(),
-        notes: schema.notes.iter().map(|note| (*note).to_string()).collect(),
+        notes: schema
+            .notes
+            .iter()
+            .map(|note| (*note).to_string())
+            .collect(),
     }
 }
 
@@ -47,9 +49,7 @@ fn map_dataset_error(error: DatasetError) -> ApiError {
             "dataset_not_found",
             format!("No existe el conjunto de datos '{id}'."),
         ),
-        DatasetError::Template(message) => {
-            ApiError::internal("dataset_template_error", message)
-        }
+        DatasetError::Template(message) => ApiError::internal("dataset_template_error", message),
     }
 }
 
@@ -107,7 +107,11 @@ pub(crate) async fn import_dataset_handler(
     let final_record = if applied {
         state
             .workspaces
-            .save_workspace(DEFAULT_WORKSPACE_ID, query.expected_revision, outcome.workspace)
+            .save_workspace(
+                DEFAULT_WORKSPACE_ID,
+                query.expected_revision,
+                outcome.workspace,
+            )
             .map_err(map_workspace_error)?
     } else {
         record
@@ -130,7 +134,10 @@ pub(crate) async fn import_dataset_handler(
 pub(crate) async fn blank_workspace_handler(
     State(state): State<ApiState>,
 ) -> Result<Json<WorkspaceResponse>, ApiError> {
-    let record = state.workspaces.reset_blank().map_err(map_workspace_error)?;
+    let record = state
+        .workspaces
+        .reset_blank()
+        .map_err(map_workspace_error)?;
     Ok(Json(workspace_response(
         &record,
         state.workspaces.storage_kind(),

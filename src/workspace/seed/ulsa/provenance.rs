@@ -40,10 +40,7 @@ pub(super) fn seed_provenance(institution: &Institution) -> ProvenanceRegistry {
     }
     for demand in &institution.demands {
         registry.insert(
-            ProvenanceKey::entity(
-                "demand",
-                &format!("{}:{}", demand.subject_id, demand.shift),
-            ),
+            ProvenanceKey::entity("demand", &format!("{}:{}", demand.subject_id, demand.shift)),
             entity_record.clone(),
         );
     }

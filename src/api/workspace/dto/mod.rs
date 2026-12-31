@@ -11,17 +11,18 @@ mod temporal;
 mod validation;
 mod workspace;
 
+pub(crate) use self::dataset::{
+    DatasetCatalogResponse, DatasetFieldResponse, DatasetImportQuery, DatasetImportResponse,
+    DatasetSchemaResponse,
+};
 pub(crate) use self::evaluation::{
     AvailabilityBoundsResponse, DemandResponse, EvaluationResponse, GroupCoverageResponse,
-    GroupOccupancyResponse, SlotUsageResponse, SpaceUtilizationResponse, TeacherLoadResponse, TeacherUtilizationResponse,
+    GroupOccupancyResponse, SlotUsageResponse, SpaceUtilizationResponse, TeacherLoadResponse,
+    TeacherUtilizationResponse,
 };
 pub(crate) use self::generation::{
     AssignRequest, GenerateGroupsRequest, GenerationPreviewResponse, GenerationResponse,
     ProjectedChangeResponse,
-};
-pub(crate) use self::dataset::{
-    DatasetCatalogResponse, DatasetFieldResponse, DatasetImportQuery, DatasetImportResponse,
-    DatasetSchemaResponse,
 };
 pub(crate) use self::import::{ImportIssueResponse, ImportRequestDto, ImportResponse};
 pub(crate) use self::institution::{

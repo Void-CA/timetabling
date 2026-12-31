@@ -58,26 +58,25 @@ async fn catalogo_y_plantilla_de_conjuntos() {
     .await;
     assert_eq!(status, StatusCode::OK);
     assert!(bytes.starts_with(b"PK\x03\x04"));
-    assert!(headers
-        .get("content-type")
-        .unwrap()
-        .to_str()
-        .unwrap()
-        .contains("spreadsheetml"));
-    assert!(headers
-        .get("content-disposition")
-        .unwrap()
-        .to_str()
-        .unwrap()
-        .contains("plantilla-docentes.xlsx"));
+    assert!(
+        headers
+            .get("content-type")
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .contains("spreadsheetml")
+    );
+    assert!(
+        headers
+            .get("content-disposition")
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .contains("plantilla-docentes.xlsx")
+    );
 
-    let (status, missing) = request(
-        &app,
-        Method::GET,
-        "/import/datasets/unknown/template",
-        None,
-    )
-    .await;
+    let (status, missing) =
+        request(&app, Method::GET, "/import/datasets/unknown/template", None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(missing["error"]["code"], "dataset_not_found");
 }
@@ -88,9 +87,27 @@ async fn importa_docentes_por_conjunto_con_preview_aplicacion_y_provenance() {
 
     let (status, blank) = request(&app, Method::POST, "/workspace/blank", None).await;
     assert_eq!(status, StatusCode::OK, "{blank}");
-    assert_eq!(blank["parameters"]["institution"]["teachers"].as_array().unwrap().len(), 0);
-    assert_eq!(blank["parameters"]["institution"]["areas"].as_array().unwrap().len(), 0);
-    assert_eq!(blank["results"]["validation"]["modelErrors"].as_array().unwrap().len(), 0);
+    assert_eq!(
+        blank["parameters"]["institution"]["teachers"]
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+    assert_eq!(
+        blank["parameters"]["institution"]["areas"]
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+    assert_eq!(
+        blank["results"]["validation"]["modelErrors"]
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
     let revision = blank["revision"].as_i64().unwrap();
 
     let preview_uri = format!(
@@ -118,9 +135,11 @@ async fn importa_docentes_por_conjunto_con_preview_aplicacion_y_provenance() {
             .count(),
         2
     );
-    assert!(changes
-        .iter()
-        .any(|change| change["entity"] == "teacher" && change["action"] == "create"));
+    assert!(
+        changes
+            .iter()
+            .any(|change| change["entity"] == "teacher" && change["action"] == "create")
+    );
     assert_eq!(
         preview["workspace"]["parameters"]["institution"]["teachers"]
             .as_array()
@@ -162,9 +181,7 @@ async fn importa_docentes_por_conjunto_con_preview_aplicacion_y_provenance() {
     let (status, conflict) = request(
         &app,
         Method::POST,
-        &format!(
-            "/workspace/dataset-imports/teachers?expectedRevision={revision}&dryRun=false"
-        ),
+        &format!("/workspace/dataset-imports/teachers?expectedRevision={revision}&dryRun=false"),
         Some(json!(null)),
     )
     .await;
@@ -195,9 +212,7 @@ async fn importa_docentes_por_conjunto_con_preview_aplicacion_y_provenance() {
     let (status, missing) = request(
         &app,
         Method::POST,
-        &format!(
-            "/workspace/dataset-imports/unknown?expectedRevision={revision}&dryRun=true"
-        ),
+        &format!("/workspace/dataset-imports/unknown?expectedRevision={revision}&dryRun=true"),
         Some(json!(null)),
     )
     .await;
@@ -337,9 +352,15 @@ async fn importa_inscripcion_real_y_detecta_ajustes() {
     let groups = applied["workspace"]["parameters"]["institution"]["groups"]
         .as_array()
         .unwrap();
-    let mate = groups.iter().find(|group| group["id"] == "mate-1-G1").unwrap();
+    let mate = groups
+        .iter()
+        .find(|group| group["id"] == "mate-1-G1")
+        .unwrap();
     assert_eq!(mate["enrolledStudents"], 35);
-    let prog = groups.iter().find(|group| group["id"] == "prog-1-G1").unwrap();
+    let prog = groups
+        .iter()
+        .find(|group| group["id"] == "prog-1-G1")
+        .unwrap();
     assert_eq!(prog["enrolledStudents"], 12);
 
     let occupancy = applied["workspace"]["results"]["evaluation"]["occupancy"]

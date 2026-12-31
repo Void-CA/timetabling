@@ -5,8 +5,8 @@ use crate::api::state::ApiState;
 
 use super::handlers::{
     assign_handler, blank_workspace_handler, download_dataset_template, download_offer,
-    generate_groups_handler, get_workspace, import_dataset_handler, import_handler,
-    list_datasets, new_period_handler, reset_workspace, update_workspace,
+    generate_groups_handler, get_workspace, import_dataset_handler, import_handler, list_datasets,
+    new_period_handler, reset_workspace, update_workspace,
 };
 
 pub(crate) fn router() -> Router<ApiState> {

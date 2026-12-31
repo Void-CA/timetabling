@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { SPACE_KINDS } from "../../../workspace/spaceKinds";
-import type { AreaDto, SpaceKind } from "../../../workspace/types";
+import type { SpaceKind } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
 import { Button } from "../../../ui/Button";
 import { ConfirmButton } from "../../../ui/ConfirmButton";
@@ -17,43 +17,10 @@ import { panelClass } from "../../../ui/Panel";
 import { cx } from "../../../ui/cx";
 import { DatasetImportCard } from "../components/DatasetImportCard";
 import { CommitInput } from "../components/CommitInput";
+import { resolveOrCreateArea } from "../../academic/curriculum";
 
 interface OfferStepProps {
   onNext: () => void;
-}
-
-function slugify(value: string): string {
-  const base = value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return base || "area";
-}
-
-function resolveArea(
-  areas: AreaDto[],
-  raw: string,
-): { areas: AreaDto[]; areaId: string } {
-  const value = raw.trim();
-  const normalized = value.toLowerCase();
-  const existing = areas.find(
-    (area) => area.id.toLowerCase() === normalized || area.name.toLowerCase() === normalized,
-  );
-  if (existing) return { areas, areaId: existing.id };
-
-  const base = slugify(value);
-  let id = base;
-  let suffix = 2;
-  while (areas.some((area) => area.id === id)) {
-    id = `${base}-${suffix}`;
-    suffix += 1;
-  }
-  return {
-    areas: [...areas, { id, name: value }],
-    areaId: id,
-  };
 }
 
 export function DemandStep({ onNext }: OfferStepProps) {
@@ -196,7 +163,7 @@ export function DemandStep({ onNext }: OfferStepProps) {
       return;
     }
 
-    const resolved = resolveArea(institution.areas, areaRaw);
+    const resolved = resolveOrCreateArea(institution.areas, areaRaw);
     setError(null);
     updateInstitution({
       ...institution,

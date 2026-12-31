@@ -135,8 +135,7 @@ fn find_cycle(entries: &[&CurriculumEntry]) -> Option<Vec<String>> {
             .iter()
             .map(String::as_str)
             .filter(|prerequisite| {
-                *prerequisite != entry.subject_id
-                    && plan_subjects.contains(prerequisite)
+                *prerequisite != entry.subject_id && plan_subjects.contains(prerequisite)
             })
             .collect();
         graph.insert(entry.subject_id.as_str(), prerequisites);
@@ -170,10 +169,8 @@ fn visit<'a>(
             match state.get(next).copied().unwrap_or(0) {
                 1 => {
                     let start = stack.iter().position(|&item| item == next).unwrap_or(0);
-                    let mut cycle: Vec<String> = stack[start..]
-                        .iter()
-                        .map(|item| item.to_string())
-                        .collect();
+                    let mut cycle: Vec<String> =
+                        stack[start..].iter().map(|item| item.to_string()).collect();
                     cycle.push(next.to_string());
                     return Some(cycle);
                 }

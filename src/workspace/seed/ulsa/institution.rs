@@ -12,9 +12,7 @@ pub(super) fn ulsa_institution(calendar: WeekCalendar) -> Institution {
         .area(Area::new("comp", "Computación").unwrap())
         .area(Area::new("dis", "Diseño").unwrap())
         .area(Area::new("idi", "Idiomas").unwrap())
-        .subject(
-            Subject::new("mate-1", "Matemática I", "mat", 4, SpaceKind::Aula).unwrap(),
-        )
+        .subject(Subject::new("mate-1", "Matemática I", "mat", 4, SpaceKind::Aula).unwrap())
         .subject(
             Subject::new(
                 "prog-1",
@@ -26,12 +24,16 @@ pub(super) fn ulsa_institution(calendar: WeekCalendar) -> Institution {
             .unwrap(),
         )
         .subject(
-            Subject::new("dibujo-1", "Dibujo Técnico", "dis", 4, SpaceKind::TallerDibujo)
-                .unwrap(),
+            Subject::new(
+                "dibujo-1",
+                "Dibujo Técnico",
+                "dis",
+                4,
+                SpaceKind::TallerDibujo,
+            )
+            .unwrap(),
         )
-        .subject(
-            Subject::new("ingles-1", "Inglés I", "idi", 6, SpaceKind::Aula).unwrap(),
-        )
+        .subject(Subject::new("ingles-1", "Inglés I", "idi", 6, SpaceKind::Aula).unwrap())
         .space(Space::new("a101", "A101", 40, SpaceKind::Aula, None).unwrap())
         .space(
             Space::new(
@@ -44,7 +46,14 @@ pub(super) fn ulsa_institution(calendar: WeekCalendar) -> Institution {
             .unwrap(),
         )
         .space(
-            Space::new("taller", "Taller de dibujo", 30, SpaceKind::TallerDibujo, None).unwrap(),
+            Space::new(
+                "taller",
+                "Taller de dibujo",
+                30,
+                SpaceKind::TallerDibujo,
+                None,
+            )
+            .unwrap(),
         )
         .teacher(
             Teacher::new(

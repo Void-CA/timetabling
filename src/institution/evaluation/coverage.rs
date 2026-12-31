@@ -48,10 +48,8 @@ pub(super) fn group_coverage(
 
         let required_sessions = layout.len();
         let required_periods = layout.iter().sum::<u32>();
-        let (scheduled_sessions, scheduled_periods) = scheduled
-            .get(group.id.as_str())
-            .copied()
-            .unwrap_or((0, 0));
+        let (scheduled_sessions, scheduled_periods) =
+            scheduled.get(group.id.as_str()).copied().unwrap_or((0, 0));
         let (unplaced_sessions, unplaced_periods) =
             missing.get(group.id.as_str()).copied().unwrap_or((0, 0));
 

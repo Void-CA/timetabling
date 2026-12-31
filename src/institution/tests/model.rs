@@ -34,9 +34,7 @@ fn reporta_errores_de_integridad_del_modelo() {
 #[test]
 fn builder_valida_los_parametros_del_modelo() {
     let result = Institution::builder(calendar())
-        .group(
-            Group::new("ghost", "nope", "Diurno", 20, 2, None, SpaceKind::Aula).unwrap(),
-        )
+        .group(Group::new("ghost", "nope", "Diurno", 20, 2, None, SpaceKind::Aula).unwrap())
         .build();
 
     let errors = result.unwrap_err();
@@ -66,8 +64,16 @@ fn construye_institucion_operativamente_inviable_pero_estructuralmente_valida() 
         .space(Space::new("small", "Aula pequeña", 10, SpaceKind::Aula, None).unwrap())
         .teacher(Teacher::new("t1", "Docente", set(&["comp"]), None, None).unwrap())
         .group(
-            Group::new("g1", "mate", "Diurno", 50, 2, Some("t1".into()), SpaceKind::Aula)
-                .unwrap(),
+            Group::new(
+                "g1",
+                "mate",
+                "Diurno",
+                50,
+                2,
+                Some("t1".into()),
+                SpaceKind::Aula,
+            )
+            .unwrap(),
         )
         .build()
         .expect("la configuración es estructuralmente válida");

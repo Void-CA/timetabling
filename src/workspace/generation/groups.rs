@@ -210,8 +210,7 @@ pub fn generate_groups(workspace: &Workspace) -> Result<(Workspace, GenerationPr
         next.provenance.insert(key, record);
     }
     for id in &removed_ids {
-        next.provenance
-            .remove(&ProvenanceKey::entity("group", id));
+        next.provenance.remove(&ProvenanceKey::entity("group", id));
     }
 
     Ok((next, preview))

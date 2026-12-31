@@ -11,11 +11,7 @@ pub struct Demand {
 }
 
 impl Demand {
-    pub fn new(
-        subject_id: impl Into<String>,
-        shift: impl Into<String>,
-        students: u32,
-    ) -> Self {
+    pub fn new(subject_id: impl Into<String>, shift: impl Into<String>, students: u32) -> Self {
         Self {
             subject_id: subject_id.into(),
             shift: shift.into().trim().to_string(),

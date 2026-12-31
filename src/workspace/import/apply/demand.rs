@@ -32,10 +32,7 @@ pub(crate) fn apply_demand(
                 action: ChangeAction::Update,
                 entity: "demand",
                 id: key.clone(),
-                detail: format!(
-                    "{} estudiantes · turno '{}'",
-                    demand.students, demand.shift
-                ),
+                detail: format!("{} estudiantes · turno '{}'", demand.students, demand.shift),
             });
             collection[index] = demand.clone();
         }
@@ -44,10 +41,7 @@ pub(crate) fn apply_demand(
             action: ChangeAction::Create,
             entity: "demand",
             id: key.clone(),
-            detail: format!(
-                "{} estudiantes · turno '{}'",
-                demand.students, demand.shift
-            ),
+            detail: format!("{} estudiantes · turno '{}'", demand.students, demand.shift),
         });
         collection.push(demand.clone());
     }

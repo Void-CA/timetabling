@@ -29,14 +29,12 @@ impl fmt::Display for ModelError {
                 f,
                 "el docente '{teacher_id}' referencia un área desconocida '{area_id}'"
             ),
-            Self::EmptyProgramPlan { program_id } => write!(
-                f,
-                "la carrera '{program_id}' no indica nombre de plan"
-            ),
-            Self::EmptyProgramTermLabel { program_id } => write!(
-                f,
-                "la carrera '{program_id}' no indica etiqueta de período"
-            ),
+            Self::EmptyProgramPlan { program_id } => {
+                write!(f, "la carrera '{program_id}' no indica nombre de plan")
+            }
+            Self::EmptyProgramTermLabel { program_id } => {
+                write!(f, "la carrera '{program_id}' no indica etiqueta de período")
+            }
             Self::InvalidProgramTermCount {
                 program_id,
                 term_count,
@@ -119,10 +117,9 @@ impl fmt::Display for ModelError {
                 f,
                 "la demanda referencia una materia desconocida '{subject_id}'"
             ),
-            Self::EmptyDemandShift { subject_id } => write!(
-                f,
-                "la demanda de la materia '{subject_id}' no indica turno"
-            ),
+            Self::EmptyDemandShift { subject_id } => {
+                write!(f, "la demanda de la materia '{subject_id}' no indica turno")
+            }
             Self::DuplicateDemand { subject_id, shift } => write!(
                 f,
                 "la demanda de la materia '{subject_id}' repite el turno '{shift}'"
@@ -149,7 +146,10 @@ impl fmt::Display for ModelError {
                 write!(f, "el grupo '{group_id}' no indica turno")
             }
             Self::InvalidGroupStudents { group_id } => {
-                write!(f, "el grupo '{group_id}' debe tener estudiantes mayores que cero")
+                write!(
+                    f,
+                    "el grupo '{group_id}' debe tener estudiantes mayores que cero"
+                )
             }
             Self::UnsupportedWeeklyPeriods {
                 group_id,

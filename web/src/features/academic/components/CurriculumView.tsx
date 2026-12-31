@@ -15,6 +15,7 @@ import type {
 } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
 import {
+  addAreaForSubject,
   entriesForProgram,
   entryFor,
   makeArea,
@@ -164,19 +165,12 @@ export function CurriculumView() {
   };
 
   const createAreaForSubject = (subjectId: string, name: string) => {
-    const result = makeArea(institution.areas, name);
-    if (result.error || !result.area) {
+    const result = addAreaForSubject(institution, subjectId, name);
+    if (result.error || !result.institution) {
       return { error: result.error ?? "No se pudo crear el área." };
     }
-    const area = result.area;
-    updateInstitution({
-      ...institution,
-      areas: [...institution.areas, area],
-      subjects: institution.subjects.map((subject) =>
-        subject.id === subjectId ? { ...subject, areaId: area.id } : subject,
-      ),
-    });
-    return { error: null, areaId: area.id };
+    updateInstitution(result.institution);
+    return { error: null, areaId: result.areaId };
   };
 
   const createAreaOnly = (name: string) => {

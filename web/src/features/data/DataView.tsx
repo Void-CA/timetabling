@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -11,7 +10,7 @@ import {
   RotateCcw,
   Users,
 } from "lucide-react";
-import { navigate, type Route } from "../../app/routes";
+import { navigate } from "../../app/routes";
 import { ChangeList, PreviewNotice } from "../../shared/GenerationPreview";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
@@ -21,93 +20,16 @@ import { Field, inputClass } from "../../ui/Field";
 import { PageHeading } from "../../ui/PageHeading";
 import { panelClass } from "../../ui/Panel";
 import { cx } from "../../ui/cx";
-import { blankWorkspace, fetchDatasets, importDataset, newPeriod } from "../../workspace/api";
-import { ImportPage } from "../academic/pages/ImportPage";
-import type {
-  DatasetImportResponse,
-  DatasetSchemaDto,
-  WorkspaceResponse,
-} from "../../workspace/types";
 import { useWorkspace } from "../../workspace/WorkspaceContext";
+import { ImportPage } from "../academic/pages/ImportPage";
+import { datasetEntityMeta, type DatasetIconKind } from "./datasetMeta";
+import { useDatasetImport } from "./useDatasetImport";
 
-function entityCount(workspace: WorkspaceResponse, entity: string): number | null {
-  const { institution } = workspace.parameters;
-  switch (entity) {
-    case "teacher":
-      return institution.teachers.length;
-    case "space":
-      return institution.spaces.length;
-    case "demand":
-      return institution.demands.length;
-    case "subject":
-      return institution.subjects.length;
-    case "program":
-      return institution.programs.length;
-    case "enrollment":
-      return institution.groups.filter((group) => group.enrolledStudents !== null).length;
-    case "availability":
-      return (
-        institution.teachers.filter((teacher) => teacher.availability !== null).length +
-        institution.spaces.filter((space) => space.availability !== null).length
-      );
-    default:
-      return null;
-  }
-}
-
-function entityPlural(entity: string): string {
-  switch (entity) {
-    case "teacher":
-      return "docentes";
-    case "space":
-      return "espacios";
-    case "demand":
-      return "demandas";
-    case "subject":
-      return "materias";
-    case "program":
-      return "carreras";
-    case "enrollment":
-      return "grupos con inscripción";
-    case "availability":
-      return "recursos con disponibilidad";
-    default:
-      return "registros";
-  }
-}
-
-function entityRoute(entity: string): Route | null {
-  switch (entity) {
-    case "teacher":
-      return { page: "config", tab: "teachers" };
-    case "space":
-      return { page: "config", tab: "spaces" };
-    case "demand":
-      return { page: "offer", step: "demand" };
-    case "subject":
-      return { page: "config", tab: "academic" };
-    case "program":
-      return { page: "config", tab: "academic" };
-    case "enrollment":
-      return { page: "offer", step: "groups" };
-    case "planning":
-      return { page: "offer", step: "demand" };
-    default:
-      return null;
-  }
-}
-
-function DatasetIcon({ entity, className }: { entity: string; className?: string }) {
-  if (entity === "space") {
+function DatasetIcon({ kind, className }: { kind: DatasetIconKind; className?: string }) {
+  if (kind === "space") {
     return <DoorOpen className={className} aria-hidden="true" />;
   }
-  if (
-    entity === "demand" ||
-    entity === "subject" ||
-    entity === "program" ||
-    entity === "enrollment" ||
-    entity === "availability"
-  ) {
+  if (kind === "sheet") {
     return <FileSpreadsheet className={className} aria-hidden="true" />;
   }
   return <Users className={className} aria-hidden="true" />;
@@ -115,168 +37,30 @@ function DatasetIcon({ entity, className }: { entity: string; className?: string
 
 export function DataView({ embedded = false }: { embedded?: boolean } = {}) {
   const { workspace, replaceWorkspace } = useWorkspace();
-  const [datasets, setDatasets] = useState<DatasetSchemaDto[] | null>(null);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [sourceReference, setSourceReference] = useState("");
-  const [result, setResult] = useState<DatasetImportResponse | null>(null);
-  const [busy, setBusy] = useState<"preview" | "apply" | "blank" | "newPeriod" | null>(null);
-  const [notice, setNotice] = useState<{
-    tone: "neutral" | "danger" | "success";
-    text: string;
-  } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchDatasets(controller.signal)
-      .then((catalog) => {
-        setDatasets(catalog.datasets);
-        setSelectedId((current) => current || catalog.datasets[0]?.id || "");
-        setCatalogError(null);
-      })
-      .catch((cause: unknown) => {
-        if (!controller.signal.aborted) {
-          setCatalogError(
-            cause instanceof Error ? cause.message : "No se pudieron cargar los conjuntos",
-          );
-        }
-      });
-    return () => controller.abort();
-  }, []);
+  const {
+    datasets,
+    catalogError,
+    selected,
+    file,
+    sourceReference,
+    result,
+    busy,
+    notice,
+    fileInputRef,
+    selectDataset,
+    loadFile,
+    updateSourceReference,
+    runPreview,
+    runApply,
+    startNewPeriod,
+    startBlank,
+  } = useDatasetImport(workspace, replaceWorkspace);
 
   if (!workspace) return null;
 
-  const selected = datasets?.find((dataset) => dataset.id === selectedId) ?? datasets?.[0] ?? null;
-  const count = selected ? entityCount(workspace, selected.entity) : null;
-  const destination = selected ? entityRoute(selected.entity) : null;
-
-  const selectDataset = (id: string) => {
-    setSelectedId(id);
-    setFile(null);
-    setResult(null);
-    setNotice(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const loadFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const next = event.target.files?.[0] ?? null;
-    setFile(next);
-    setResult(null);
-    setNotice(null);
-  };
-
-  const runPreview = async () => {
-    if (!selected || !file) return;
-    setBusy("preview");
-    setNotice(null);
-    try {
-      const response = await importDataset({
-        datasetId: selected.id,
-        file,
-        expectedRevision: workspace.revision,
-        dryRun: true,
-        sourceReference: sourceReference.trim() || null,
-      });
-      setResult(response);
-    } catch (cause) {
-      setNotice({
-        tone: "danger",
-        text: cause instanceof Error ? cause.message : "No se pudo revisar el archivo.",
-      });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runApply = async () => {
-    if (!selected || !file || !result) return;
-    setBusy("apply");
-    setNotice(null);
-    try {
-      const response = await importDataset({
-        datasetId: selected.id,
-        file,
-        expectedRevision: workspace.revision,
-        dryRun: false,
-        sourceReference: sourceReference.trim() || null,
-      });
-      setResult(response);
-      if (response.applied) {
-        replaceWorkspace(response.workspace);
-        setFile(null);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-        setNotice({
-          tone: "success",
-          text: `Importación aplicada: ${response.changes.length} cambio${
-            response.changes.length === 1 ? "" : "s"
-          }. La procedencia quedó registrada por fila.`,
-        });
-      } else {
-        setNotice({
-          tone: "danger",
-          text:
-            response.errors.length > 0
-              ? "La importación no se aplicó porque el archivo tiene errores."
-              : "No hay cambios para aplicar.",
-        });
-      }
-    } catch (cause) {
-      setNotice({
-        tone: "danger",
-        text: cause instanceof Error ? cause.message : "No se pudo aplicar la importación.",
-      });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const startNewPeriod = async () => {
-    setBusy("newPeriod");
-    setNotice(null);
-    try {
-      const response = await newPeriod(workspace.revision);
-      replaceWorkspace(response);
-      setResult(null);
-      setFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      setNotice({
-        tone: "neutral",
-        text: "Se preparó un nuevo período: se conservan catálogo, disponibilidad y demanda; los grupos y el plan semanal quedaron vacíos.",
-      });
-    } catch (cause) {
-      setNotice({
-        tone: "danger",
-        text: cause instanceof Error ? cause.message : "No se pudo preparar el nuevo período.",
-      });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const startBlank = async () => {
-    setBusy("blank");
-    setNotice(null);
-    try {
-      const response = await blankWorkspace();
-      replaceWorkspace(response);
-      setResult(null);
-      setFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      setNotice({
-        tone: "neutral",
-        text: "Se creó un catálogo vacío con el calendario predeterminado. Podés empezar cargando docentes, espacios y materias.",
-      });
-    } catch (cause) {
-      setNotice({
-        tone: "danger",
-        text: cause instanceof Error ? cause.message : "No se pudo crear el catálogo vacío.",
-      });
-    } finally {
-      setBusy(null);
-    }
-  };
+  const selectedMeta = selected ? datasetEntityMeta(workspace, selected.entity) : null;
+  const count = selectedMeta?.count ?? null;
+  const destination = selectedMeta?.route ?? null;
 
   return (
     <section className="grid gap-5">
@@ -342,7 +126,7 @@ export function DataView({ embedded = false }: { embedded?: boolean } = {}) {
         <div className="grid gap-3 sm:grid-cols-2">
           {datasets.map((dataset) => {
             const active = dataset.id === selected?.id;
-            const datasetCount = entityCount(workspace, dataset.entity);
+            const meta = datasetEntityMeta(workspace, dataset.entity);
             return (
               <button
                 key={dataset.id}
@@ -362,7 +146,7 @@ export function DataView({ embedded = false }: { embedded?: boolean } = {}) {
                     active ? "bg-brand-700 text-white" : "bg-brand-50 text-brand-700",
                   )}
                 >
-                  <DatasetIcon entity={dataset.entity} className="size-4" />
+                  <DatasetIcon kind={meta.icon} className="size-4" />
                 </span>
                 <span className="grid min-w-0 gap-0.5">
                   <span className="text-sm font-semibold text-ink">{dataset.title}</span>
@@ -370,9 +154,9 @@ export function DataView({ embedded = false }: { embedded?: boolean } = {}) {
                     {dataset.description}
                   </span>
                   <span className="text-[11px] font-medium text-ink-faint">
-                    {datasetCount === null
+                    {meta.count === null
                       ? "Conjunto de datos"
-                      : `${datasetCount} ${entityPlural(dataset.entity)} cargados`}
+                      : `${meta.count} ${meta.plural} cargados`}
                   </span>
                 </span>
               </button>
@@ -393,7 +177,7 @@ export function DataView({ embedded = false }: { embedded?: boolean } = {}) {
             </div>
             {destination ? (
               <Button variant="ghost" size="sm" onClick={() => navigate(destination)}>
-                {count === null ? "Ver vista" : `Ver ${entityPlural(selected.entity)} (${count})`}
+                {count === null ? "Ver vista" : `Ver ${selectedMeta?.plural ?? "registros"} (${count})`}
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </Button>
             ) : null}
@@ -509,11 +293,7 @@ export function DataView({ embedded = false }: { embedded?: boolean } = {}) {
                   className={inputClass}
                   placeholder="ej. listado de secretaría académica 2027"
                   value={sourceReference}
-                  onChange={(event) => {
-                    setSourceReference(event.target.value);
-                    setResult(null);
-                    setNotice(null);
-                  }}
+                  onChange={(event) => updateSourceReference(event.target.value)}
                 />
               </Field>
 
@@ -601,7 +381,7 @@ export function DataView({ embedded = false }: { embedded?: boolean } = {}) {
                       </span>
                       {destination ? (
                         <Button variant="soft" size="sm" onClick={() => navigate(destination)}>
-                          Ver {entityPlural(selected.entity)}
+                          Ver {selectedMeta?.plural ?? "registros"}
                           <ArrowRight className="size-3.5" aria-hidden="true" />
                         </Button>
                       ) : null}

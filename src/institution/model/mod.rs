@@ -19,9 +19,7 @@ pub use self::demand::Demand;
 pub use self::group::Group;
 pub use self::institution::{Institution, default_max_group_size};
 pub use self::program::Program;
-pub use self::session_policy::{
-    SessionPolicy, session_layout, valid_session_layout_override,
-};
+pub use self::session_policy::{SessionPolicy, session_layout, valid_session_layout_override};
 pub use self::space::Space;
 pub use self::space_kind::{InvalidSpaceKind, SpaceKind};
 pub use self::subject::Subject;

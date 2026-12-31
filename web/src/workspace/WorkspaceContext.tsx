@@ -57,6 +57,11 @@ function paramsKey(
   return JSON.stringify({ name, institution, plan, spatialLayout: spatialLayout ?? null });
 }
 
+function workspaceKey(response: WorkspaceResponse): string {
+  const { institution, plan, spatialLayout } = response.parameters;
+  return paramsKey(response.name, institution, plan, spatialLayout);
+}
+
 const HISTORY_LIMIT = 30;
 const HISTORY_BURST_MS = 800;
 
@@ -110,12 +115,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
     fetchWorkspace(controller.signal)
       .then((response) => {
-        lastSynced.current = paramsKey(
-          response.name,
-          response.parameters.institution,
-          response.parameters.plan,
-          response.parameters.spatialLayout,
-        );
+        lastSynced.current = workspaceKey(response);
         clearHistory();
         setWorkspace(response);
         setError(null);
@@ -233,12 +233,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   };
 
   const replaceWorkspace = (response: WorkspaceResponse) => {
-    lastSynced.current = paramsKey(
-      response.name,
-      response.parameters.institution,
-      response.parameters.plan,
-      response.parameters.spatialLayout,
-    );
+    lastSynced.current = workspaceKey(response);
     clearHistory();
     setWorkspace(response);
     setError(null);
@@ -271,12 +266,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setResetting(true);
     resetWorkspace()
       .then((response) => {
-        lastSynced.current = paramsKey(
-          response.name,
-          response.parameters.institution,
-          response.parameters.plan,
-          response.parameters.spatialLayout,
-        );
+        lastSynced.current = workspaceKey(response);
         clearHistory();
         setWorkspace(response);
         setLastSavedAt(new Date());
@@ -292,12 +282,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setReloading(true);
     fetchWorkspace()
       .then((response) => {
-        lastSynced.current = paramsKey(
-          response.name,
-          response.parameters.institution,
-          response.parameters.plan,
-          response.parameters.spatialLayout,
-        );
+        lastSynced.current = workspaceKey(response);
         clearHistory();
         setWorkspace(response);
         setLastSavedAt(new Date());

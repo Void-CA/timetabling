@@ -2,8 +2,8 @@ use crate::institution::model::Demand;
 use crate::institution::plan::{SessionAssignment, WeeklyPlan};
 use crate::temporal::Weekday;
 use crate::workspace::generate_groups;
-use crate::workspace::test_support::{at, flow_workspace};
 use crate::workspace::provenance::ProvenanceKey;
+use crate::workspace::test_support::{at, flow_workspace};
 
 #[test]
 fn genera_grupos_balanceados_desde_la_demanda() {
@@ -28,10 +28,11 @@ fn genera_grupos_balanceados_desde_la_demanda() {
     );
     assert_eq!(preview.changes.len(), 5);
     assert!(preview.warnings.is_empty());
-    assert!(next
-        .provenance
-        .get(&ProvenanceKey::entity("group", "mate-G1"))
-        .is_some());
+    assert!(
+        next.provenance
+            .get(&ProvenanceKey::entity("group", "mate-G1"))
+            .is_some()
+    );
 
     let (again, preview) = generate_groups(&next).unwrap();
     assert_eq!(again.institution.groups, next.institution.groups);
@@ -111,8 +112,18 @@ fn conserva_docente_excepciones_y_plan_referenciado_al_regenerar() {
     assert_eq!(mate_g1.exception_reason.as_deref(), Some("excepción"));
     assert!(updated.institution.group("mate-G2").is_some());
     assert!(updated.institution.group("mate-G3").is_some());
-    assert!(preview.changes.iter().any(|change| change.action == crate::workspace::ChangeAction::Update));
-    assert!(preview.warnings.iter().any(|warning| warning.contains("mate-G3")));
+    assert!(
+        preview
+            .changes
+            .iter()
+            .any(|change| change.action == crate::workspace::ChangeAction::Update)
+    );
+    assert!(
+        preview
+            .warnings
+            .iter()
+            .any(|warning| warning.contains("mate-G3"))
+    );
 }
 
 #[test]
@@ -134,10 +145,9 @@ fn elimina_grupos_generados_obsoletos_no_referenciados() {
         .map(|group| group.id.as_str())
         .collect();
     assert_eq!(ids, vec!["mate-G1", "mate-G2", "prog-G1", "prog-G2"]);
-    assert!(preview
-        .changes
-        .iter()
-        .any(|change| change.action == crate::workspace::ChangeAction::Remove && change.id == "mate-G3"));
+    assert!(preview.changes.iter().any(|change| change.action
+        == crate::workspace::ChangeAction::Remove
+        && change.id == "mate-G3"));
 }
 
 #[test]
@@ -164,8 +174,10 @@ fn ajusta_el_tamano_de_grupo_a_la_capacidad_de_aulas_compatibles() {
         .map(|group| group.students)
         .collect();
     assert_eq!(prog_sizes, vec![7, 6, 6, 6]);
-    assert!(preview
-        .warnings
-        .iter()
-        .any(|warning| warning.contains("capacidad máxima de aulas compatibles")));
+    assert!(
+        preview
+            .warnings
+            .iter()
+            .any(|warning| warning.contains("capacidad máxima de aulas compatibles"))
+    );
 }

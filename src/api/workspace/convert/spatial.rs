@@ -59,7 +59,10 @@ pub(crate) fn spatial_layout_from_dto(dto: SpatialLayoutDto) -> Result<SpatialLa
         {
             return Err(ApiError::validation(
                 "invalid_spatial_layout",
-                format!("el espacio '{}' queda fuera de la cuadrícula", placement.space_id),
+                format!(
+                    "el espacio '{}' queda fuera de la cuadrícula",
+                    placement.space_id
+                ),
                 "spatialLayout",
             ));
         }

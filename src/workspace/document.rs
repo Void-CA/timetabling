@@ -89,7 +89,10 @@ pub fn decode_workspace_document(
 /// grupos de oferta y descarta la estructura académica (planes, cohortes y
 /// grupos de estudiantes). Deriva demandas a partir de los grupos resultantes.
 fn migrate_legacy_workspace(mut workspace: Value) -> Result<Value, WorkspaceError> {
-    let Some(institution) = workspace.get_mut("institution").and_then(Value::as_object_mut) else {
+    let Some(institution) = workspace
+        .get_mut("institution")
+        .and_then(Value::as_object_mut)
+    else {
         return Err(WorkspaceError::Storage(
             "el workspace legacy no contiene institution".to_string(),
         ));
@@ -122,7 +125,11 @@ fn migrate_legacy_workspace(mut workspace: Value) -> Result<Value, WorkspaceErro
         let Some(obj) = section.as_object() else {
             continue;
         };
-        let id = obj.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+        let id = obj
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
         let subject_id = obj
             .get("subject_id")
             .and_then(Value::as_str)
@@ -174,15 +181,14 @@ fn migrate_legacy_workspace(mut workspace: Value) -> Result<Value, WorkspaceErro
         })
         .collect();
 
-    if let Some(subjects) = institution.get_mut("subjects").and_then(Value::as_array_mut) {
+    if let Some(subjects) = institution
+        .get_mut("subjects")
+        .and_then(Value::as_array_mut)
+    {
         for subject in subjects {
             if let Some(subject) = subject.as_object_mut() {
-                subject
-                    .entry("weekly_periods")
-                    .or_insert(json!(4));
-                subject
-                    .entry("required_tags")
-                    .or_insert(json!([]));
+                subject.entry("weekly_periods").or_insert(json!(4));
+                subject.entry("required_tags").or_insert(json!([]));
             }
         }
     }
@@ -218,7 +224,10 @@ fn migrate_legacy_workspace(mut workspace: Value) -> Result<Value, WorkspaceErro
         }
     }
 
-    if let Some(provenance) = workspace.get_mut("provenance").and_then(Value::as_object_mut) {
+    if let Some(provenance) = workspace
+        .get_mut("provenance")
+        .and_then(Value::as_object_mut)
+    {
         let old = std::mem::take(provenance);
         for (key, value) in old {
             if let Some(rest) = key.strip_prefix("section:") {
@@ -244,7 +253,10 @@ fn migrate_legacy_workspace(mut workspace: Value) -> Result<Value, WorkspaceErro
 /// Los tags que no representan un tipo de espacio (por ejemplo `proyector`)
 /// se descartan. Si no se reconoce ningún tipo se usa `Aula`.
 fn migrate_space_kinds(workspace: &mut Value) -> Result<(), WorkspaceError> {
-    let Some(institution) = workspace.get_mut("institution").and_then(Value::as_object_mut) else {
+    let Some(institution) = workspace
+        .get_mut("institution")
+        .and_then(Value::as_object_mut)
+    else {
         return Err(WorkspaceError::Storage(
             "el workspace legacy no contiene institution".to_string(),
         ));
@@ -292,33 +304,6 @@ fn migrate_space_kinds(workspace: &mut Value) -> Result<(), WorkspaceError> {
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::workspace::seed::blank_workspace;
-
-    #[test]
-    fn migra_documento_v4_con_carreras_y_malla_vacias() {
-        let workspace = blank_workspace();
-        let mut document = serde_json::json!({
-            "schemaVersion": 4,
-            "revision": 3,
-            "workspace": workspace,
-        });
-        let institution = document["workspace"]["institution"]
-            .as_object_mut()
-            .unwrap();
-        institution.remove("programs");
-        institution.remove("curriculum");
-
-        let decoded =
-            decode_workspace_document(4, &document.to_string()).expect("v4 migra a v5");
-        assert!(decoded.institution.programs.is_empty());
-        assert!(decoded.institution.curriculum.is_empty());
-        assert_eq!(decoded.institution.subjects.len(), workspace.institution.subjects.len());
-    }
-}
-
 fn legacy_tags_to_kind(tags: &Value) -> SpaceKind {
     let values: Vec<String> = tags
         .as_array()
@@ -328,10 +313,7 @@ fn legacy_tags_to_kind(tags: &Value) -> SpaceKind {
         .map(str::to_string)
         .collect();
 
-    if let Some(kind) = values
-        .iter()
-        .find_map(|tag| SpaceKind::parse(tag).ok())
-    {
+    if let Some(kind) = values.iter().find_map(|tag| SpaceKind::parse(tag).ok()) {
         return kind;
     }
 
@@ -371,5 +353,34 @@ fn legacy_tags_to_kind(tags: &Value) -> SpaceKind {
         SpaceKind::TallerElectromecanica
     } else {
         SpaceKind::Aula
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::workspace::seed::blank_workspace;
+
+    #[test]
+    fn migra_documento_v4_con_carreras_y_malla_vacias() {
+        let workspace = blank_workspace();
+        let mut document = serde_json::json!({
+            "schemaVersion": 4,
+            "revision": 3,
+            "workspace": workspace,
+        });
+        let institution = document["workspace"]["institution"]
+            .as_object_mut()
+            .unwrap();
+        institution.remove("programs");
+        institution.remove("curriculum");
+
+        let decoded = decode_workspace_document(4, &document.to_string()).expect("v4 migra a v5");
+        assert!(decoded.institution.programs.is_empty());
+        assert!(decoded.institution.curriculum.is_empty());
+        assert_eq!(
+            decoded.institution.subjects.len(),
+            workspace.institution.subjects.len()
+        );
     }
 }

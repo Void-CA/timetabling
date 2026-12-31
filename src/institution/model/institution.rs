@@ -56,11 +56,7 @@ impl Institution {
         self.programs.iter().find(|program| program.id == id)
     }
 
-    pub fn curriculum_entry(
-        &self,
-        program_id: &str,
-        subject_id: &str,
-    ) -> Option<&CurriculumEntry> {
+    pub fn curriculum_entry(&self, program_id: &str, subject_id: &str) -> Option<&CurriculumEntry> {
         self.curriculum
             .iter()
             .find(|entry| entry.program_id == program_id && entry.subject_id == subject_id)

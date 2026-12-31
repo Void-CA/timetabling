@@ -3,6 +3,8 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
+use crate::text::strip_accents;
+
 /// Tipo de espacio físico del catálogo institucional.
 ///
 /// Cada espacio tiene un único tipo y cada materia/grupo requiere un único
@@ -76,10 +78,9 @@ impl SpaceKind {
             | "laboratorio computacion"
             | "laboratorio de computacion"
             | "lab de computo" => Ok(Self::SalonComputo),
-            "laboratorio robotica"
-            | "laboratorio de robotica"
-            | "lab de robotica"
-            | "robotica" => Ok(Self::LaboratorioRobotica),
+            "laboratorio robotica" | "laboratorio de robotica" | "lab de robotica" | "robotica" => {
+                Ok(Self::LaboratorioRobotica)
+            }
             "laboratorio electronica"
             | "laboratorio de electronica"
             | "lab de electronica"
@@ -150,29 +151,6 @@ fn normalize(value: &str) -> String {
     out
 }
 
-fn strip_accents(value: &str) -> String {
-    value
-        .chars()
-        .map(|ch| match ch {
-            'á' | 'à' | 'ä' | 'â' | 'ã' => 'a',
-            'é' | 'è' | 'ë' | 'ê' => 'e',
-            'í' | 'ì' | 'ï' | 'î' => 'i',
-            'ó' | 'ò' | 'ö' | 'ô' | 'õ' => 'o',
-            'ú' | 'ù' | 'ü' | 'û' => 'u',
-            'ñ' => 'n',
-            'ç' => 'c',
-            'Á' | 'À' | 'Ä' | 'Â' | 'Ã' => 'A',
-            'É' | 'È' | 'Ë' | 'Ê' => 'E',
-            'Í' | 'Ì' | 'Ï' | 'Î' => 'I',
-            'Ó' | 'Ò' | 'Ö' | 'Ô' | 'Õ' => 'O',
-            'Ú' | 'Ù' | 'Ü' | 'Û' => 'U',
-            'Ñ' => 'N',
-            'Ç' => 'C',
-            other => other,
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -180,10 +158,19 @@ mod tests {
     #[test]
     fn serializa_slugs_y_etiquetas_del_enum() {
         assert_eq!(SpaceKind::Aula.slug(), "aula");
-        assert_eq!(SpaceKind::TallerElectromecanica.slug(), "taller-electromecanica");
+        assert_eq!(
+            SpaceKind::TallerElectromecanica.slug(),
+            "taller-electromecanica"
+        );
         assert_eq!(SpaceKind::SalonComputo.slug(), "salon-computo");
-        assert_eq!(SpaceKind::LaboratorioRobotica.slug(), "laboratorio-robotica");
-        assert_eq!(SpaceKind::LaboratorioElectronica.slug(), "laboratorio-electronica");
+        assert_eq!(
+            SpaceKind::LaboratorioRobotica.slug(),
+            "laboratorio-robotica"
+        );
+        assert_eq!(
+            SpaceKind::LaboratorioElectronica.slug(),
+            "laboratorio-electronica"
+        );
         assert_eq!(SpaceKind::TallerDibujo.slug(), "taller-dibujo");
 
         for kind in SpaceKind::ALL {

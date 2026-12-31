@@ -15,14 +15,8 @@ pub(crate) fn apply_subject(
     columns: &BTreeMap<String, usize>,
     record: &ProvenanceRecord,
 ) -> Result<Vec<ProjectedChange>, ImportIssue> {
-    let weekly_periods = parse_u32(
-        cell(columns, fields, "weekly_periods"),
-        "weekly_periods",
-    )?;
-    let required_kind = parse_space_kind(
-        cell(columns, fields, "required_kind"),
-        "required_kind",
-    )?;
+    let weekly_periods = parse_u32(cell(columns, fields, "weekly_periods"), "weekly_periods")?;
+    let required_kind = parse_space_kind(cell(columns, fields, "required_kind"), "required_kind")?;
     let subject = Subject::new(
         cell(columns, fields, "id"),
         cell(columns, fields, "name"),

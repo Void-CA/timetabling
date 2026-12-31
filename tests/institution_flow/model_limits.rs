@@ -39,10 +39,11 @@ fn limites_del_modelo_rechazan_parametros_invalidos() {
         error,
         ModelError::UnknownDemandSubject { subject_id } if subject_id == "missing"
     )));
-    assert!(errors.iter().any(|error| matches!(
-        error,
-        ModelError::InvalidDemandStudents { .. }
-    )));
+    assert!(
+        errors
+            .iter()
+            .any(|error| matches!(error, ModelError::InvalidDemandStudents { .. }))
+    );
     let _ = at(8, 0);
     let _ = Weekday::Monday;
 }

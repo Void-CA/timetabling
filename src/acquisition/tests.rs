@@ -3,14 +3,16 @@ use std::io::Cursor;
 use calamine::{Reader, open_workbook_auto_from_rs};
 use rust_xlsxwriter::Workbook;
 
-use crate::acquisition::{
-    DatasetInput, run_dataset_import, template_for,
-};
-use crate::workspace::{ChangeAction, ProvenanceKey, blank_workspace};
+use crate::acquisition::{DatasetInput, run_dataset_import, template_for};
 use crate::institution::model::{AvailabilityWindow, Teacher};
 use crate::temporal::{DTime, Weekday};
+use crate::workspace::{ChangeAction, ProvenanceKey, blank_workspace};
 
-fn input<'a>(bytes: &'a [u8], file_name: Option<&'a str>, reference: Option<&'a str>) -> DatasetInput<'a> {
+fn input<'a>(
+    bytes: &'a [u8],
+    file_name: Option<&'a str>,
+    reference: Option<&'a str>,
+) -> DatasetInput<'a> {
     DatasetInput {
         bytes,
         file_name,
@@ -71,7 +73,11 @@ fn docentes_crea_areas_faltantes_y_conserva_disponibilidad() {
     let preview = run_dataset_import(
         &workspace,
         "teachers",
-        input(csv.as_bytes(), Some("docentes.csv"), Some("secretaría 2027")),
+        input(
+            csv.as_bytes(),
+            Some("docentes.csv"),
+            Some("secretaría 2027"),
+        ),
     )
     .unwrap();
     assert!(preview.errors.is_empty(), "{:?}", preview.errors);
@@ -83,7 +89,12 @@ fn docentes_crea_areas_faltantes_y_conserva_disponibilidad() {
             .count(),
         2
     );
-    assert!(preview.changes.iter().any(|change| change.entity == "teacher"));
+    assert!(
+        preview
+            .changes
+            .iter()
+            .any(|change| change.entity == "teacher")
+    );
     assert_eq!(workspace.institution.teachers.len(), 0);
     assert_eq!(workspace.institution.areas.len(), 0);
 
@@ -110,13 +121,7 @@ fn docentes_crea_areas_faltantes_y_conserva_disponibilidad() {
         provenance.source.reference.as_deref(),
         Some("secretaría 2027 · docentes.csv")
     );
-    assert!(
-        provenance
-            .note
-            .as_deref()
-            .unwrap()
-            .contains("fila 2")
-    );
+    assert!(provenance.note.as_deref().unwrap().contains("fila 2"));
     let area_provenance = imported
         .provenance
         .get(&ProvenanceKey::entity("area", "computacion"))
@@ -126,8 +131,12 @@ fn docentes_crea_areas_faltantes_y_conserva_disponibilidad() {
     // Actualización: conserva disponibilidad y reutiliza áreas existentes.
     let mut with_availability = imported.clone();
     let availability = vec![
-        AvailabilityWindow::new(Weekday::Monday, DTime::new(8, 0, 0).unwrap(), DTime::new(12, 0, 0).unwrap())
-            .unwrap(),
+        AvailabilityWindow::new(
+            Weekday::Monday,
+            DTime::new(8, 0, 0).unwrap(),
+            DTime::new(12, 0, 0).unwrap(),
+        )
+        .unwrap(),
     ];
     with_availability.institution.teachers[0] = Teacher::new(
         "DOC-1",
@@ -180,7 +189,12 @@ fn importa_xlsx_y_elige_hoja_datos() {
         (
             "Datos",
             &[
-                &["Código", "Nombre", "Áreas habilitadas", "Carga máxima semanal"],
+                &[
+                    "Código",
+                    "Nombre",
+                    "Áreas habilitadas",
+                    "Carga máxima semanal",
+                ],
                 &["DOC-9", "Beto Ruiz", "Física", "12"],
             ],
         ),
@@ -196,7 +210,12 @@ fn importa_xlsx_y_elige_hoja_datos() {
     assert!(outcome.workspace.institution.teacher("DOC-9").is_some());
     assert!(outcome.workspace.institution.teacher("EJ").is_none());
     assert_eq!(
-        outcome.workspace.institution.teacher("DOC-9").unwrap().max_weekly_periods,
+        outcome
+            .workspace
+            .institution
+            .teacher("DOC-9")
+            .unwrap()
+            .max_weekly_periods,
         Some(12)
     );
     let provenance = outcome
@@ -204,7 +223,10 @@ fn importa_xlsx_y_elige_hoja_datos() {
         .provenance
         .get(&ProvenanceKey::entity("teacher", "DOC-9"))
         .unwrap();
-    assert_eq!(provenance.source.reference.as_deref(), Some("docentes.xlsx"));
+    assert_eq!(
+        provenance.source.reference.as_deref(),
+        Some("docentes.xlsx")
+    );
     assert!(
         provenance
             .note
@@ -227,10 +249,12 @@ fn espacios_valida_tipo_y_capacidad() {
     .unwrap();
     assert!(outcome.errors.is_empty(), "{:?}", outcome.errors);
     assert_eq!(outcome.changes.len(), 2);
-    assert!(outcome
-        .warnings
-        .iter()
-        .any(|warning| warning.contains("«Observaciones»")));
+    assert!(
+        outcome
+            .warnings
+            .iter()
+            .any(|warning| warning.contains("«Observaciones»"))
+    );
 
     let a101 = outcome.workspace.institution.space("A101").unwrap();
     assert_eq!(a101.capacity, 40);
@@ -297,7 +321,11 @@ Licenciatura en Administración,2024,Semestre,1,mate-1,Matemática I,Matemática
     let outcome = run_dataset_import(
         &workspace,
         "curriculum",
-        input(csv.as_bytes(), Some("malla.csv"), Some("secretaría académica")),
+        input(
+            csv.as_bytes(),
+            Some("malla.csv"),
+            Some("secretaría académica"),
+        ),
     )
     .unwrap();
     assert!(outcome.errors.is_empty(), "{:?}", outcome.errors);
@@ -309,7 +337,9 @@ Licenciatura en Administración,2024,Semestre,1,mate-1,Matemática I,Matemática
     assert_eq!(ime.plan_name, "2026");
     assert_eq!(ime.term_label, "Cuatrimestre");
     assert_eq!(ime.term_count, 2);
-    let la = institution.program("licenciatura-en-administracion").unwrap();
+    let la = institution
+        .program("licenciatura-en-administracion")
+        .unwrap();
     assert_eq!(la.term_label, "Semestre");
     assert_eq!(la.term_count, 1);
 
@@ -326,8 +356,18 @@ Licenciatura en Administración,2024,Semestre,1,mate-1,Matemática I,Matemática
         .unwrap();
     assert_eq!(shared.level, 1);
 
-    assert!(outcome.changes.iter().any(|change| change.entity == "program"));
-    assert!(outcome.changes.iter().any(|change| change.entity == "curriculum"));
+    assert!(
+        outcome
+            .changes
+            .iter()
+            .any(|change| change.entity == "program")
+    );
+    assert!(
+        outcome
+            .changes
+            .iter()
+            .any(|change| change.entity == "curriculum")
+    );
     assert!(
         outcome
             .changes
@@ -365,10 +405,12 @@ Carrera X,2026,Cuatrimestre,2,b,Materia B,Área A,4,Aula,a
     .unwrap();
     assert_eq!(outcome.workspace, workspace);
     assert_eq!(outcome.changes.len(), 0);
-    assert!(outcome
-        .errors
-        .iter()
-        .any(|issue| issue.message.contains("ciclo") && issue.message.contains("a → b → a")));
+    assert!(
+        outcome
+            .errors
+            .iter()
+            .any(|issue| issue.message.contains("ciclo") && issue.message.contains("a → b → a"))
+    );
 
     let unknown = "\
 Carrera,Plan,Tipo de período,Período,Código materia,Nombre,Área,Períodos semanales,Tipo de espacio,Prerrequisitos
@@ -434,5 +476,10 @@ fn diagnostica_columnas_y_valores_invalidos() {
     .unwrap();
     assert!(empty.errors.is_empty());
     assert!(empty.changes.is_empty());
-    assert!(empty.warnings.iter().any(|warning| warning.contains("filas de datos")));
+    assert!(
+        empty
+            .warnings
+            .iter()
+            .any(|warning| warning.contains("filas de datos"))
+    );
 }

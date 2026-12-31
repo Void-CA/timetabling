@@ -116,7 +116,10 @@ pub(crate) fn apply_availability(
     let normalized = resource_raw.trim().to_lowercase();
     let resource = if normalized.starts_with("doc") || normalized.starts_with("teacher") {
         "teacher"
-    } else if normalized.starts_with("esp") || normalized.starts_with("space") || normalized.starts_with("aula") {
+    } else if normalized.starts_with("esp")
+        || normalized.starts_with("space")
+        || normalized.starts_with("aula")
+    {
         "space"
     } else {
         return Err(ImportIssue {

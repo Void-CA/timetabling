@@ -1,3 +1,5 @@
+use crate::text::strip_accents;
+
 /// Contrato de un conjunto de datos de adquisición.
 ///
 /// El esquema es la única fuente de verdad: de aquí salen la plantilla, la
@@ -177,12 +179,17 @@ const SPACE_EXAMPLES: &[&[&str]] = &[
     &["LAB-01", "Laboratorio de cómputo", "35", "Salón de Cómputo"],
 ];
 
-
 const DEMAND_FIELDS: &[DatasetField] = &[
     DatasetField {
         key: "materia",
         label: "Materia",
-        aliases: &["subject_id", "materia", "codigo materia", "código materia", "subject"],
+        aliases: &[
+            "subject_id",
+            "materia",
+            "codigo materia",
+            "código materia",
+            "subject",
+        ],
         required: true,
         kind: FieldKind::Text,
         help: "Código de la materia tal como existe en el catálogo (por ejemplo mate-1).",
@@ -198,7 +205,14 @@ const DEMAND_FIELDS: &[DatasetField] = &[
     DatasetField {
         key: "estudiantes",
         label: "Estudiantes",
-        aliases: &["students", "estudiantes", "alumnos", "cantidad", "matricula", "matrícula"],
+        aliases: &[
+            "students",
+            "estudiantes",
+            "alumnos",
+            "cantidad",
+            "matricula",
+            "matrícula",
+        ],
         required: true,
         kind: FieldKind::PositiveInt,
         help: "Cantidad esperada de estudiantes que cursarán la materia en ese turno.",
@@ -211,11 +225,7 @@ const DEMAND_NOTES: &[&str] = &[
     "La materia debe existir en el catálogo. Después de importar, generá la oferta de grupos.",
 ];
 
-const DEMAND_EXAMPLES: &[&[&str]] = &[
-    &["mate-1", "Diurno", "58"],
-    &["mate-1", "Sabatino", "24"],
-];
-
+const DEMAND_EXAMPLES: &[&[&str]] = &[&["mate-1", "Diurno", "58"], &["mate-1", "Sabatino", "24"]];
 
 const SUBJECT_FIELDS: &[DatasetField] = &[
     DatasetField {
@@ -245,7 +255,13 @@ const SUBJECT_FIELDS: &[DatasetField] = &[
     DatasetField {
         key: "area",
         label: "Área",
-        aliases: &["area_id", "área", "area", "área de conocimiento", "area de conocimiento"],
+        aliases: &[
+            "area_id",
+            "área",
+            "area",
+            "área de conocimiento",
+            "area de conocimiento",
+        ],
         required: true,
         kind: FieldKind::Text,
         help: "Área principal de la materia. Si no existe, se crea en la misma operación.",
@@ -291,9 +307,14 @@ const SUBJECT_NOTES: &[&str] = &[
 
 const SUBJECT_EXAMPLES: &[&[&str]] = &[
     &["mate-1", "Matemática I", "Matemática", "4", "Aula"],
-    &["prog-1", "Programación I", "Computación", "3", "Salón de Cómputo"],
+    &[
+        "prog-1",
+        "Programación I",
+        "Computación",
+        "3",
+        "Salón de Cómputo",
+    ],
 ];
-
 
 const CURRICULUM_FIELDS: &[DatasetField] = &[
     DatasetField {
@@ -328,7 +349,14 @@ const CURRICULUM_FIELDS: &[DatasetField] = &[
     DatasetField {
         key: "periodo",
         label: "Período",
-        aliases: &["level", "nivel", "cuatrimestre", "semestre", "ciclo", "periodo"],
+        aliases: &[
+            "level",
+            "nivel",
+            "cuatrimestre",
+            "semestre",
+            "ciclo",
+            "periodo",
+        ],
         required: true,
         kind: FieldKind::PositiveInt,
         help: "Número de nivel dentro del plan (1 = primero). Debe ser mayor que 0.",
@@ -360,7 +388,13 @@ const CURRICULUM_FIELDS: &[DatasetField] = &[
     DatasetField {
         key: "area",
         label: "Área",
-        aliases: &["area_id", "área", "area", "área de conocimiento", "area de conocimiento"],
+        aliases: &[
+            "area_id",
+            "área",
+            "area",
+            "área de conocimiento",
+            "area de conocimiento",
+        ],
         required: true,
         kind: FieldKind::Text,
         help: "Área principal de la materia. Si no existe, se crea en la misma importación.",
@@ -447,12 +481,17 @@ const CURRICULUM_EXAMPLES: &[&[&str]] = &[
     ],
 ];
 
-
 const ENROLLMENT_FIELDS: &[DatasetField] = &[
     DatasetField {
         key: "grupo",
         label: "Grupo",
-        aliases: &["group_id", "grupo", "grupo_id", "código grupo", "codigo grupo"],
+        aliases: &[
+            "group_id",
+            "grupo",
+            "grupo_id",
+            "código grupo",
+            "codigo grupo",
+        ],
         required: true,
         kind: FieldKind::Text,
         help: "Código del grupo ofertado, por ejemplo mate-1-G1.",
@@ -460,7 +499,13 @@ const ENROLLMENT_FIELDS: &[DatasetField] = &[
     DatasetField {
         key: "inscriptos",
         label: "Inscriptos",
-        aliases: &["enrolled_students", "inscriptos", "estudiantes", "alumnos", "matrícula real"],
+        aliases: &[
+            "enrolled_students",
+            "inscriptos",
+            "estudiantes",
+            "alumnos",
+            "matrícula real",
+        ],
         required: true,
         kind: FieldKind::PositiveInt,
         help: "Cantidad real de estudiantes inscritos en el grupo.",
@@ -473,11 +518,7 @@ const ENROLLMENT_NOTES: &[&str] = &[
     "Sirve para revisar sobrecupo o subocupación después de la inscripción.",
 ];
 
-const ENROLLMENT_EXAMPLES: &[&[&str]] = &[
-    &["mate-1-G1", "29"],
-    &["prog-1-G1", "24"],
-];
-
+const ENROLLMENT_EXAMPLES: &[&[&str]] = &[&["mate-1-G1", "29"], &["prog-1-G1", "24"]];
 
 const AVAILABILITY_FIELDS: &[DatasetField] = &[
     DatasetField {
@@ -491,7 +532,14 @@ const AVAILABILITY_FIELDS: &[DatasetField] = &[
     DatasetField {
         key: "codigo",
         label: "Código",
-        aliases: &["code", "codigo", "código", "id", "código de docente", "código de espacio"],
+        aliases: &[
+            "code",
+            "codigo",
+            "código",
+            "id",
+            "código de docente",
+            "código de espacio",
+        ],
         required: true,
         kind: FieldKind::Text,
         help: "Código del docente o espacio cuya disponibilidad se declara.",
@@ -517,7 +565,6 @@ const AVAILABILITY_EXAMPLES: &[&[&str]] = &[
     &["Docente", "t-comp", "Lunes 13:00-16:40"],
     &["Espacio", "a101", ""],
 ];
-
 
 const PLANNING_FIELDS: &[DatasetField] = &[
     DatasetField {
@@ -546,7 +593,13 @@ const PLANNING_FIELDS: &[DatasetField] = &[
     DatasetField {
         key: "area",
         label: "Área",
-        aliases: &["area_id", "área", "area", "área de conocimiento", "area de conocimiento"],
+        aliases: &[
+            "area_id",
+            "área",
+            "area",
+            "área de conocimiento",
+            "area de conocimiento",
+        ],
         required: true,
         kind: FieldKind::Text,
         help: "Área principal de la materia. Si no existe, se crea en la misma operación.",
@@ -592,7 +645,14 @@ const PLANNING_FIELDS: &[DatasetField] = &[
     DatasetField {
         key: "estudiantes",
         label: "Estudiantes",
-        aliases: &["students", "estudiantes", "alumnos", "cantidad", "matricula", "matrícula"],
+        aliases: &[
+            "students",
+            "estudiantes",
+            "alumnos",
+            "cantidad",
+            "matricula",
+            "matrícula",
+        ],
         required: true,
         kind: FieldKind::PositiveInt,
         help: "Cantidad esperada de estudiantes que cursarán la materia en ese turno.",
@@ -606,9 +666,33 @@ const PLANNING_NOTES: &[&str] = &[
 ];
 
 const PLANNING_EXAMPLES: &[&[&str]] = &[
-    &["mate-1", "Matemática I", "Matemática", "4", "Aula", "Diurno", "58"],
-    &["mate-1", "Matemática I", "Matemática", "4", "Aula", "Sabatino", "24"],
-    &["prog-1", "Programación I", "Computación", "3", "Salón de Cómputo", "Diurno", "45"],
+    &[
+        "mate-1",
+        "Matemática I",
+        "Matemática",
+        "4",
+        "Aula",
+        "Diurno",
+        "58",
+    ],
+    &[
+        "mate-1",
+        "Matemática I",
+        "Matemática",
+        "4",
+        "Aula",
+        "Sabatino",
+        "24",
+    ],
+    &[
+        "prog-1",
+        "Programación I",
+        "Computación",
+        "3",
+        "Salón de Cómputo",
+        "Diurno",
+        "45",
+    ],
 ];
 
 const SCHEMAS: &[DatasetSchema] = &[
@@ -702,29 +786,6 @@ pub fn find_schema(id: &str) -> Option<&'static DatasetSchema> {
     SCHEMAS
         .iter()
         .find(|schema| schema.id.eq_ignore_ascii_case(id.trim()))
-}
-
-pub(crate) fn strip_accents(value: &str) -> String {
-    value
-        .chars()
-        .map(|ch| match ch {
-            'á' | 'à' | 'ä' | 'â' | 'ã' => 'a',
-            'é' | 'è' | 'ë' | 'ê' => 'e',
-            'í' | 'ì' | 'ï' | 'î' => 'i',
-            'ó' | 'ò' | 'ö' | 'ô' | 'õ' => 'o',
-            'ú' | 'ù' | 'ü' | 'û' => 'u',
-            'ñ' => 'n',
-            'ç' => 'c',
-            'Á' | 'À' | 'Ä' | 'Â' | 'Ã' => 'A',
-            'É' | 'È' | 'Ë' | 'Ê' => 'E',
-            'Í' | 'Ì' | 'Ï' | 'Î' => 'I',
-            'Ó' | 'Ò' | 'Ö' | 'Ô' | 'Õ' => 'O',
-            'Ú' | 'Ù' | 'Ü' | 'Û' => 'U',
-            'Ñ' => 'N',
-            'Ç' => 'C',
-            other => other,
-        })
-        .collect()
 }
 
 /// Normaliza encabezados, nombres de áreas y demás textos de comparación:
