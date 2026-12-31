@@ -77,7 +77,8 @@ quedan fuera de esta etapa.
 - Múltiples períodos y comparación histórica.
 - Asignación automática de docente/aula/horario y optimización.
 - Capacidad institucional integrada.
-- Editor SVG y geometría: congelado como funcionalidad opcional.
+- Plano espacial en cuadrícula: capa visual opcional de los espacios, sin
+  geometría métrica ni efecto en validación o asignación.
 - Roles, permisos, multiusuario, historial persistente de importaciones, ETL,
   DSL de mapeo e IA.
 - Más generalización del dominio sin un dato concreto que la exija.

@@ -30,4 +30,4 @@ pub use self::repository::{
 };
 pub use self::seed::{DEFAULT_WORKSPACE_ID, blank_workspace, ulsa_default_workspace};
 pub use self::service::WorkspaceService;
-pub use self::spatial::{SpatialCanvas, SpatialLayout, SpacePlacement};
+pub use self::spatial::{SpatialGrid, SpatialLayout, SpacePlacement};

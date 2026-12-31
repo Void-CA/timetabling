@@ -10,7 +10,8 @@ use super::model::Workspace;
 /// v1: envelope con `schemaVersion`, `revision` y `workspace` (con `provenance`).
 /// v2: modelo ULSA de oferta: demanda por materia+turno, grupos de oferta y
 ///     reglas de sesión fijas (sin estructura académica ni política configurable).
-pub const CURRENT_SCHEMA_VERSION: u32 = 2;
+/// v3: plano espacial en cuadrícula de celdas (sin canvas geométrico).
+pub const CURRENT_SCHEMA_VERSION: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -51,18 +52,26 @@ pub fn decode_workspace_document(
         return Ok(document.workspace);
     }
 
-    // v0 es el workspace directo; v1 trae envelope.
+    // v0 es el workspace directo; v1+ trae envelope.
     let raw: Value = serde_json::from_str(payload)
         .map_err(|error| WorkspaceError::Storage(format!("payload legacy inválido: {error}")))?;
-    let workspace_value = if schema_version == 0 {
+    let mut workspace_value = if schema_version == 0 {
         raw
     } else {
         raw.get("workspace").cloned().ok_or_else(|| {
-            WorkspaceError::Storage("el documento v1 no contiene workspace".to_string())
+            WorkspaceError::Storage("el documento legacy no contiene workspace".to_string())
         })?
     };
-    let migrated = migrate_legacy_workspace(workspace_value)?;
-    serde_json::from_value(migrated)
+    if schema_version < 2 {
+        workspace_value = migrate_legacy_workspace(workspace_value)?;
+    }
+    // v<3 usaba un canvas en unidades arbitrarias: se descarta el layout
+    // anterior y los espacios quedan sin ubicar en la cuadrícula.
+    if let Some(workspace) = workspace_value.as_object_mut() {
+        workspace.remove("spatial_layout");
+        workspace.remove("spatialLayout");
+    }
+    serde_json::from_value(workspace_value)
         .map_err(|error| WorkspaceError::Storage(format!("migración inválida: {error}")))
 }
 

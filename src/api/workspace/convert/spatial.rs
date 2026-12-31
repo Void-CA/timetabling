@@ -1,26 +1,27 @@
 use std::collections::BTreeSet;
 
 use crate::api::error::ApiError;
-use crate::api::workspace::dto::{SpacePlacementDto, SpatialCanvasDto, SpatialLayoutDto};
-use crate::workspace::{SpacePlacement, SpatialCanvas, SpatialLayout};
+use crate::api::workspace::dto::{SpacePlacementDto, SpatialGridDto, SpatialLayoutDto};
+use crate::workspace::{SpacePlacement, SpatialGrid, SpatialLayout};
 
-const MAX_CANVAS_SIDE: u32 = 10_000;
+const MAX_GRID_SIDE: u32 = 50;
 
 pub(crate) fn spatial_layout_from_dto(dto: SpatialLayoutDto) -> Result<SpatialLayout, ApiError> {
-    let canvas = &dto.canvas;
-    if canvas.width == 0
-        || canvas.height == 0
-        || canvas.width > MAX_CANVAS_SIDE
-        || canvas.height > MAX_CANVAS_SIDE
+    let grid = &dto.grid;
+    if grid.columns == 0
+        || grid.rows == 0
+        || grid.columns > MAX_GRID_SIDE
+        || grid.rows > MAX_GRID_SIDE
     {
         return Err(ApiError::validation(
             "invalid_spatial_layout",
-            format!("el lienzo debe medir entre 1 y {MAX_CANVAS_SIDE} unidades por lado"),
+            format!("la cuadrícula debe medir entre 1 y {MAX_GRID_SIDE} celdas por lado"),
             "spatialLayout",
         ));
     }
 
     let mut seen = BTreeSet::new();
+    let mut occupied: BTreeSet<(u32, u32)> = BTreeSet::new();
     let mut placements = Vec::with_capacity(dto.placements.len());
 
     for placement in dto.placements {
@@ -41,41 +42,56 @@ pub(crate) fn spatial_layout_from_dto(dto: SpatialLayoutDto) -> Result<SpatialLa
                 "spatialLayout",
             ));
         }
-        if placement.width == 0 || placement.height == 0 {
+        if placement.col_span == 0 || placement.row_span == 0 {
             return Err(ApiError::validation(
                 "invalid_spatial_layout",
                 format!(
-                    "el espacio '{}' debe tener ancho y alto mayores que cero",
+                    "el espacio '{}' debe ocupar al menos una celda de ancho y alto",
                     placement.space_id
                 ),
                 "spatialLayout",
             ));
         }
-        let right = placement.x.checked_add(placement.width);
-        let bottom = placement.y.checked_add(placement.height);
-        if right.is_none_or(|right| right > canvas.width)
-            || bottom.is_none_or(|bottom| bottom > canvas.height)
+        let right = placement.col.checked_add(placement.col_span);
+        let bottom = placement.row.checked_add(placement.row_span);
+        if right.is_none_or(|right| right > grid.columns)
+            || bottom.is_none_or(|bottom| bottom > grid.rows)
         {
             return Err(ApiError::validation(
                 "invalid_spatial_layout",
-                format!("el espacio '{}' queda fuera del lienzo", placement.space_id),
+                format!("el espacio '{}' queda fuera de la cuadrícula", placement.space_id),
                 "spatialLayout",
             ));
         }
 
+        for col in placement.col..right.unwrap_or(0) {
+            for row in placement.row..bottom.unwrap_or(0) {
+                if !occupied.insert((col, row)) {
+                    return Err(ApiError::validation(
+                        "invalid_spatial_layout",
+                        format!(
+                            "el espacio '{}' se solapa con otro espacio en la celda ({col}, {row})",
+                            placement.space_id
+                        ),
+                        "spatialLayout",
+                    ));
+                }
+            }
+        }
+
         placements.push(SpacePlacement {
             space_id: placement.space_id,
-            x: placement.x,
-            y: placement.y,
-            width: placement.width,
-            height: placement.height,
+            col: placement.col,
+            row: placement.row,
+            col_span: placement.col_span,
+            row_span: placement.row_span,
         });
     }
 
     Ok(SpatialLayout {
-        canvas: SpatialCanvas {
-            width: canvas.width,
-            height: canvas.height,
+        grid: SpatialGrid {
+            columns: grid.columns,
+            rows: grid.rows,
         },
         placements,
     })
@@ -83,19 +99,19 @@ pub(crate) fn spatial_layout_from_dto(dto: SpatialLayoutDto) -> Result<SpatialLa
 
 pub(crate) fn spatial_layout_to_dto(layout: &SpatialLayout) -> SpatialLayoutDto {
     SpatialLayoutDto {
-        canvas: SpatialCanvasDto {
-            width: layout.canvas.width,
-            height: layout.canvas.height,
+        grid: SpatialGridDto {
+            columns: layout.grid.columns,
+            rows: layout.grid.rows,
         },
         placements: layout
             .placements
             .iter()
             .map(|placement| SpacePlacementDto {
                 space_id: placement.space_id.clone(),
-                x: placement.x,
-                y: placement.y,
-                width: placement.width,
-                height: placement.height,
+                col: placement.col,
+                row: placement.row,
+                col_span: placement.col_span,
+                row_span: placement.row_span,
             })
             .collect(),
     }

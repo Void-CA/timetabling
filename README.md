@@ -105,4 +105,5 @@ GET  /api/v1/import/datasets/{dataset}/template
 - Conjuntos de adquisición: Docentes, Espacios y Demanda.
 - `POST /api/v1/workspace/reset` restaura el seed ULSA; `blank` crea un catálogo
   vacío con calendario predeterminado.
-- El documento persistido usa `schemaVersion = 2` con migración desde v0/v1.
+- El documento persistido usa `schemaVersion = 3` con migración desde v0/v1/v2
+  (el plano espacial anterior se reemplaza por una cuadrícula de celdas).

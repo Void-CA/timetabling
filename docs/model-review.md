@@ -59,11 +59,13 @@ confianza `low`.
 
 ## 6. Persistencia y migración
 
-- `CURRENT_SCHEMA_VERSION = 2`; v0/v1 se migran al cargar (ver
-  `domain-spec.md` §7).
-- La migración preserva el catálogo, recursos, calendario, layout espacial y
-  plan; convierte secciones en grupos, deriva demandas y descarta el grafo
-  académico.
+- `CURRENT_SCHEMA_VERSION = 3`; v0/v1 se migran al modelo ULSA y v2 se migra al
+  plano en cuadrícula al cargar (ver `domain-spec.md` §7).
+- La migración preserva el catálogo, recursos, calendario y plan; convierte
+  secciones en grupos, deriva demandas, descarta el grafo académico y el layout
+  espacial de canvas anterior (los espacios quedan sin ubicar en la cuadrícula).
+- El plano espacial es una cuadrícula visual opcional (`grid` + ubicaciones por
+  celda) sin geometría métrica; no afecta validación ni evaluación.
 - Concurrencia optimista con `expectedRevision` en `PUT` y operaciones de
   generación/importación; `409 workspace_conflict` si no coincide.
 

@@ -31,7 +31,7 @@ pub(crate) use self::institution::{
 pub(crate) use self::plan::{SessionAssignmentDto, WeeklyPlanDto};
 pub(crate) use self::provenance::{DataSourceResponse, ProvenanceRecordResponse};
 pub(crate) use self::schedule::ScheduleEntryResponse;
-pub(crate) use self::spatial::{SpacePlacementDto, SpatialCanvasDto, SpatialLayoutDto};
+pub(crate) use self::spatial::{SpacePlacementDto, SpatialGridDto, SpatialLayoutDto};
 pub(crate) use self::temporal::{
     TemporalBlockDto, TemporalDayViewDto, TemporalReportDto, TemporalResultsDto,
 };

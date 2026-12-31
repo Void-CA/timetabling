@@ -298,6 +298,64 @@ fn sqlite_migra_payload_legacy_de_forma_reproducible() {
 }
 
 #[test]
+fn sqlite_migra_v2_y_descarta_el_layout_espacial_de_canvas() {
+    let path = temp_database_path();
+    let seed = ulsa_default_workspace();
+    let mut value = serde_json::to_value(&seed).unwrap();
+    value.as_object_mut().unwrap().insert(
+        "spatial_layout".to_string(),
+        serde_json::json!({
+            "canvas": { "width": 1000, "height": 700 },
+            "placements": [
+                { "space_id": "a101", "x": 40, "y": 60, "width": 160, "height": 100 }
+            ]
+        }),
+    );
+    let document = serde_json::json!({
+        "schemaVersion": 2,
+        "revision": 1,
+        "workspace": value,
+    });
+    let payload = serde_json::to_string(&document).unwrap();
+
+    {
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE workspaces (
+                    id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    schema_version INTEGER NOT NULL DEFAULT 0,
+                    revision INTEGER NOT NULL DEFAULT 1,
+                    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+                );",
+            )
+            .unwrap();
+        connection
+            .execute(
+                "INSERT INTO workspaces (id, name, payload, schema_version, revision)
+                 VALUES (?1, ?2, ?3, 2, 1)",
+                params![DEFAULT_WORKSPACE_ID, "v2", payload],
+            )
+            .unwrap();
+    }
+
+    let service = WorkspaceService::with_sqlite(&path).unwrap();
+    let loaded = service.get(DEFAULT_WORKSPACE_ID).unwrap();
+    assert_eq!(loaded.workspace.institution.groups, seed.institution.groups);
+    assert_eq!(
+        loaded.workspace.spatial_layout,
+        crate::workspace::SpatialLayout::default()
+    );
+    assert_eq!(loaded.workspace.spatial_layout.grid.columns, 12);
+    assert_eq!(loaded.workspace.spatial_layout.grid.rows, 8);
+    assert!(loaded.workspace.spatial_layout.placements.is_empty());
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
 fn sqlite_carga_payload_v1_con_envelope() {
     let path = temp_database_path();
     let value = legacy_v1_workspace_value();

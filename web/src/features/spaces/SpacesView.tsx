@@ -7,7 +7,6 @@ import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { ConfirmButton } from "../../ui/ConfirmButton";
 import { NumberInput } from "../../ui/NumberInput";
-import { EmptyState } from "../../ui/EmptyState";
 import {
   Field,
   fieldGridClass,
@@ -25,16 +24,15 @@ import {
 import type {
   SpaceDto,
   SpacePlacementDto,
-  SpatialCanvasDto,
+  SpatialGridDto,
   SpatialLayoutDto,
 } from "../../workspace/types";
 import { useWorkspace } from "../../workspace/WorkspaceContext";
-import { SpaceCanvas, type CreateRect } from "./components/SpaceCanvas";
+import { SpaceGrid, type GridRect } from "./components/SpaceGrid";
 
-const DEFAULT_CANVAS: SpatialCanvasDto = { width: 1000, height: 700 };
-const DEFAULT_ZONE = { width: 160, height: 96 };
-const ZONE_GAP = 20;
-const CANVAS_MARGIN = 40;
+const DEFAULT_GRID: SpatialGridDto = { columns: 12, rows: 8 };
+const MIN_GRID_SIDE = 1;
+const MAX_GRID_SIDE = 50;
 
 function nextSpaceName(spaces: SpaceDto[]): string {
   let index = spaces.length + 1;
@@ -42,60 +40,28 @@ function nextSpaceName(spaces: SpaceDto[]): string {
   return `Espacio ${index}`;
 }
 
-function overlaps(
-  a: { x: number; y: number; width: number; height: number },
-  b: { x: number; y: number; width: number; height: number },
-): boolean {
+function overlaps(a: GridRect, b: GridRect): boolean {
   return (
-    a.x < b.x + b.width &&
-    a.x + a.width > b.x &&
-    a.y < b.y + b.height &&
-    a.y + a.height > b.y
+    a.col < b.col + b.colSpan &&
+    a.col + a.colSpan > b.col &&
+    a.row < b.row + b.rowSpan &&
+    a.row + a.rowSpan > b.row
   );
 }
 
-function findFreePlacement(
+function findFreeCell(
   placements: SpacePlacementDto[],
-  canvas: SpatialCanvasDto,
-): { x: number; y: number; width: number; height: number } {
-  const columns = Math.max(
-    1,
-    Math.floor(
-      (canvas.width - CANVAS_MARGIN * 2 + ZONE_GAP) /
-        (DEFAULT_ZONE.width + ZONE_GAP),
-    ),
-  );
-  const rows = Math.max(
-    1,
-    Math.floor(
-      (canvas.height - CANVAS_MARGIN * 2 + ZONE_GAP) /
-        (DEFAULT_ZONE.height + ZONE_GAP),
-    ),
-  );
-
-  for (let row = 0; row < rows; row += 1) {
-    for (let column = 0; column < columns; column += 1) {
-      const candidate = {
-        x: CANVAS_MARGIN + column * (DEFAULT_ZONE.width + ZONE_GAP),
-        y: CANVAS_MARGIN + row * (DEFAULT_ZONE.height + ZONE_GAP),
-        width: DEFAULT_ZONE.width,
-        height: DEFAULT_ZONE.height,
-      };
+  grid: SpatialGridDto,
+): { col: number; row: number } | null {
+  for (let row = 0; row < grid.rows; row += 1) {
+    for (let col = 0; col < grid.columns; col += 1) {
+      const candidate: GridRect = { col, row, colSpan: 1, rowSpan: 1 };
       if (!placements.some((placement) => overlaps(candidate, placement))) {
-        return candidate;
+        return { col, row };
       }
     }
   }
-
-  const width = Math.min(DEFAULT_ZONE.width, canvas.width);
-  const height = Math.min(DEFAULT_ZONE.height, canvas.height);
-  const offset = (placements.length % 8) * 24;
-  return {
-    x: Math.max(0, Math.min(CANVAS_MARGIN + offset, canvas.width - width)),
-    y: Math.max(0, Math.min(CANVAS_MARGIN + offset, canvas.height - height)),
-    width,
-    height,
-  };
+  return null;
 }
 
 export function SpacesView() {
@@ -106,15 +72,16 @@ export function SpacesView() {
   } = useWorkspace();
   const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(null);
   const [showAssignments, setShowAssignments] = useState(true);
+  const [placementRevision, setPlacementRevision] = useState(0);
 
   if (!workspace) return null;
 
   const { institution } = workspace.parameters;
   const layout: SpatialLayoutDto = workspace.parameters.spatialLayout ?? {
-    canvas: DEFAULT_CANVAS,
+    grid: DEFAULT_GRID,
     placements: [],
   };
-  const { canvas } = layout;
+  const { grid } = layout;
   const placements = layout.placements.filter((placement) =>
     institution.spaces.some((space) => space.id === placement.spaceId),
   );
@@ -125,6 +92,15 @@ export function SpacesView() {
   const selectedPlacement = selectedSpace
     ? placements.find((placement) => placement.spaceId === selectedSpace.id) ?? null
     : null;
+  const requiredColumns = Math.max(
+    MIN_GRID_SIDE,
+    ...placements.map((placement) => placement.col + placement.colSpan),
+  );
+  const requiredRows = Math.max(
+    MIN_GRID_SIDE,
+    ...placements.map((placement) => placement.row + placement.rowSpan),
+  );
+  const freeCell = findFreeCell(placements, grid);
 
   const sessionCounts: Record<string, number> = {};
   for (const entry of workspace.results.schedule) {
@@ -168,14 +144,14 @@ export function SpacesView() {
     setSelectedSpaceId(space.id);
   };
 
-  const createSpaceInRect = (rect: CreateRect) => {
+  const createSpaceInRect = (rect: GridRect) => {
     const space = createSpace();
     updateInstitution({
       ...institution,
       spaces: [...institution.spaces, space],
     });
     setLayout({
-      canvas,
+      grid,
       placements: [...placements, { spaceId: space.id, ...rect }],
     });
     setSelectedSpaceId(space.id);
@@ -196,37 +172,79 @@ export function SpacesView() {
       spaces: institution.spaces.filter((space) => space.id !== spaceId),
     });
     setLayout({
-      canvas,
+      grid,
       placements: placements.filter((placement) => placement.spaceId !== spaceId),
     });
     if (selectedSpaceId === spaceId) setSelectedSpaceId(null);
   };
 
   const commitPlacements = (nextPlacements: SpacePlacementDto[]) => {
-    setLayout({ canvas, placements: nextPlacements });
+    setLayout({ grid, placements: nextPlacements });
   };
 
   const updatePlacement = (spaceId: string, patch: Partial<SpacePlacementDto>) => {
+    const current = placements.find((placement) => placement.spaceId === spaceId);
+    if (!current) return;
+    const candidate: SpacePlacementDto = {
+      ...current,
+      ...patch,
+      col: Math.max(0, Math.round(patch.col ?? current.col)),
+      row: Math.max(0, Math.round(patch.row ?? current.row)),
+      colSpan: Math.max(1, Math.round(patch.colSpan ?? current.colSpan)),
+      rowSpan: Math.max(1, Math.round(patch.rowSpan ?? current.rowSpan)),
+    };
+    if (
+      candidate.col + candidate.colSpan > grid.columns ||
+      candidate.row + candidate.rowSpan > grid.rows ||
+      placements.some(
+        (placement) =>
+          placement.spaceId !== spaceId && overlaps(candidate, placement),
+      )
+    ) {
+      setPlacementRevision((value) => value + 1);
+      return;
+    }
     setLayout({
-      canvas,
+      grid,
       placements: placements.map((placement) =>
-        placement.spaceId === spaceId ? { ...placement, ...patch } : placement,
+        placement.spaceId === spaceId ? candidate : placement,
       ),
     });
   };
 
+  const updateGrid = (patch: Partial<SpatialGridDto>) => {
+    const columns = Math.min(
+      Math.max(patch.columns ?? grid.columns, requiredColumns),
+      MAX_GRID_SIDE,
+    );
+    const rows = Math.min(
+      Math.max(patch.rows ?? grid.rows, requiredRows),
+      MAX_GRID_SIDE,
+    );
+    if (columns === grid.columns && rows === grid.rows) return;
+    setLayout({ grid: { columns, rows }, placements });
+  };
+
   const placeSpace = (spaceId: string) => {
-    if (placedIds.has(spaceId)) return;
-    const spot = findFreePlacement(placements, canvas);
+    if (placedIds.has(spaceId) || !freeCell) return;
     setLayout({
-      canvas,
-      placements: [...placements, { spaceId, ...spot }],
+      grid,
+      placements: [
+        ...placements,
+        {
+          spaceId,
+          col: freeCell.col,
+          row: freeCell.row,
+          colSpan: 1,
+          rowSpan: 1,
+        },
+      ],
     });
   };
 
   const removePlacement = (spaceId: string) => {
     setLayout({
-      canvas,
+      grid,
       placements: placements.filter((placement) => placement.spaceId !== spaceId),
     });
   };
@@ -234,43 +252,62 @@ export function SpacesView() {
   return (
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className={cx(panelClass, "grid min-w-0 gap-3 p-4 sm:p-5")}>
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <SectionHeading
               title="Plano espacial"
-              meta={`${placements.length}/${institution.spaces.length} ubicados`}
+              meta={`${placements.length}/${institution.spaces.length} espacios ubicados · ${grid.columns}×${grid.rows} celdas`}
             />
-            <Button
-              variant={showAssignments ? "primary" : "outline"}
-              size="sm"
-              onClick={() => setShowAssignments((value) => !value)}
-            >
-              {showAssignments ? "Ocultar asignaciones" : "Ver asignaciones"}
-            </Button>
+            <div className="flex flex-wrap items-end gap-3">
+              <Field label="Columnas">
+                <div className="w-16">
+                  <NumberInput
+                    className={inputClass}
+                    min={requiredColumns}
+                    max={MAX_GRID_SIDE}
+                    value={grid.columns}
+                    onValueChange={(columns) => updateGrid({ columns })}
+                  />
+                </div>
+              </Field>
+              <Field label="Filas">
+                <div className="w-16">
+                  <NumberInput
+                    className={inputClass}
+                    min={requiredRows}
+                    max={MAX_GRID_SIDE}
+                    value={grid.rows}
+                    onValueChange={(rows) => updateGrid({ rows })}
+                  />
+                </div>
+              </Field>
+              <Button
+                variant={showAssignments ? "primary" : "outline"}
+                size="sm"
+                onClick={() => setShowAssignments((value) => !value)}
+              >
+                {showAssignments ? "Ocultar asignaciones" : "Ver asignaciones"}
+              </Button>
+            </div>
           </div>
 
-          {institution.spaces.length === 0 ? (
-            <EmptyState className="min-h-80">
-              Todavía no hay espacios. Creá uno desde el panel lateral o arrastrá un
-              rectángulo sobre el plano.
-            </EmptyState>
-          ) : (
-            <SpaceCanvas
-              canvas={canvas}
-              placements={placements}
-              spaces={institution.spaces}
-              selectedSpaceId={selectedSpaceId}
-              sessionCounts={sessionCounts}
-              showAssignments={showAssignments}
-              onSelect={setSelectedSpaceId}
-              onCommit={commitPlacements}
-              onCreate={createSpaceInRect}
-            />
-          )}
+          <SpaceGrid
+            grid={grid}
+            placements={placements}
+            spaces={institution.spaces}
+            selectedSpaceId={selectedSpaceId}
+            sessionCounts={sessionCounts}
+            showAssignments={showAssignments}
+            onSelect={setSelectedSpaceId}
+            onCommit={commitPlacements}
+            onCreate={createSpaceInRect}
+          />
 
           <p className="text-xs leading-relaxed text-ink-faint">
-            Arrastrá sobre el vacío para crear un espacio nuevo, arrastrá una zona para
-            moverla y usá la esquina inferior derecha para redimensionarla. La grilla
-            ajusta a 10 unidades.
+            La grilla es solo una representación visual: cada celda es una unidad sin
+            medida física. Hacé clic o arrastrá sobre celdas libres para crear un
+            espacio, arrastrá una ficha para moverla y usá la esquina inferior derecha
+            para redimensionarla. Con teclado, las flechas mueven y Mayús+flechas
+            redimensionan.
           </p>
         </section>
 
@@ -391,47 +428,58 @@ export function SpacesView() {
               {selectedPlacement ? (
                 <div className="grid gap-2">
                   <div className="grid grid-cols-4 gap-2">
-                    <Field label="X">
+                    <Field label="Columna">
                       <NumberInput
+                        key={`col-${selectedPlacement.spaceId}-${placementRevision}`}
                         className={inputClass}
                         min={0}
-                        max={Math.max(canvas.width - selectedPlacement.width, 0)}
-                        value={selectedPlacement.x}
-                        onValueChange={(x) => updatePlacement(selectedSpace.id, { x })}
+                        max={Math.max(grid.columns - selectedPlacement.colSpan, 0)}
+                        value={selectedPlacement.col}
+                        onValueChange={(col) =>
+                          updatePlacement(selectedSpace.id, { col })
+                        }
                       />
                     </Field>
-                    <Field label="Y">
+                    <Field label="Fila">
                       <NumberInput
+                        key={`row-${selectedPlacement.spaceId}-${placementRevision}`}
                         className={inputClass}
                         min={0}
-                        max={Math.max(canvas.height - selectedPlacement.height, 0)}
-                        value={selectedPlacement.y}
-                        onValueChange={(y) => updatePlacement(selectedSpace.id, { y })}
+                        max={Math.max(grid.rows - selectedPlacement.rowSpan, 0)}
+                        value={selectedPlacement.row}
+                        onValueChange={(row) =>
+                          updatePlacement(selectedSpace.id, { row })
+                        }
                       />
                     </Field>
                     <Field label="Ancho">
                       <NumberInput
+                        key={`col-span-${selectedPlacement.spaceId}-${placementRevision}`}
                         className={inputClass}
-                        min={40}
-                        max={Math.max(canvas.width - selectedPlacement.x, 40)}
-                        value={selectedPlacement.width}
-                        onValueChange={(width) =>
-                          updatePlacement(selectedSpace.id, { width })
+                        min={1}
+                        max={Math.max(grid.columns - selectedPlacement.col, 1)}
+                        value={selectedPlacement.colSpan}
+                        onValueChange={(colSpan) =>
+                          updatePlacement(selectedSpace.id, { colSpan })
                         }
                       />
                     </Field>
                     <Field label="Alto">
                       <NumberInput
+                        key={`row-span-${selectedPlacement.spaceId}-${placementRevision}`}
                         className={inputClass}
-                        min={40}
-                        max={Math.max(canvas.height - selectedPlacement.y, 40)}
-                        value={selectedPlacement.height}
-                        onValueChange={(height) =>
-                          updatePlacement(selectedSpace.id, { height })
+                        min={1}
+                        max={Math.max(grid.rows - selectedPlacement.row, 1)}
+                        value={selectedPlacement.rowSpan}
+                        onValueChange={(rowSpan) =>
+                          updatePlacement(selectedSpace.id, { rowSpan })
                         }
                       />
                     </Field>
                   </div>
+                  <p className="text-[11px] text-ink-faint">
+                    Posición y tamaño en celdas (0 es la primera columna o fila).
+                  </p>
                   <Button
                     variant="outline"
                     size="sm"
@@ -441,13 +489,21 @@ export function SpacesView() {
                   </Button>
                 </div>
               ) : (
-                <Button
-                  variant="soft"
-                  size="sm"
-                  onClick={() => placeSpace(selectedSpace.id)}
-                >
-                  Ubicar en el plano
-                </Button>
+                <div className="grid gap-1.5">
+                  <Button
+                    variant="soft"
+                    size="sm"
+                    disabled={!freeCell}
+                    onClick={() => placeSpace(selectedSpace.id)}
+                  >
+                    Ubicar en el plano
+                  </Button>
+                  {!freeCell ? (
+                    <p className="text-[11px] text-ink-faint">
+                      No hay celdas libres; ampliá la grilla para ubicar más espacios.
+                    </p>
+                  ) : null}
+                </div>
               )}
 
               <div className="grid gap-2 border-t border-line pt-3">

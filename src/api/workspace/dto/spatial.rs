@@ -2,25 +2,25 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SpatialCanvasDto {
-    pub width: u32,
-    pub height: u32,
+pub struct SpatialGridDto {
+    pub columns: u32,
+    pub rows: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpacePlacementDto {
     pub space_id: String,
-    pub x: u32,
-    pub y: u32,
-    pub width: u32,
-    pub height: u32,
+    pub col: u32,
+    pub row: u32,
+    pub col_span: u32,
+    pub row_span: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpatialLayoutDto {
-    pub canvas: SpatialCanvasDto,
+    pub grid: SpatialGridDto,
     #[serde(default)]
     pub placements: Vec<SpacePlacementDto>,
 }

@@ -29,21 +29,21 @@ export interface WorkspaceParametersDto {
   spatialLayout?: SpatialLayoutDto | null;
 }
 
-export interface SpatialCanvasDto {
-  width: number;
-  height: number;
+export interface SpatialGridDto {
+  columns: number;
+  rows: number;
 }
 
 export interface SpacePlacementDto {
   spaceId: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+  col: number;
+  row: number;
+  colSpan: number;
+  rowSpan: number;
 }
 
 export interface SpatialLayoutDto {
-  canvas: SpatialCanvasDto;
+  grid: SpatialGridDto;
   placements: SpacePlacementDto[];
 }
 

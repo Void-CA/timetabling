@@ -135,9 +135,13 @@ identidad de estudiantes ni inscripción nominal en el modelo.
 
 ## 7. Persistencia y migración
 
-- `CURRENT_SCHEMA_VERSION = 2`.
+- `CURRENT_SCHEMA_VERSION = 3`.
+- El plano espacial (`spatialLayout`) es una capa visual opcional: una
+  cuadrícula `{ columns, rows }` y ubicaciones `{ spaceId, col, row, colSpan,
+  rowSpan }` en celdas, sin medida física ni solapamientos. No interviene en
+  validación ni evaluación.
 - Decodificar un documento v0/v1 migra el modelo:
-  - conserva áreas, materias, docentes, espacios, calendario y layout espacial;
+  - conserva áreas, materias, docentes, espacios y calendario;
   - convierte cada sección antigua en un grupo (`shift = "Diurno"`,
     `students = Σ grupos + irregulares`, mínimo 1);
   - descarta programas, planes, currículo, cohortes y grupos de estudiantes;
@@ -145,6 +149,9 @@ identidad de estudiantes ni inscripción nominal en el modelo.
   - deriva una demanda por materia y turno a partir de los grupos convertidos;
   - inicializa `max_group_size = 30` y asigna `weekly_periods = 4` a materias
     sin carga declarada.
+- Decodificar un documento v2 descarta el layout espacial de canvas anterior y
+  lo reemplaza por la cuadrícula predeterminada (`12×8`) con los espacios sin
+  ubicar.
 - Versiones futuras desconocidas se rechazan.
 - `PUT /workspace` exige `expectedRevision`; conflicto `409 workspace_conflict`.
 

@@ -81,8 +81,8 @@ async fn devuelve_el_workspace_ulsa_por_defecto() {
     );
 
     let spatial = &json["parameters"]["spatialLayout"];
-    assert_eq!(spatial["canvas"]["width"], 1000);
-    assert_eq!(spatial["canvas"]["height"], 700);
+    assert_eq!(spatial["grid"]["columns"], 12);
+    assert_eq!(spatial["grid"]["rows"], 8);
     assert_eq!(spatial["placements"], json!([]));
 }
 
@@ -248,9 +248,9 @@ async fn persiste_y_conserva_la_organizacion_espacial() {
     let app = router();
     let original = get_workspace(&app).await;
     let layout = json!({
-        "canvas": { "width": 1000, "height": 700 },
+        "grid": { "columns": 12, "rows": 8 },
         "placements": [
-            { "spaceId": "a101", "x": 40, "y": 60, "width": 160, "height": 100 }
+            { "spaceId": "a101", "col": 1, "row": 2, "colSpan": 2, "rowSpan": 1 }
         ]
     });
 
@@ -296,9 +296,9 @@ async fn rechaza_organizacion_espacial_invalida() {
             "institution": original["parameters"]["institution"],
             "plan": original["parameters"]["plan"],
             "spatialLayout": {
-                "canvas": { "width": 1000, "height": 700 },
+                "grid": { "columns": 12, "rows": 8 },
                 "placements": [
-                    { "spaceId": "a101", "x": 950, "y": 10, "width": 100, "height": 50 }
+                    { "spaceId": "a101", "col": 11, "row": 0, "colSpan": 2, "rowSpan": 1 }
                 ]
             },
         },
@@ -307,20 +307,38 @@ async fn rechaza_organizacion_espacial_invalida() {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(error["error"]["code"], "invalid_spatial_layout");
 
-    let unknown_body = json!({
+    let overlap_body = json!({
         "expectedRevision": original["revision"],
         "parameters": {
             "institution": original["parameters"]["institution"],
             "plan": original["parameters"]["plan"],
             "spatialLayout": {
-                "canvas": { "width": 1000, "height": 700 },
+                "grid": { "columns": 12, "rows": 8 },
                 "placements": [
-                    { "spaceId": "inexistente", "x": 10, "y": 10, "width": 50, "height": 50 }
+                    { "spaceId": "a101", "col": 1, "row": 1, "colSpan": 2, "rowSpan": 2 },
+                    { "spaceId": "a102", "col": 2, "row": 2, "colSpan": 1, "rowSpan": 1 }
                 ]
             },
         },
     });
-    let (status, error) = request(&app, Method::PUT, "/workspace", Some(unknown_body)).await;
+    let (status, error) = request(&app, Method::PUT, "/workspace", Some(overlap_body)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(error["error"]["code"], "invalid_spatial_layout");
+
+    let zero_span_body = json!({
+        "expectedRevision": original["revision"],
+        "parameters": {
+            "institution": original["parameters"]["institution"],
+            "plan": original["parameters"]["plan"],
+            "spatialLayout": {
+                "grid": { "columns": 12, "rows": 8 },
+                "placements": [
+                    { "spaceId": "a101", "col": 0, "row": 0, "colSpan": 0, "rowSpan": 1 }
+                ]
+            },
+        },
+    });
+    let (status, error) = request(&app, Method::PUT, "/workspace", Some(zero_span_body)).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(error["error"]["code"], "invalid_spatial_layout");
 }
