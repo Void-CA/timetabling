@@ -13,10 +13,7 @@ install: ## Instala dependencias del frontend
 dev: install ## Levanta backend y frontend en desarrollo
 	@echo "Backend:  http://127.0.0.1:3000"
 	@echo "Frontend: http://127.0.0.1:5173"
-	@trap 'kill $$BACKEND $$FRONTEND 2>/dev/null || true' EXIT INT TERM; \
-	cargo run & BACKEND=$$!; \
-	pnpm --dir web dev & FRONTEND=$$!; \
-	wait
+	@bash scripts/dev.sh
 
 backend: ## Levanta solo el backend Axum
 	cargo run
