@@ -1,4 +1,4 @@
-export type ConfigTab = "subjects" | "areas" | "teachers" | "spaces" | "calendar";
+export type ConfigTab = "subjects" | "areas" | "teachers" | "spaces" | "calendar" | "data";
 
 export const CONFIG_TABS: { id: ConfigTab; label: string }[] = [
   { id: "subjects", label: "Materias" },
@@ -6,6 +6,7 @@ export const CONFIG_TABS: { id: ConfigTab; label: string }[] = [
   { id: "teachers", label: "Docentes" },
   { id: "spaces", label: "Espacios" },
   { id: "calendar", label: "Calendario" },
+  { id: "data", label: "Datos y período" },
 ];
 
 export const CONFIG_TAB_IDS: ConfigTab[] = CONFIG_TABS.map((tab) => tab.id);

@@ -20,31 +20,18 @@ interface TopNavProps {
 }
 
 const NAV_ITEMS: { page: Route["page"]; label: string }[] = [
-  { page: "overview", label: "Resumen" },
-  { page: "data", label: "Datos" },
-  { page: "demand", label: "Demanda" },
-  { page: "groups", label: "Grupos" },
-  { page: "plan", label: "Plan semanal" },
-  { page: "analysis", label: "Análisis" },
+  { page: "offer", label: "Oferta" },
   { page: "config", label: "Configuración" },
 ];
 
 function routeForPage(page: Route["page"]): Route {
   switch (page) {
-    case "overview":
-      return { page: "overview" };
-    case "data":
-      return { page: "data" };
-    case "demand":
-      return { page: "demand" };
-    case "groups":
-      return { page: "groups" };
-    case "plan":
-      return { page: "plan" };
-    case "analysis":
-      return { page: "analysis", tab: "overview" };
+    case "offer":
+      return { page: "offer" };
     case "config":
       return { page: "config", tab: "subjects" };
+    case "analysis":
+      return { page: "analysis", tab: "overview" };
   }
 }
 

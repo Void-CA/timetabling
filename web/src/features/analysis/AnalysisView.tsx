@@ -25,6 +25,7 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
 
   const { institution } = workspace.parameters;
   const { validation, evaluation } = workspace.results;
+  const occupancy = evaluation.occupancy ?? [];
 
   return (
     <section className="grid gap-5">
@@ -57,13 +58,13 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
                 </p>
               </div>
             </div>
-            {evaluation.occupancy.some(
+            {occupancy.some(
               (item) => item.status === "overCapacity" || item.status === "underCapacity",
             ) ? (
               <section className="grid gap-2">
                 <h4 className="text-sm font-semibold text-ink">Ajustes por inscripción real</h4>
                 <ul className="m-0 grid list-disc gap-1.5 pl-5 text-[13px] text-ink-muted marker:text-ink-faint">
-                  {evaluation.occupancy
+                  {occupancy
                     .filter(
                       (item) =>
                         item.status === "overCapacity" || item.status === "underCapacity",
@@ -87,7 +88,7 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
             institution={institution}
             onFocusGroup={(groupId) => {
               focusGroup(groupId);
-              navigate({ page: "plan" });
+              navigate({ page: "offer", step: "schedule" });
             }}
           />
         ) : null}

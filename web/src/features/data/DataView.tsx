@@ -79,11 +79,13 @@ function entityRoute(entity: string): Route | null {
     case "space":
       return { page: "config", tab: "spaces" };
     case "demand":
-      return { page: "demand" };
+      return { page: "offer", step: "demand" };
     case "subject":
       return { page: "config", tab: "subjects" };
     case "enrollment":
-      return { page: "groups" };
+      return { page: "offer", step: "groups" };
+    case "planning":
+      return { page: "offer", step: "demand" };
     default:
       return null;
   }
@@ -104,7 +106,7 @@ function DatasetIcon({ entity, className }: { entity: string; className?: string
   return <Users className={className} aria-hidden="true" />;
 }
 
-export function DataView() {
+export function DataView({ embedded = false }: { embedded?: boolean } = {}) {
   const { workspace, replaceWorkspace } = useWorkspace();
   const [datasets, setDatasets] = useState<DatasetSchemaDto[] | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -271,11 +273,13 @@ export function DataView() {
 
   return (
     <section className="grid gap-5">
-      <PageHeading
-        eyebrow="01 · Adquisición"
-        title="Datos"
-        description="Cargá los datos de la oferta desde plantillas: descargá, completá, revisá los cambios y recién entonces aplicalos."
-      />
+      {!embedded ? (
+        <PageHeading
+          eyebrow="Datos"
+          title="Datos"
+          description="Cargá los datos de la oferta desde plantillas o importación avanzada."
+        />
+      ) : null}
 
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-soft px-4 py-3">
         <div className="grid gap-0.5">

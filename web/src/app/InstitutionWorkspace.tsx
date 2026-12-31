@@ -2,17 +2,12 @@ import { useEffect } from "react";
 import { cx } from "../ui/cx";
 import { Button } from "../ui/Button";
 import { ErrorBanner } from "../ui/ErrorBanner";
-import { PageHeading } from "../ui/PageHeading";
 import { panelClass } from "../ui/Panel";
 import { navigate, useHashRoute } from "./routes";
-import { OverviewBento } from "../features/overview/OverviewBento";
 import { TopNav } from "./TopNav";
-import { DemandPage } from "../features/academic/pages/DemandPage";
-import { OfferPage } from "../features/academic/pages/OfferPage";
 import { AnalysisView } from "../features/analysis/AnalysisView";
 import { ConfigView } from "../features/config/ConfigView";
-import { DataView } from "../features/data/DataView";
-import { PlanView } from "../features/plan/PlanView";
+import { OfferFlowView } from "../features/offer/OfferFlowView";
 import { WorkspaceProvider, useWorkspace } from "../workspace/WorkspaceContext";
 
 export function InstitutionWorkspace() {
@@ -110,26 +105,12 @@ function WorkspaceShell() {
         ) : null}
 
         <main className="min-w-0">
-          {route.page === "overview" ? (
-            <section className="grid gap-5">
-              <PageHeading
-                eyebrow="Resumen"
-                title="Oferta ULSA"
-                description="Estado de la demanda, los grupos, el plan semanal y la exportación."
-              />
-              <OverviewBento
-                workspace={workspace}
-                lastSavedAt={lastSavedAt}
-                onNavigate={navigate}
-              />
-            </section>
+          {route.page === "offer" ? (
+            <OfferFlowView
+              step={route.step}
+              onStepChange={(step) => navigate({ page: "offer", step })}
+            />
           ) : null}
-
-          {route.page === "data" ? <DataView /> : null}
-
-          {route.page === "demand" ? <DemandPage /> : null}
-
-          {route.page === "groups" ? <OfferPage /> : null}
 
           {route.page === "config" ? (
             <ConfigView
@@ -137,8 +118,6 @@ function WorkspaceShell() {
               onTabChange={(tab) => navigate({ page: "config", tab })}
             />
           ) : null}
-
-          {route.page === "plan" ? <PlanView /> : null}
 
           {route.page === "analysis" ? (
             <AnalysisView

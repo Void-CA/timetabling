@@ -6,6 +6,7 @@ import { SubjectsPage } from "../academic/pages/SubjectsPage";
 import { CalendarView } from "../calendar/CalendarView";
 import { TeachersPage } from "../resources/pages/TeachersPage";
 import { SpacesView } from "../spaces/SpacesView";
+import { DataView } from "../data/DataView";
 import { Subnav } from "../../shared/Subnav";
 import { CONFIG_TABS, type ConfigTab } from "./tabs";
 
@@ -20,7 +21,7 @@ export function ConfigView({ tab, onTabChange }: ConfigViewProps) {
       <PageHeading
         eyebrow="07 · Configuración"
         title="Configuración"
-        description="Catálogo de materias y áreas, docentes, espacios y calendario de la oferta."
+        description="Catálogo, docentes, espacios, calendario e importación de datos de la oferta."
       />
 
       <Subnav items={CONFIG_TABS} active={tab} onChange={onTabChange} label="Configuración" />
@@ -29,6 +30,8 @@ export function ConfigView({ tab, onTabChange }: ConfigViewProps) {
         <SpacesView />
       ) : tab === "calendar" ? (
         <CalendarView />
+      ) : tab === "data" ? (
+        <DataView embedded />
       ) : (
         <div className={cx(panelClass, "min-w-0 p-5 sm:p-6")}>
           {tab === "subjects" ? <SubjectsPage /> : null}

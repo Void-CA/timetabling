@@ -9,26 +9,16 @@ import {
   DEFAULT_CONFIG_TAB,
   type ConfigTab,
 } from "../features/config/tabs";
+import { OFFER_STEP_IDS, type OfferStep } from "../features/offer/steps";
 
-export type Page =
-  | "overview"
-  | "data"
-  | "demand"
-  | "groups"
-  | "plan"
-  | "analysis"
-  | "config";
+export type Page = "offer" | "analysis" | "config";
 
 export type Route =
-  | { page: "overview" }
-  | { page: "data" }
-  | { page: "demand" }
-  | { page: "groups" }
-  | { page: "plan" }
+  | { page: "offer"; step?: OfferStep }
   | { page: "analysis"; tab: AnalysisTab }
   | { page: "config"; tab: ConfigTab };
 
-export const DEFAULT_ROUTE: Route = { page: "overview" };
+export const DEFAULT_ROUTE: Route = { page: "offer" };
 
 function analysisRoute(requested: string | undefined): Route {
   const normalized = requested === "capacity" ? "availability" : requested;
@@ -45,33 +35,44 @@ function configRoute(requested: string | undefined): Route {
   return { page: "config", tab };
 }
 
+function offerRoute(requested: string | undefined): Route {
+  if (!requested) return { page: "offer" };
+  return OFFER_STEP_IDS.includes(requested as OfferStep)
+    ? { page: "offer", step: requested as OfferStep }
+    : { page: "offer" };
+}
+
 export function parseRoute(hash: string): Route {
   const parts = hash
     .replace(/^#\/?/, "")
     .split("/")
     .filter(Boolean);
-  const page = parts[0] ?? "overview";
+  const page = parts[0] ?? "offer";
 
   switch (page) {
-    case "data":
-      return { page: "data" };
-    case "demand":
-      return { page: "demand" };
-    case "groups":
-      return { page: "groups" };
-    case "plan":
-      return { page: "plan" };
+    case "offer":
+      return offerRoute(parts[1]);
     case "analysis":
       return analysisRoute(parts[1]);
     case "config":
       return configRoute(parts[1]);
     // Compatibilidad con rutas anteriores.
+    case "overview":
+      return { page: "offer" };
+    case "data":
+      return configRoute("data");
+    case "demand":
+      return { page: "offer", step: "demand" };
+    case "groups":
+      return { page: "offer", step: "groups" };
+    case "plan":
+      return { page: "offer", step: "schedule" };
     case "academic":
-      if (parts[1] === "offer") return { page: "groups" };
+      if (parts[1] === "offer") return { page: "offer", step: "groups" };
       if (parts[1] === "subjects") return configRoute("subjects");
       if (parts[1] === "areas") return configRoute("areas");
-      if (parts[1] === "import") return { page: "data" };
-      return { page: "demand" };
+      if (parts[1] === "import") return configRoute("data");
+      return { page: "offer", step: "demand" };
     case "spaces":
       return configRoute("spaces");
     case "resources":
@@ -85,16 +86,8 @@ export function parseRoute(hash: string): Route {
 
 export function routeToHash(route: Route): string {
   switch (route.page) {
-    case "overview":
-      return "#/overview";
-    case "data":
-      return "#/data";
-    case "demand":
-      return "#/demand";
-    case "groups":
-      return "#/groups";
-    case "plan":
-      return "#/plan";
+    case "offer":
+      return route.step ? `#/offer/${route.step}` : "#/offer";
     case "analysis":
       return `#/analysis/${route.tab}`;
     case "config":
