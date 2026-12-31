@@ -35,7 +35,7 @@ fn reporta_errores_de_integridad_del_modelo() {
 fn builder_valida_los_parametros_del_modelo() {
     let result = Institution::builder(calendar())
         .group(
-            Group::new("ghost", "nope", "Diurno", 20, 2, None, set(&[])).unwrap(),
+            Group::new("ghost", "nope", "Diurno", 20, 2, None, SpaceKind::Aula).unwrap(),
         )
         .build();
 
@@ -62,11 +62,11 @@ fn construye_institucion_operativamente_inviable_pero_estructuralmente_valida() 
     let institution = Institution::builder(calendar())
         .area(Area::new("mat", "Matemática").unwrap())
         .area(Area::new("comp", "Computación").unwrap())
-        .subject(Subject::new("mate", "Matemática", "mat", 2, ["aula"]).unwrap())
-        .space(Space::new("small", "Aula pequeña", 10, set(&["aula"]), None).unwrap())
+        .subject(Subject::new("mate", "Matemática", "mat", 2, SpaceKind::Aula).unwrap())
+        .space(Space::new("small", "Aula pequeña", 10, SpaceKind::Aula, None).unwrap())
         .teacher(Teacher::new("t1", "Docente", set(&["comp"]), None, None).unwrap())
         .group(
-            Group::new("g1", "mate", "Diurno", 50, 2, Some("t1".into()), set(&["aula"]))
+            Group::new("g1", "mate", "Diurno", 50, 2, Some("t1".into()), SpaceKind::Aula)
                 .unwrap(),
         )
         .build()

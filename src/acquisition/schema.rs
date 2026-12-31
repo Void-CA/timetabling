@@ -149,31 +149,32 @@ const SPACE_FIELDS: &[DatasetField] = &[
     DatasetField {
         key: "tipo",
         label: "Tipo",
-        aliases: &["type", "tipo de espacio", "clasificación", "clasificacion", "categoría", "categoria"],
-        required: false,
-        kind: FieldKind::List,
-        help: "Clasificación principal del espacio, por ejemplo: aula, laboratorio, taller. Se guarda como etiqueta en minúsculas y sin acentos.",
-    },
-    DatasetField {
-        key: "caracteristicas",
-        label: "Características",
-        aliases: &["tags", "caracteristicas", "recursos", "equipamiento", "extras"],
-        required: false,
-        kind: FieldKind::List,
-        help: "Etiquetas adicionales separadas por punto y coma (;), por ejemplo: proyector; computo. Se guardan en minúsculas y sin acentos.",
+        aliases: &[
+            "type",
+            "kind",
+            "space_kind",
+            "tipo de espacio",
+            "clasificación",
+            "clasificacion",
+            "categoría",
+            "categoria",
+        ],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Tipo de espacio. Valores permitidos: Aula, Taller de Electromecánica, Salón de Cómputo, Laboratorio de Robótica, Laboratorio de Electrónica, Taller de Dibujo.",
     },
 ];
 
 const SPACE_NOTES: &[&str] = &[
     "Completá la hoja «Datos»: la primera fila ya tiene los encabezados y no debe modificarse.",
     "Podés agregar o quitar filas, pero no columnas. Las columnas desconocidas se ignoran con una advertencia.",
-    "El tipo y las características se guardan como etiquetas normalizadas (minúsculas y sin acentos), separadas por punto y coma (;).",
+    "El tipo debe ser uno de los valores permitidos: Aula, Taller de Electromecánica, Salón de Cómputo, Laboratorio de Robótica, Laboratorio de Electrónica o Taller de Dibujo.",
     "La disponibilidad y la ubicación en el plano no se importan desde esta plantilla: se conservan si el espacio ya existía y se editan en Espacios.",
 ];
 
 const SPACE_EXAMPLES: &[&[&str]] = &[
-    &["A101", "Aula 101", "40", "aula", "proyector; pizarra"],
-    &["LAB-01", "Laboratorio de cómputo", "35", "laboratorio", "computo"],
+    &["A101", "Aula 101", "40", "Aula"],
+    &["LAB-01", "Laboratorio de cómputo", "35", "Salón de Cómputo"],
 ];
 
 
@@ -229,7 +230,7 @@ const SCHEMAS: &[DatasetSchema] = &[
     DatasetSchema {
         id: "spaces",
         title: "Espacios",
-        description: "Inventario de aulas, laboratorios y otros espacios con su capacidad y etiquetas.",
+        description: "Inventario de aulas, laboratorios y otros espacios con su capacidad y tipo.",
         entity: "space",
         template_file: "plantilla-espacios.xlsx",
         fields: SPACE_FIELDS,
@@ -299,17 +300,6 @@ pub(crate) fn normalize_key(value: &str) -> String {
         }
     }
     out
-}
-
-/// Normaliza una etiqueta de espacio: minúsculas, sin acentos, sin extremos y
-/// con espacios internos colapsados. Conserva guiones y otros separadores
-/// simples para no sorprender al usuario.
-pub(crate) fn normalize_tag(value: &str) -> String {
-    strip_accents(value.trim())
-        .to_lowercase()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
 }
 
 pub(crate) fn slugify(value: &str) -> String {

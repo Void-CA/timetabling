@@ -16,13 +16,6 @@ export function weekdayLabel(weekday: Weekday): string {
   return WEEKDAYS.find((item) => item.value === weekday)?.label ?? weekday;
 }
 
-export function splitList(value: string): string[] {
-  return value
-    .split(/[,;]/)
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
-
 export function derivedLayout(weeklyPeriods: number): number[] | null {
   if (weeklyPeriods <= 0) return null;
   const sessionCount = Math.ceil(weeklyPeriods / MAX_SESSION_PERIODS);

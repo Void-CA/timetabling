@@ -202,7 +202,7 @@ async fn importa_espacios_y_reinicia_vacio() {
     assert_eq!(status, StatusCode::OK);
     let revision = blank["revision"].as_i64().unwrap();
 
-    let csv = "Código,Nombre,Capacidad,Tipo,Características\nA101,Aula 101,40,Aula,Proyector; Cómputo\n";
+    let csv = "Código,Nombre,Capacidad,Tipo\nA101,Aula 101,40,Aula\n";
     let uri = format!(
         "/workspace/dataset-imports/spaces?expectedRevision={revision}&dryRun=false&fileName=espacios.csv"
     );
@@ -221,7 +221,7 @@ async fn importa_espacios_y_reinicia_vacio() {
         .as_array()
         .unwrap();
     assert_eq!(spaces.len(), 1);
-    assert_eq!(spaces[0]["tags"], json!(["aula", "computo", "proyector"]));
+    assert_eq!(spaces[0]["kind"], "aula");
 
     let (status, cleared) = request(&app, Method::POST, "/workspace/blank", None).await;
     assert_eq!(status, StatusCode::OK);

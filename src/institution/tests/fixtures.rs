@@ -35,18 +35,18 @@ pub(super) fn base_institution() -> Institution {
         .max_group_size(30)
         .area(Area::new("comp", "Computación").unwrap())
         .area(Area::new("mat", "Matemática").unwrap())
-        .subject(Subject::new("prog", "Programación", "comp", 3, ["lab", "computo"]).unwrap())
-        .subject(Subject::new("mate", "Matemática", "mat", 4, ["aula"]).unwrap())
-        .space(Space::new("a101", "A101", 40, set(&["aula", "proyector"]), None).unwrap())
-        .space(Space::new("lab", "Laboratorio", 35, set(&["lab", "computo"]), None).unwrap())
+        .subject(Subject::new("prog", "Programación", "comp", 3, SpaceKind::SalonComputo).unwrap())
+        .subject(Subject::new("mate", "Matemática", "mat", 4, SpaceKind::Aula).unwrap())
+        .space(Space::new("a101", "A101", 40, SpaceKind::Aula, None).unwrap())
+        .space(Space::new("lab", "Laboratorio", 35, SpaceKind::SalonComputo, None).unwrap())
         .teacher(Teacher::new("t1", "Ana", set(&["comp"]), None, None).unwrap())
         .teacher(Teacher::new("t2", "Luis", set(&["mat"]), None, None).unwrap())
         .group(
-            Group::new("mates-1", "mate", "Diurno", 30, 4, Some("t2".into()), set(&["aula"]))
+            Group::new("mates-1", "mate", "Diurno", 30, 4, Some("t2".into()), SpaceKind::Aula)
                 .unwrap(),
         )
         .group(
-            Group::new("prog-1", "prog", "Diurno", 32, 3, None, set(&["lab", "computo"]))
+            Group::new("prog-1", "prog", "Diurno", 32, 3, None, SpaceKind::SalonComputo)
                 .unwrap(),
         )
         .build()

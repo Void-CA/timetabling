@@ -5,7 +5,7 @@ use crate::workspace::generation::{ChangeAction, ProjectedChange};
 use crate::workspace::model::Workspace;
 use crate::workspace::provenance::{ProvenanceKey, ProvenanceRecord};
 
-use super::super::cells::{cell, parse_list, parse_u32};
+use super::super::cells::{cell, parse_space_kind, parse_u32};
 use super::super::issue::model_issue;
 use super::super::options::ImportIssue;
 
@@ -17,7 +17,7 @@ pub(crate) fn apply_space(
 ) -> Result<Vec<ProjectedChange>, ImportIssue> {
     let id = cell(columns, fields, "id");
     let capacity = parse_u32(cell(columns, fields, "capacity"), "capacity")?;
-    let tags = parse_list(cell(columns, fields, "tags"));
+    let kind = parse_space_kind(cell(columns, fields, "kind"), "kind")?;
     let existing = workspace
         .institution
         .spaces
@@ -31,7 +31,7 @@ pub(crate) fn apply_space(
         id,
         cell(columns, fields, "name"),
         capacity,
-        tags,
+        kind,
         availability,
     )
     .map_err(model_issue)?;

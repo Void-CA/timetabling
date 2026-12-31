@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::institution::model::SpaceKind;
+
 use super::AvailabilityWindowDto;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -9,7 +11,7 @@ pub struct SpaceDto {
     pub name: String,
     pub capacity: u32,
     #[serde(default)]
-    pub tags: Vec<String>,
+    pub kind: SpaceKind,
     #[serde(default)]
     pub availability: Option<Vec<AvailabilityWindowDto>>,
 }

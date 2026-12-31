@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::*;
-use crate::institution::model::{Area, Demand, Institution, Space, Subject, Teacher};
+use crate::institution::model::{Area, Demand, Institution, Space, SpaceKind, Subject, Teacher};
 use crate::institution::plan::WeeklyPlan;
 use crate::temporal::{
     DTime, DTimeSpan, DayPattern, DayTemplate, WeekCalendar, Weekday, break_pause,
@@ -34,11 +34,11 @@ pub(crate) fn flow_workspace() -> Workspace {
         .max_group_size(20)
         .area(Area::new("mat", "Matemática").unwrap())
         .area(Area::new("comp", "Computación").unwrap())
-        .subject(Subject::new("mate", "Matemática", "mat", 4, ["aula"]).unwrap())
-        .subject(Subject::new("prog", "Programación", "comp", 3, ["lab"]).unwrap())
+        .subject(Subject::new("mate", "Matemática", "mat", 4, SpaceKind::Aula).unwrap())
+        .subject(Subject::new("prog", "Programación", "comp", 3, SpaceKind::SalonComputo).unwrap())
         .demand(Demand::new("mate", "Diurno", 60))
         .demand(Demand::new("prog", "Diurno", 25))
-        .space(Space::new("a101", "A101", 40, ["aula"], None).unwrap())
+        .space(Space::new("a101", "A101", 40, SpaceKind::Aula, None).unwrap())
         .teacher(Teacher::new("t1", "Docente", ["mat", "comp"], None, None).unwrap())
         .build()
         .unwrap();

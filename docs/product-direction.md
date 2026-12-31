@@ -25,7 +25,7 @@ reales) queda como retorno opcional para una fase futura de ajuste.
 
 | Capa | Contenido |
 |---|---|
-| Catálogo institucional | Áreas, materias (carga semanal y tags), docentes (áreas habilitadas, tope y disponibilidad), espacios (capacidad, tags y disponibilidad), calendario y parámetro global de cupo recomendado |
+| Catálogo institucional | Áreas, materias (carga semanal y tipo de espacio), docentes (áreas habilitadas, tope y disponibilidad), espacios (capacidad, tipo y disponibilidad), calendario y parámetro global de cupo recomendado |
 | Planificación (workspace = período) | Demanda por materia y turno, grupos ofertados, plan semanal, validación y evaluación |
 | Salida | Oferta XLSX: código y nombre de materia, grupo, turno, docente, día, hora inicio, hora fin, aula, cupo |
 
@@ -40,7 +40,7 @@ quedan fuera de esta etapa.
 2. **Demanda**: cargar estudiantes esperados por materia y turno; ajustar el
    máximo recomendado de grupo.
 3. **Grupos**: previsualizar y aplicar la generación desde demanda; revisar o
-   ajustar grupos (docente, cupo, tags, excepciones).
+   ajustar grupos (docente, cupo, tipo de espacio, excepciones).
 4. **Plan semanal**: ubicar las sesiones (día, hora, aula, docente) y validar.
 5. **Exportar**: descargar `oferta-ulsa.xlsx`. Solo se exporta una oferta
    completa y sin incidencias.

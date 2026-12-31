@@ -1,5 +1,7 @@
 use std::collections::BTreeMap;
 
+use crate::institution::model::SpaceKind;
+
 use super::options::ImportIssue;
 
 pub(crate) fn cell<'a>(
@@ -29,6 +31,21 @@ pub(crate) fn parse_optional_u32(value: &str, column: &str) -> Result<Option<u32
     } else {
         parse_u32(value, column).map(Some)
     }
+}
+
+pub(crate) fn parse_space_kind(
+    value: &str,
+    column: &str,
+) -> Result<SpaceKind, ImportIssue> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return Ok(SpaceKind::default());
+    }
+    SpaceKind::parse(trimmed).map_err(|error| ImportIssue {
+        row: None,
+        column: Some(column.to_string()),
+        message: error.to_string(),
+    })
 }
 
 pub(crate) fn parse_list(value: &str) -> Vec<String> {

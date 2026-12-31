@@ -1,7 +1,5 @@
 use crate::institution::availability::resource_available;
-use crate::institution::compatibility::{
-    missing_required_tags, space_fits_enrollment,
-};
+use crate::institution::compatibility::{space_fits_enrollment, space_matches_required_kind};
 use crate::institution::model::{Group, Space, Teacher};
 use crate::institution::plan::SessionAssignment;
 
@@ -58,12 +56,13 @@ pub(super) fn validate_assignment_resources(
         });
     }
 
-    for tag in missing_required_tags(group, space) {
-        violations.push(Violation::MissingRequiredTag {
+    if !space_matches_required_kind(space, group) {
+        violations.push(Violation::SpaceKindMismatch {
             group_id: group.id.clone(),
             session_index: assignment.session_index,
             space_id: space.id.clone(),
-            tag: tag.to_string(),
+            required_kind: group.required_kind,
+            actual_kind: space.kind,
         });
     }
 }

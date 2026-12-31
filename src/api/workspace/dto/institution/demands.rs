@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::institution::model::SpaceKind;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DemandDto {
@@ -21,7 +23,7 @@ pub struct GroupDto {
     #[serde(default)]
     pub teacher_id: Option<String>,
     #[serde(default)]
-    pub required_tags: Vec<String>,
+    pub required_kind: SpaceKind,
     #[serde(default)]
     pub session_layout_override: Option<Vec<u32>>,
     #[serde(default)]

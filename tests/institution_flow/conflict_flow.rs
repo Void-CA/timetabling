@@ -1,4 +1,6 @@
-use timetabling::institution::{OverlapKind, UnplacedSession, Validator, Violation, evaluate_plan};
+use timetabling::institution::{
+    OverlapKind, SpaceKind, UnplacedSession, Validator, Violation, evaluate_plan,
+};
 use timetabling::temporal::Weekday;
 
 use super::support::{conflict_institution, conflict_plan, has_violation};
@@ -46,8 +48,14 @@ fn flujo_con_conflictos_y_deficit() {
     )));
     assert!(has_violation(&validation, |violation| matches!(
         violation,
-        Violation::MissingRequiredTag { group_id, tag, .. }
-            if group_id == "prog-1" && tag == "lab"
+        Violation::SpaceKindMismatch {
+            group_id,
+            required_kind,
+            actual_kind,
+            ..
+        } if group_id == "prog-1"
+            && *required_kind == SpaceKind::SalonComputo
+            && *actual_kind == SpaceKind::Aula
     )));
     assert!(has_violation(&validation, |violation| matches!(
         violation,

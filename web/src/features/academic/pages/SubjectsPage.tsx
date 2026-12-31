@@ -1,5 +1,6 @@
 import { Trash2 } from "lucide-react";
-import { areaName, nextId, splitList } from "../../../workspace/format";
+import { areaName, nextId } from "../../../workspace/format";
+import { SPACE_KINDS } from "../../../workspace/spaceKinds";
 import { MasterDetail } from "../../../shared/MasterDetail";
 import type { SubjectDto } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
@@ -26,7 +27,7 @@ export function SubjectsPage() {
         name: "Nueva materia",
         areaId: institution.areas[0]?.id ?? "",
         weeklyPeriods: 4,
-        requiredTags: ["aula"],
+        requiredKind: "aula",
       })}
       addLabel="Materia"
       renderDetail={(subject, _index, update, remove) => (
@@ -76,20 +77,25 @@ export function SubjectsPage() {
                 onValueChange={(weeklyPeriods) => update({ weeklyPeriods })}
               />
             </Field>
-            <Field label="Tags de espacio requeridos">
-              <input
-                className={inputClass}
-                placeholder="aula, proyector"
-                value={subject.requiredTags.join(", ")}
+            <Field label="Tipo de espacio requerido">
+              <select
+                className={selectClass}
+                value={subject.requiredKind}
                 onChange={(event) =>
-                  update({ requiredTags: splitList(event.target.value) })
+                  update({ requiredKind: event.target.value as SubjectDto["requiredKind"] })
                 }
-              />
+              >
+                {SPACE_KINDS.map((kind) => (
+                  <option key={kind.value} value={kind.value}>
+                    {kind.label}
+                  </option>
+                ))}
+              </select>
             </Field>
           </div>
           <p className="text-xs leading-relaxed text-ink-faint">
-            La habilitación docente se valida por esta área principal. La carga y los tags son
-            los valores por defecto al generar grupos desde la demanda.
+            La habilitación docente se valida por esta área principal. La carga y el tipo de
+            espacio son los valores por defecto al generar grupos desde la demanda.
           </p>
         </div>
       )}

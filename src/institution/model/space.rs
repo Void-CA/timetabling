@@ -1,16 +1,15 @@
-use std::collections::BTreeSet;
-
 use crate::institution::error::ModelError;
 
 use super::availability::AvailabilityWindow;
 use super::identity::{non_empty_id, non_empty_name};
+use super::space_kind::SpaceKind;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Space {
     pub id: String,
     pub name: String,
     pub capacity: u32,
-    pub tags: BTreeSet<String>,
+    pub kind: SpaceKind,
     pub availability: Option<Vec<AvailabilityWindow>>,
 }
 
@@ -19,7 +18,7 @@ impl Space {
         id: impl Into<String>,
         name: impl Into<String>,
         capacity: u32,
-        tags: impl IntoIterator<Item = impl Into<String>>,
+        kind: SpaceKind,
         availability: Option<Vec<AvailabilityWindow>>,
     ) -> Result<Self, ModelError> {
         let id = non_empty_id("space", id)?;
@@ -33,7 +32,7 @@ impl Space {
             id,
             name,
             capacity,
-            tags: tags.into_iter().map(Into::into).collect(),
+            kind,
             availability,
         })
     }

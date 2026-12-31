@@ -1,3 +1,7 @@
+import type { SpaceKind } from "./spaceKinds";
+
+export type { SpaceKind } from "./spaceKinds";
+
 export type Weekday =
   | "Monday"
   | "Tuesday"
@@ -172,7 +176,7 @@ export interface SubjectDto {
   name: string;
   areaId: string;
   weeklyPeriods: number;
-  requiredTags: string[];
+  requiredKind: SpaceKind;
 }
 
 export interface DemandDto {
@@ -188,7 +192,7 @@ export interface GroupDto {
   students: number;
   weeklyPeriods: number;
   teacherId: string | null;
-  requiredTags: string[];
+  requiredKind: SpaceKind;
   sessionLayoutOverride: number[] | null;
   allowSameDaySessions: boolean;
   exceptionReason: string | null;
@@ -204,7 +208,7 @@ export interface SpaceDto {
   id: string;
   name: string;
   capacity: number;
-  tags: string[];
+  kind: SpaceKind;
   availability: AvailabilityWindowDto[] | null;
 }
 

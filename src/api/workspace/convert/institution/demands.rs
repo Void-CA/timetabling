@@ -24,7 +24,7 @@ pub(crate) fn group_from_dto(dto: GroupDto) -> Result<Group, ApiError> {
         dto.students,
         dto.weekly_periods,
         dto.teacher_id,
-        dto.required_tags,
+        dto.required_kind,
     )
     .map_err(model_error_to_api)?;
 
@@ -51,7 +51,7 @@ pub(crate) fn group_to_dto(group: &Group) -> GroupDto {
         students: group.students,
         weekly_periods: group.weekly_periods,
         teacher_id: group.teacher_id.clone(),
-        required_tags: group.required_tags.iter().cloned().collect(),
+        required_kind: group.required_kind,
         session_layout_override: group.session_layout_override.clone(),
         allow_same_day_sessions: group.allow_same_day_sessions,
         exception_reason: group.exception_reason.clone(),

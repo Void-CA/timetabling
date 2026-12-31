@@ -10,7 +10,7 @@ pub(crate) fn subject_from_dto(dto: SubjectDto) -> Result<Subject, ApiError> {
         dto.name,
         dto.area_id,
         dto.weekly_periods,
-        dto.required_tags,
+        dto.required_kind,
     )
     .map_err(model_error_to_api)
 }
@@ -21,6 +21,6 @@ pub(crate) fn subject_to_dto(subject: &Subject) -> SubjectDto {
         name: subject.name.clone(),
         area_id: subject.area_id.clone(),
         weekly_periods: subject.weekly_periods,
-        required_tags: subject.required_tags.iter().cloned().collect(),
+        required_kind: subject.required_kind,
     }
 }

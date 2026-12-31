@@ -31,7 +31,7 @@ fn detecta_solape_de_espacio() {
         id: "shared".into(),
         name: "Compartida".into(),
         capacity: 40,
-        tags: set(&["aula", "lab", "computo"]),
+        kind: SpaceKind::Aula,
         availability: None,
     });
 
@@ -77,13 +77,13 @@ fn detecta_solape_de_docente() {
 }
 
 #[test]
-fn rechaza_espacio_sin_capacidad_o_tags() {
+fn rechaza_espacio_sin_capacidad_o_tipo() {
     let mut institution = base_institution();
     institution.spaces.push(Space {
         id: "small".into(),
         name: "Pequeña".into(),
         capacity: 20,
-        tags: set(&["aula"]),
+        kind: SpaceKind::Aula,
         availability: None,
     });
 
@@ -105,11 +105,12 @@ fn rechaza_espacio_sin_capacidad_o_tags() {
     )));
     assert!(has_violation(&report, |violation| matches!(
         violation,
-        Violation::MissingRequiredTag { tag, .. } if tag == "lab"
-    )));
-    assert!(has_violation(&report, |violation| matches!(
-        violation,
-        Violation::MissingRequiredTag { tag, .. } if tag == "computo"
+        Violation::SpaceKindMismatch {
+            group_id,
+            required_kind: SpaceKind::SalonComputo,
+            actual_kind: SpaceKind::Aula,
+            ..
+        } if group_id == "prog-1"
     )));
 }
 

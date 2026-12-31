@@ -31,7 +31,7 @@ fn valida_override_de_seis_periodos_en_dos_sesiones_de_tres() {
         20,
         6,
         Some("t2".into()),
-        set(&["aula"]),
+        SpaceKind::Aula,
     )
     .unwrap()
     .with_session_layout_override(vec![3, 3])

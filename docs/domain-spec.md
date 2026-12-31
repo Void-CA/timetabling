@@ -36,10 +36,14 @@ cuatrimestre). Múltiples períodos simultáneos quedan fuera de esta etapa.
 - `Area`: área de conocimiento para habilitación docente y clasificación de
   materias.
 - `Subject`: `id`, `name`, `area_id`, `weekly_periods` (carga semanal) y
-  `required_tags` (tags de espacio por defecto al generar grupos).
+  `required_kind` (tipo de espacio requerido por defecto al generar grupos).
+- `SpaceKind`: enum cerrado de tipo de espacio: `aula`,
+  `taller-electromecanica`, `salon-computo`, `laboratorio-robotica`,
+  `laboratorio-electronica` y `taller-dibujo`.
 - `Teacher`: identidad, `areas` habilitadas, disponibilidad opcional y
   `max_weekly_periods` opcional (tope duro).
-- `Space`: identidad, capacidad, `tags` y disponibilidad opcional.
+- `Space`: identidad, capacidad, `kind` (un único `SpaceKind`) y
+  disponibilidad opcional.
 - `Calendar` (`WeekCalendar`): jornada base, días excluidos y reservas.
 - `max_group_size`: parámetro global de cupo recomendado por grupo.
 
@@ -48,9 +52,9 @@ cuatrimestre). Múltiples períodos simultáneos quedan fuera de esta etapa.
 - `Demand`: `subject_id`, `shift`, `students`. Clave única por materia y turno.
   No se modelan carreras ni planes; la carrera queda fuera por el momento.
 - `Group`: grupo ofertado de una materia. Campos: `id`, `subject_id`, `shift`,
-  `students` (cupo), `weekly_periods`, `teacher_id` opcional, `required_tags`,
-  `session_layout_override` opcional, `allow_same_day_sessions` y
-  `exception_reason`.
+  `students` (cupo), `weekly_periods`, `teacher_id` opcional,
+  `required_kind`, `session_layout_override` opcional,
+  `allow_same_day_sessions` y `exception_reason`.
 - `WeeklyPlan`: asignaciones `{ group_id, session_index, weekday, start,
   space_id, teacher_id }`.
 
@@ -102,7 +106,8 @@ admiten excepciones explícitas por grupo.
 2. Sin solapamiento de espacio.
 3. Disponibilidad declarada de docente y espacio.
 4. Capacidad del espacio `>= students` del grupo.
-5. El espacio cumple los tags requeridos por el grupo.
+5. El espacio es del tipo requerido por el grupo (`space.kind ==
+   group.required_kind`).
 6. Docente habilitado en el área de la materia.
 7. Reglas de sesión y distribución del grupo (sección 3).
 8. Tope duro opcional de carga docente (`max_weekly_periods`).
@@ -135,7 +140,7 @@ identidad de estudiantes ni inscripción nominal en el modelo.
 
 ## 7. Persistencia y migración
 
-- `CURRENT_SCHEMA_VERSION = 3`.
+- `CURRENT_SCHEMA_VERSION = 4`.
 - El plano espacial (`spatialLayout`) es una capa visual opcional: una
   cuadrícula `{ columns, rows }` y ubicaciones `{ spaceId, col, row, colSpan,
   rowSpan }` en celdas, sin medida física ni solapamientos. No interviene en
@@ -152,6 +157,10 @@ identidad de estudiantes ni inscripción nominal en el modelo.
 - Decodificar un documento v2 descarta el layout espacial de canvas anterior y
   lo reemplaza por la cuadrícula predeterminada (`12×8`) con los espacios sin
   ubicar.
+- Decodificar un documento v<4 convierte los tags libres de espacios, materias y
+  grupos en un único `SpaceKind`; los tags que no representan un tipo de
+  espacio (por ejemplo `proyector`) se descartan y, si no se reconoce ninguno,
+  se usa `aula`.
 - Versiones futuras desconocidas se rechazan.
 - `PUT /workspace` exige `expectedRevision`; conflicto `409 workspace_conflict`.
 

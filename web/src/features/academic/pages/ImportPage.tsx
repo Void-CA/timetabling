@@ -26,9 +26,9 @@ const TARGETS: ImportTargetSpec[] = [
     id: "subjects",
     label: "Materias",
     description:
-      "Catálogo de materias con carga semanal y tags de espacio (id, name, area_id, weekly_periods, required_tags).",
+      "Catálogo de materias con carga semanal y tipo de espacio requerido (id, name, area_id, weekly_periods, required_kind).",
     sample:
-      "id,name,area_id,weekly_periods,required_tags\nmate-1,Matemática I,mat,4,aula\nprog-1,Programación I,comp,3,lab|computo",
+      "id,name,area_id,weekly_periods,required_kind\nmate-1,Matemática I,mat,4,aula\nprog-1,Programación I,comp,3,salon-computo",
   },
   {
     id: "teachers",
@@ -42,8 +42,9 @@ const TARGETS: ImportTargetSpec[] = [
     id: "spaces",
     label: "Espacios",
     description:
-      "Aulas y espacios: capacidad y tags separados por | (id, name, capacity, tags). La disponibilidad se conserva si el espacio ya existe.",
-    sample: "id,name,capacity,tags\na101,A101,40,aula|proyector\nlab,Lab de cómputo,35,lab|computo",
+      "Aulas y espacios: capacidad y tipo (id, name, capacity, kind). La disponibilidad se conserva si el espacio ya existe.",
+    sample:
+      "id,name,capacity,kind\na101,A101,40,aula\nlab,Lab de cómputo,35,salon-computo",
   },
   {
     id: "demands",

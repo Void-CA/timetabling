@@ -1,3 +1,4 @@
+use crate::institution::model::SpaceKind;
 use crate::temporal::{BlockKind, DTime, Weekday};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -128,11 +129,12 @@ pub enum Violation {
         enrollment: u32,
         capacity: u32,
     },
-    MissingRequiredTag {
+    SpaceKindMismatch {
         group_id: String,
         session_index: usize,
         space_id: String,
-        tag: String,
+        required_kind: SpaceKind,
+        actual_kind: SpaceKind,
     },
     TeacherNotQualified {
         teacher_id: String,

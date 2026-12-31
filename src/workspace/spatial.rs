@@ -24,7 +24,7 @@ impl Default for SpatialGrid {
 
 /// Rectángulo en celdas que ubica un espacio dentro de la cuadrícula.
 ///
-/// La referencia es siempre por `space_id`: nombre, capacidad, tags y
+/// La referencia es siempre por `space_id`: nombre, capacidad, tipo y
 /// disponibilidad viven en el espacio del dominio institucional.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SpacePlacement {

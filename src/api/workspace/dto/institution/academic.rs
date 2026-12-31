@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::institution::model::SpaceKind;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AreaDto {
@@ -16,7 +18,7 @@ pub struct SubjectDto {
     #[serde(default = "default_weekly_periods")]
     pub weekly_periods: u32,
     #[serde(default)]
-    pub required_tags: Vec<String>,
+    pub required_kind: SpaceKind,
 }
 
 fn default_weekly_periods() -> u32 {

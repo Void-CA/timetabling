@@ -175,14 +175,15 @@ impl fmt::Display for Violation {
                 f,
                 "la sesión {group_id}#{session_index} no entra en '{space_id}': cupo {enrollment}, capacidad {capacity}"
             ),
-            Self::MissingRequiredTag {
+            Self::SpaceKindMismatch {
                 group_id,
                 session_index,
                 space_id,
-                tag,
+                required_kind,
+                actual_kind,
             } => write!(
                 f,
-                "la sesión {group_id}#{session_index} requiere el tag '{tag}' que falta en '{space_id}'"
+                "la sesión {group_id}#{session_index} requiere un espacio de tipo '{required_kind}' y '{space_id}' es de tipo '{actual_kind}'"
             ),
             Self::TeacherNotQualified {
                 teacher_id,

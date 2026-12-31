@@ -1,5 +1,7 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt;
+
+use crate::institution::model::SpaceKind;
 
 use crate::workspace::import::{TableRow, import_rows};
 use crate::workspace::Workspace;
@@ -10,8 +12,7 @@ use crate::workspace::{
 
 use super::parse::{SourceRow, parse_source};
 use super::schema::{
-    DatasetField, DatasetSchema, FieldKind, find_schema, normalize_key, normalize_tag, slugify,
-    split_list,
+    DatasetField, DatasetSchema, FieldKind, find_schema, normalize_key, slugify, split_list,
 };
 use super::template::render_template;
 
@@ -460,6 +461,8 @@ fn resolve_teachers(
 fn resolve_spaces(records: &[RawRecord]) -> (Vec<ResolvedCommand>, Vec<ImportIssue>) {
     let mut rows = Vec::new();
     let mut provenance = Vec::new();
+    let mut errors = Vec::new();
+    let column = schema_field_label("spaces", "tipo").unwrap_or_else(|| "Tipo".to_string());
 
     for record in records {
         let code = record.values.get("codigo").cloned().unwrap_or_default();
@@ -469,26 +472,22 @@ fn resolve_spaces(records: &[RawRecord]) -> (Vec<ResolvedCommand>, Vec<ImportIss
             .get("capacidad")
             .cloned()
             .unwrap_or_default();
-
-        let mut tags: BTreeSet<String> = BTreeSet::new();
-        for key in ["tipo", "caracteristicas"] {
-            let raw = record.values.get(key).map(String::as_str).unwrap_or("");
-            for token in split_list(raw) {
-                let tag = normalize_tag(&token);
-                if !tag.is_empty() {
-                    tags.insert(tag);
-                }
+        let raw_kind = record.values.get("tipo").map(String::as_str).unwrap_or("");
+        let kind = match SpaceKind::parse(raw_kind) {
+            Ok(kind) => kind,
+            Err(error) => {
+                errors.push(ImportIssue {
+                    row: Some(record.line),
+                    column: Some(column.clone()),
+                    message: error.to_string(),
+                });
+                continue;
             }
-        }
+        };
 
         rows.push(TableRow {
             line: record.line,
-            fields: vec![
-                code.clone(),
-                name,
-                capacity,
-                tags.into_iter().collect::<Vec<_>>().join(";"),
-            ],
+            fields: vec![code.clone(), name, capacity, kind.slug().to_string()],
         });
         provenance.push(("space", code, record.line));
     }
@@ -496,12 +495,20 @@ fn resolve_spaces(records: &[RawRecord]) -> (Vec<ResolvedCommand>, Vec<ImportIss
     (
         vec![ResolvedCommand {
             target: ImportTarget::Spaces,
-            headers: vec!["id", "name", "capacity", "tags"],
+            headers: vec!["id", "name", "capacity", "kind"],
             rows,
             provenance,
         }],
-        Vec::new(),
+        errors,
     )
+}
+
+fn schema_field_label(schema_id: &str, key: &str) -> Option<String> {
+    find_schema(schema_id)?
+        .fields
+        .iter()
+        .find(|field| field.key == key)
+        .map(|field| field.label.to_string())
 }
 
 

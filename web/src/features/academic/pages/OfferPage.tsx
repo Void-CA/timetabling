@@ -3,12 +3,8 @@ import { ArrowRight, Download, WandSparkles } from "lucide-react";
 import { navigate } from "../../../app/routes";
 import { downloadOfferFile, generateGroups } from "../../../workspace/api";
 import { GenerationPreview, PreviewNotice } from "../../../shared/GenerationPreview";
-import {
-  groupLayout,
-  splitList,
-  subjectName,
-  teacherName,
-} from "../../../workspace/format";
+import { groupLayout, subjectName, teacherName } from "../../../workspace/format";
+import { SPACE_KINDS } from "../../../workspace/spaceKinds";
 import type { GenerationPreviewDto, GroupDto } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
 import { Badge } from "../../../ui/Badge";
@@ -189,7 +185,7 @@ export function OfferPage() {
                   students: 1,
                   weeklyPeriods: subject.weeklyPeriods,
                   teacherId: null,
-                  requiredTags: subject.requiredTags,
+                  requiredKind: subject.requiredKind,
                   sessionLayoutOverride: null,
                   allowSameDaySessions: false,
                   exceptionReason: null,
@@ -287,14 +283,22 @@ export function OfferPage() {
                       ))}
                     </select>
                   </Field>
-                  <Field label="Tags requeridos">
-                    <input
-                      className={inputClass}
-                      value={group.requiredTags.join(", ")}
+                  <Field label="Tipo de espacio requerido">
+                    <select
+                      className={selectClass}
+                      value={group.requiredKind}
                       onChange={(event) =>
-                        updateGroup(group.id, { requiredTags: splitList(event.target.value) })
+                        updateGroup(group.id, {
+                          requiredKind: event.target.value as GroupDto["requiredKind"],
+                        })
                       }
-                    />
+                    >
+                      {SPACE_KINDS.map((kind) => (
+                        <option key={kind.value} value={kind.value}>
+                          {kind.label}
+                        </option>
+                      ))}
+                    </select>
                   </Field>
                   <Field label="Layout manual (ej. 2+2)">
                     <input

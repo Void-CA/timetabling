@@ -26,7 +26,7 @@ fn las_reglas_de_sesion_son_fijas_ulsa() {
         20,
         6,
         Some("t2".into()),
-        set(&["aula"]),
+        SpaceKind::Aula,
     )
     .unwrap();
     institution.groups.push(extra);

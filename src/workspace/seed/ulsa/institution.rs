@@ -1,5 +1,5 @@
 use crate::institution::model::{
-    Area, AvailabilityWindow, Demand, Group, Institution, Space, Subject, Teacher,
+    Area, AvailabilityWindow, Demand, Group, Institution, Space, SpaceKind, Subject, Teacher,
 };
 use crate::temporal::{WeekCalendar, Weekday};
 
@@ -12,24 +12,40 @@ pub(super) fn ulsa_institution(calendar: WeekCalendar) -> Institution {
         .area(Area::new("comp", "Computación").unwrap())
         .area(Area::new("dis", "Diseño").unwrap())
         .area(Area::new("idi", "Idiomas").unwrap())
-        .subject(Subject::new("mate-1", "Matemática I", "mat", 4, ["aula"]).unwrap())
         .subject(
-            Subject::new("prog-1", "Programación I", "comp", 3, ["lab", "computo"]).unwrap(),
+            Subject::new("mate-1", "Matemática I", "mat", 4, SpaceKind::Aula).unwrap(),
         )
-        .subject(Subject::new("dibujo-1", "Dibujo Técnico", "dis", 4, ["taller", "dibujo"]).unwrap())
-        .subject(Subject::new("ingles-1", "Inglés I", "idi", 6, ["aula"]).unwrap())
-        .space(Space::new("a101", "A101", 40, ["aula", "proyector"], None).unwrap())
+        .subject(
+            Subject::new(
+                "prog-1",
+                "Programación I",
+                "comp",
+                3,
+                SpaceKind::SalonComputo,
+            )
+            .unwrap(),
+        )
+        .subject(
+            Subject::new("dibujo-1", "Dibujo Técnico", "dis", 4, SpaceKind::TallerDibujo)
+                .unwrap(),
+        )
+        .subject(
+            Subject::new("ingles-1", "Inglés I", "idi", 6, SpaceKind::Aula).unwrap(),
+        )
+        .space(Space::new("a101", "A101", 40, SpaceKind::Aula, None).unwrap())
         .space(
             Space::new(
                 "lab",
                 "Laboratorio de cómputo",
                 35,
-                ["lab", "computo"],
+                SpaceKind::SalonComputo,
                 None,
             )
             .unwrap(),
         )
-        .space(Space::new("taller", "Taller de dibujo", 30, ["taller", "dibujo"], None).unwrap())
+        .space(
+            Space::new("taller", "Taller de dibujo", 30, SpaceKind::TallerDibujo, None).unwrap(),
+        )
         .teacher(
             Teacher::new(
                 "t-mate",
@@ -59,12 +75,28 @@ pub(super) fn ulsa_institution(calendar: WeekCalendar) -> Institution {
         .demand(Demand::new("dibujo-1", "Diurno", 24))
         .demand(Demand::new("ingles-1", "Diurno", 27))
         .group(
-            Group::new("mate-1-G1", "mate-1", "Diurno", 28, 4, Some("t-mate".into()), ["aula"])
-                .unwrap(),
+            Group::new(
+                "mate-1-G1",
+                "mate-1",
+                "Diurno",
+                28,
+                4,
+                Some("t-mate".into()),
+                SpaceKind::Aula,
+            )
+            .unwrap(),
         )
         .group(
-            Group::new("prog-1-G1", "prog-1", "Diurno", 26, 3, None, ["lab", "computo"])
-                .unwrap(),
+            Group::new(
+                "prog-1-G1",
+                "prog-1",
+                "Diurno",
+                26,
+                3,
+                None,
+                SpaceKind::SalonComputo,
+            )
+            .unwrap(),
         )
         .group(
             Group::new(
@@ -74,7 +106,7 @@ pub(super) fn ulsa_institution(calendar: WeekCalendar) -> Institution {
                 24,
                 4,
                 Some("t-dibujo".into()),
-                ["taller", "dibujo"],
+                SpaceKind::TallerDibujo,
             )
             .unwrap()
             .with_same_day_sessions(true)
@@ -88,7 +120,7 @@ pub(super) fn ulsa_institution(calendar: WeekCalendar) -> Institution {
                 27,
                 6,
                 Some("t-ingles".into()),
-                ["aula"],
+                SpaceKind::Aula,
             )
             .unwrap(),
         )

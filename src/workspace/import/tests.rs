@@ -1,3 +1,4 @@
+use crate::institution::model::SpaceKind;
 use crate::workspace::test_support::flow_workspace;
 use crate::workspace::{
     ChangeAction, ConfidenceLevel, DataSourceKind, ImportOptions, ImportTarget, ProvenanceKey,
@@ -85,13 +86,13 @@ fn importa_tabla_con_preview_provenance_y_errores() {
         &ImportOptions::new(
             ImportTarget::Subjects,
             "csv",
-            "id,name,area_id,weekly_periods,required_tags\nmate,Matemática,mat,5,aula|proyector",
+            "id,name,area_id,weekly_periods,required_kind\nmate,Matemática,mat,5,Salón de Cómputo",
         ),
     );
     assert!(subject_outcome.errors.is_empty(), "{:?}", subject_outcome.errors);
     let subject = subject_outcome.workspace.institution.subject("mate").unwrap();
     assert_eq!(subject.weekly_periods, 5);
-    assert_eq!(subject.required_tags.len(), 2);
+    assert_eq!(subject.required_kind, SpaceKind::SalonComputo);
 
     let bad_reference = import_table(
         &workspace,

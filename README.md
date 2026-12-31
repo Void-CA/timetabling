@@ -89,10 +89,12 @@ GET  /api/v1/import/datasets/{dataset}/template
 - `GET /api/v1/workspace` devuelve `parameters` (institución + plan) y
   `results` derivados: `temporal`, `validation`, `schedule`, `evaluation`.
   `parameters.institution` incluye `calendar`, `maxGroupSize`, `areas`,
-  `subjects` (con `weeklyPeriods` y `requiredTags`), `spaces`, `teachers`,
-  `demands` (`subjectId`, `shift`, `students`) y `groups` (`id`, `subjectId`,
-  `shift`, `students`, `weeklyPeriods`, `teacherId`, `requiredTags`,
-  excepciones).
+  `subjects` (con `weeklyPeriods` y `requiredKind`), `spaces` (con `kind`),
+  `teachers`, `demands` (`subjectId`, `shift`, `students`) y `groups` (`id`,
+  `subjectId`, `shift`, `students`, `weeklyPeriods`, `teacherId`,
+  `requiredKind`, excepciones). Los tipos de espacio son `aula`,
+  `taller-electromecanica`, `salon-computo`, `laboratorio-robotica`,
+  `laboratorio-electronica` y `taller-dibujo`.
 - `PUT /api/v1/workspace` recibe `{ name?, expectedRevision, parameters }`.
   Revisión obsoleta → `409 workspace_conflict`.
 - `POST /api/v1/workspace/generate/groups` recibe `{ expectedRevision, dryRun }`
@@ -105,5 +107,6 @@ GET  /api/v1/import/datasets/{dataset}/template
 - Conjuntos de adquisición: Docentes, Espacios y Demanda.
 - `POST /api/v1/workspace/reset` restaura el seed ULSA; `blank` crea un catálogo
   vacío con calendario predeterminado.
-- El documento persistido usa `schemaVersion = 3` con migración desde v0/v1/v2
-  (el plano espacial anterior se reemplaza por una cuadrícula de celdas).
+- El documento persistido usa `schemaVersion = 4` con migración desde
+  v0/v1/v2/v3 (el plano espacial anterior se reemplaza por una cuadrícula de
+  celdas y los tags libres por el enum de tipo de espacio).

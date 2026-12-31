@@ -35,7 +35,7 @@ impl ImportTarget {
         match self {
             Self::Areas => &["id", "name"],
             Self::Subjects => &["id", "name", "area_id", "weekly_periods"],
-            Self::Spaces => &["id", "name", "capacity", "tags"],
+            Self::Spaces => &["id", "name", "capacity", "kind"],
             Self::Teachers => &["id", "name", "areas", "max_weekly_periods"],
             Self::Demands => &["subject_id", "shift", "students"],
         }

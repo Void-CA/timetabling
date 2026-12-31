@@ -1,8 +1,7 @@
-use std::collections::BTreeSet;
-
 use crate::institution::error::ModelError;
 
 use super::identity::{non_empty_id, non_empty_name};
+use super::space_kind::SpaceKind;
 
 /// Materia del catálogo institucional con su carga semanal y requisitos de espacio.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -13,7 +12,7 @@ pub struct Subject {
     #[serde(default = "default_weekly_periods")]
     pub weekly_periods: u32,
     #[serde(default)]
-    pub required_tags: BTreeSet<String>,
+    pub required_kind: SpaceKind,
 }
 
 fn default_weekly_periods() -> u32 {
@@ -26,7 +25,7 @@ impl Subject {
         name: impl Into<String>,
         area_id: impl Into<String>,
         weekly_periods: u32,
-        required_tags: impl IntoIterator<Item = impl Into<String>>,
+        required_kind: SpaceKind,
     ) -> Result<Self, ModelError> {
         let id = non_empty_id("subject", id)?;
         let name = non_empty_name("subject", &id, name)?;
@@ -36,7 +35,7 @@ impl Subject {
             name,
             area_id: area_id.into(),
             weekly_periods,
-            required_tags: required_tags.into_iter().map(Into::into).collect(),
+            required_kind,
         })
     }
 }

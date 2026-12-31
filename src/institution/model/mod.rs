@@ -6,6 +6,7 @@ mod identity;
 mod institution;
 mod session_policy;
 mod space;
+mod space_kind;
 mod subject;
 mod teacher;
 
@@ -18,5 +19,6 @@ pub use self::session_policy::{
     SessionPolicy, session_layout, valid_session_layout_override,
 };
 pub use self::space::Space;
+pub use self::space_kind::{InvalidSpaceKind, SpaceKind};
 pub use self::subject::Subject;
 pub use self::teacher::Teacher;

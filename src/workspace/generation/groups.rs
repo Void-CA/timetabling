@@ -69,7 +69,7 @@ pub fn generate_groups(workspace: &Workspace) -> Result<(Workspace, GenerationPr
                     size,
                     subject.weekly_periods,
                     None,
-                    subject.required_tags.iter().cloned(),
+                    subject.required_kind,
                 )
                 .expect("los grupos generados tienen id no vacío");
 

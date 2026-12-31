@@ -11,16 +11,17 @@ import {
   Field,
   fieldGridClass,
   inputClass,
+  selectClass,
 } from "../../ui/Field";
 import { AvailabilityEditor } from "../resources/components/AvailabilityEditor";
 import {
   nextId,
   percent,
   groupLabel,
-  splitList,
   weekdayLabel,
   WEEKDAYS,
 } from "../../workspace/format";
+import { SPACE_KINDS, spaceKindLabel } from "../../workspace/spaceKinds";
 import type {
   SpaceDto,
   SpacePlacementDto,
@@ -131,7 +132,7 @@ export function SpacesView() {
     id: nextId(institution.spaces, "espacio"),
     name: nextSpaceName(institution.spaces),
     capacity: 30,
-    tags: ["aula"],
+    kind: "aula",
     availability: null,
   });
 
@@ -362,8 +363,7 @@ export function SpacesView() {
                           active ? "text-brand-700" : "text-ink-faint",
                         )}
                       >
-                        {space.capacity} pers.
-                        {space.tags.length ? ` · ${space.tags.join(", ")}` : ""}
+                        {space.capacity} pers. · {spaceKindLabel(space.kind)}
                       </span>
                     </button>
                   );
@@ -412,17 +412,22 @@ export function SpacesView() {
                 </Field>
               </div>
 
-              <Field label="Tags / características">
-                <input
-                  className={inputClass}
-                  placeholder="aula, proyector, lab"
-                  value={selectedSpace.tags.join(", ")}
+              <Field label="Tipo de espacio">
+                <select
+                  className={selectClass}
+                  value={selectedSpace.kind}
                   onChange={(event) =>
                     updateSpace(selectedSpace.id, {
-                      tags: splitList(event.target.value),
+                      kind: event.target.value as SpaceDto["kind"],
                     })
                   }
-                />
+                >
+                  {SPACE_KINDS.map((kind) => (
+                    <option key={kind.value} value={kind.value}>
+                      {kind.label}
+                    </option>
+                  ))}
+                </select>
               </Field>
 
               {selectedPlacement ? (

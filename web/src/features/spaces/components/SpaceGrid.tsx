@@ -10,6 +10,7 @@ import type {
   SpatialGridDto,
 } from "../../../workspace/types";
 import { cx } from "../../../ui/cx";
+import { spaceKindLabel } from "../../../workspace/spaceKinds";
 
 export interface GridRect {
   col: number;
@@ -416,8 +417,7 @@ export function SpaceGrid({
                 {space.name || space.id}
               </span>
               <span className="truncate text-[10px] text-ink-faint">
-                {space.capacity} pers.
-                {space.tags.length ? ` · ${space.tags.join(", ")}` : ""}
+                {space.capacity} pers. · {spaceKindLabel(space.kind)}
               </span>
               {canShowAssignments ? (
                 <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-brand-700 text-[10px] font-semibold text-white">

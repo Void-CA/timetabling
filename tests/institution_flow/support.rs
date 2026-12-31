@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use timetabling::institution::{
-    Area, AvailabilityWindow, Group, Institution, SessionAssignment, Space, Subject, Teacher,
-    Violation, WeeklyPlan,
+    Area, AvailabilityWindow, Group, Institution, SessionAssignment, Space, SpaceKind, Subject,
+    Teacher, Violation, WeeklyPlan,
 };
 use timetabling::temporal::{
     DTime, DTimeSpan, DayPattern, DayTemplate, ReservedWindow, WeekCalendar, Weekday, break_pause,
@@ -49,17 +49,17 @@ pub(super) fn full_institution() -> Institution {
         .area(Area::new("comp", "Computación").unwrap())
         .area(Area::new("dis", "Diseño").unwrap())
         .area(Area::new("idi", "Idiomas").unwrap())
-        .subject(Subject::new("mate-1", "Matemática I", "mat", 4, tags(&["aula"])).unwrap())
-        .subject(Subject::new("prog-1", "Programación I", "comp", 3, tags(&["lab", "computo"])).unwrap())
-        .subject(Subject::new("dibujo-1", "Dibujo Técnico", "dis", 4, tags(&["taller", "dibujo"])).unwrap())
-        .subject(Subject::new("ingles-1", "Inglés I", "idi", 6, tags(&["aula"])).unwrap())
-        .space(Space::new("a101", "A101", 40, tags(&["aula", "proyector"]), None).unwrap())
+        .subject(Subject::new("mate-1", "Matemática I", "mat", 4, SpaceKind::Aula).unwrap())
+        .subject(Subject::new("prog-1", "Programación I", "comp", 3, SpaceKind::SalonComputo).unwrap())
+        .subject(Subject::new("dibujo-1", "Dibujo Técnico", "dis", 4, SpaceKind::TallerDibujo).unwrap())
+        .subject(Subject::new("ingles-1", "Inglés I", "idi", 6, SpaceKind::Aula).unwrap())
+        .space(Space::new("a101", "A101", 40, SpaceKind::Aula, None).unwrap())
         .space(
             Space::new(
                 "lab",
                 "Laboratorio de cómputo",
                 35,
-                tags(&["lab", "computo"]),
+                SpaceKind::SalonComputo,
                 None,
             )
             .unwrap(),
@@ -69,7 +69,7 @@ pub(super) fn full_institution() -> Institution {
                 "taller",
                 "Taller de dibujo",
                 30,
-                tags(&["taller", "dibujo"]),
+                SpaceKind::TallerDibujo,
                 None,
             )
             .unwrap(),
@@ -99,11 +99,11 @@ pub(super) fn full_institution() -> Institution {
         .teacher(Teacher::new("t-dibujo", "Docente de Dibujo", tags(&["dis"]), None, None).unwrap())
         .teacher(Teacher::new("t-ingles", "Docente de Inglés", tags(&["idi"]), None, None).unwrap())
         .group(
-            Group::new("mate-1-G1", "mate-1", "Diurno", 28, 4, Some("t-mate".into()), tags(&["aula"]))
+            Group::new("mate-1-G1", "mate-1", "Diurno", 28, 4, Some("t-mate".into()), SpaceKind::Aula)
                 .unwrap(),
         )
         .group(
-            Group::new("prog-1-G1", "prog-1", "Diurno", 32, 3, None, tags(&["lab", "computo"]))
+            Group::new("prog-1-G1", "prog-1", "Diurno", 32, 3, None, SpaceKind::SalonComputo)
                 .unwrap(),
         )
         .group(
@@ -114,14 +114,14 @@ pub(super) fn full_institution() -> Institution {
                 28,
                 4,
                 Some("t-dibujo".into()),
-                tags(&["taller", "dibujo"]),
+                SpaceKind::TallerDibujo,
             )
             .unwrap()
             .with_same_day_sessions(true)
             .with_exception_reason("taller de dibujo"),
         )
         .group(
-            Group::new("ingles-1-G1", "ingles-1", "Diurno", 30, 6, Some("t-ingles".into()), tags(&["aula"]))
+            Group::new("ingles-1-G1", "ingles-1", "Diurno", 30, 6, Some("t-ingles".into()), SpaceKind::Aula)
                 .unwrap(),
         )
         .build()
@@ -179,26 +179,26 @@ pub(super) fn conflict_institution() -> Institution {
     Institution::builder(calendar)
         .area(Area::new("mat", "Matemática").unwrap())
         .area(Area::new("comp", "Computación").unwrap())
-        .subject(Subject::new("mate", "Matemática", "mat", 4, tags(&["aula"])).unwrap())
-        .subject(Subject::new("prog", "Programación", "comp", 3, tags(&["lab", "computo"])).unwrap())
-        .space(Space::new("a101", "A101", 40, tags(&["aula"]), None).unwrap())
-        .space(Space::new("small", "Aula pequeña", 10, tags(&[]), None).unwrap())
+        .subject(Subject::new("mate", "Matemática", "mat", 4, SpaceKind::Aula).unwrap())
+        .subject(Subject::new("prog", "Programación", "comp", 3, SpaceKind::SalonComputo).unwrap())
+        .space(Space::new("a101", "A101", 40, SpaceKind::Aula, None).unwrap())
+        .space(Space::new("small", "Aula pequeña", 10, SpaceKind::Aula, None).unwrap())
         .teacher(Teacher::new("t2", "Docente", tags(&["mat"]), None, None).unwrap())
         .teacher(Teacher::new("t1", "Docente de Computación", tags(&["comp"]), None, None).unwrap())
         .group(
-            Group::new("mates-1", "mate", "Diurno", 30, 4, Some("t2".into()), tags(&["aula"]))
+            Group::new("mates-1", "mate", "Diurno", 30, 4, Some("t2".into()), SpaceKind::Aula)
                 .unwrap(),
         )
         .group(
-            Group::new("prog-1", "prog", "Diurno", 32, 3, None, tags(&["lab", "computo"]))
+            Group::new("prog-1", "prog", "Diurno", 32, 3, None, SpaceKind::SalonComputo)
                 .unwrap(),
         )
         .group(
-            Group::new("reservada-1", "mate", "Diurno", 30, 2, Some("t2".into()), tags(&["aula"]))
+            Group::new("reservada-1", "mate", "Diurno", 30, 2, Some("t2".into()), SpaceKind::Aula)
                 .unwrap(),
         )
         .group(
-            Group::new("sin-ubicar-1", "prog", "Diurno", 30, 3, None, tags(&["lab"]))
+            Group::new("sin-ubicar-1", "prog", "Diurno", 30, 3, None, SpaceKind::SalonComputo)
                 .unwrap(),
         )
         .build()

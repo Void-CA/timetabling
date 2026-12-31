@@ -9,7 +9,7 @@ no administra inscripción ni estructura académica.
 | Concepto | Definición | Implementación |
 |---|---|---|
 | Disponibilidad | Ventana temporal en la que un recurso puede usarse. Ausente = sin restricción. | `institution::availability::resource_available` |
-| Compatibilidad | Condiciones no temporales: habilitación docente, tags de espacio y capacidad. | `institution::compatibility` |
+| Compatibilidad | Condiciones no temporales: habilitación docente, tipo de espacio y capacidad. | `institution::compatibility` |
 | Capacidad temporal | Minutos académicos disponibles según el calendario. | `TemporalReport.temporalCapacityMinutes` |
 | Cota de disponibilidad | Conteo de recursos disponibles por franja. Cota superior, no capacidad institucional. | `AvailabilityBoundSummary` |
 | Capacidad institucional | Resultado integrado de demanda, compatibilidad, capacidad y restricciones. | No implementada |
@@ -17,11 +17,11 @@ no administra inscripción ni estructura académica.
 ## 2. Entrada: demanda esperada
 
 `Demand { subject_id, shift, students }` es la única entrada de planificación.
-La materia aporta `weekly_periods` y `required_tags`; el docente y el aula se
+La materia aporta `weekly_periods` y `required_kind`; el docente y el aula se
 asignan en el plan.
 
 `Group` es la oferta: `id`, `subject_id`, `shift`, `students` (cupo),
-`weekly_periods`, `teacher_id` opcional, `required_tags`, excepciones de
+`weekly_periods`, `teacher_id` opcional, `required_kind`, excepciones de
 sesión. Ya no existen sección, grupo de estudiantes ni solapamiento estudiantil.
 
 ## 3. Reglas de sesión fijas
@@ -40,7 +40,7 @@ se admiten excepciones declaradas por grupo (`session_layout_override`,
   cupo cero, carga de materia o grupo no soportada, layout inválido, ventanas o
   reservas inválidas.
 - Violaciones duras del plan (`Violation`): solapes de docente y espacio,
-  disponibilidad, capacidad de aula, tags, habilitación docente, docente fijo o
+  disponibilidad, capacidad de aula, tipo de espacio, habilitación docente, docente fijo o
   inconsistente, reglas de sesión, reservas y tope de carga.
 - Un plan es válido solo si no hay errores de modelo, ni violaciones, ni
   sesiones sin ubicar.
@@ -59,8 +59,9 @@ confianza `low`.
 
 ## 6. Persistencia y migración
 
-- `CURRENT_SCHEMA_VERSION = 3`; v0/v1 se migran al modelo ULSA y v2 se migra al
-  plano en cuadrícula al cargar (ver `domain-spec.md` §7).
+- `CURRENT_SCHEMA_VERSION = 4`; v0/v1 se migran al modelo ULSA, v2 migra al
+  plano en cuadrícula y v<4 convierte los tags libres en `SpaceKind` (ver
+  `domain-spec.md` §7).
 - La migración preserva el catálogo, recursos, calendario y plan; convierte
   secciones en grupos, deriva demandas, descarta el grafo académico y el layout
   espacial de canvas anterior (los espacios quedan sin ubicar en la cuadrícula).

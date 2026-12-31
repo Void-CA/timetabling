@@ -19,8 +19,9 @@ pub use self::evaluation::{
     SpaceUtilization, TeacherLoad, TeacherLoadStatus, TeacherUtilization, evaluate_plan,
 };
 pub use self::model::{
-    Area, AvailabilityWindow, Demand, Group, Institution, SessionPolicy, Space, Subject,
-    Teacher, default_max_group_size, session_layout, valid_session_layout_override,
+    Area, AvailabilityWindow, Demand, Group, Institution, InvalidSpaceKind, SessionPolicy,
+    Space, SpaceKind, Subject, Teacher, default_max_group_size, session_layout,
+    valid_session_layout_override,
 };
 pub use self::plan::{SessionAssignment, WeeklyPlan};
 pub use self::validation::{

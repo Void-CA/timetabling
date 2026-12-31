@@ -356,6 +356,115 @@ fn sqlite_migra_v2_y_descarta_el_layout_espacial_de_canvas() {
 }
 
 #[test]
+fn sqlite_migra_v3_tags_libres_al_enum_de_tipo_de_espacio() {
+    let path = temp_database_path();
+    let seed = ulsa_default_workspace();
+    let mut value = serde_json::to_value(&seed).unwrap();
+    let institution = value
+        .get_mut("institution")
+        .unwrap()
+        .as_object_mut()
+        .unwrap();
+
+    for space in institution
+        .get_mut("spaces")
+        .unwrap()
+        .as_array_mut()
+        .unwrap()
+    {
+        let object = space.as_object_mut().unwrap();
+        object.remove("kind");
+        let tags = match object.get("id").and_then(|id| id.as_str()).unwrap() {
+            "a101" => serde_json::json!(["aula", "proyector"]),
+            "lab" => serde_json::json!(["lab", "computo"]),
+            "taller" => serde_json::json!(["taller", "dibujo"]),
+            _ => serde_json::json!([]),
+        };
+        object.insert("tags".to_string(), tags);
+    }
+
+    for collection in ["subjects", "groups"] {
+        for item in institution
+            .get_mut(collection)
+            .unwrap()
+            .as_array_mut()
+            .unwrap()
+        {
+            let object = item.as_object_mut().unwrap();
+            object.remove("required_kind");
+            let tags = match object.get("id").and_then(|id| id.as_str()).unwrap() {
+                "mate-1" | "mate-1-G1" | "ingles-1" | "ingles-1-G1" => {
+                    serde_json::json!(["aula"])
+                }
+                "prog-1" | "prog-1-G1" => serde_json::json!(["lab", "computo"]),
+                "dibujo-1" | "dibujo-1-G1" => serde_json::json!(["taller", "dibujo"]),
+                _ => serde_json::json!([]),
+            };
+            object.insert("required_tags".to_string(), tags);
+        }
+    }
+
+    let document = serde_json::json!({
+        "schemaVersion": 3,
+        "revision": 1,
+        "workspace": value,
+    });
+    let payload = serde_json::to_string(&document).unwrap();
+
+    {
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE workspaces (
+                    id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    schema_version INTEGER NOT NULL DEFAULT 0,
+                    revision INTEGER NOT NULL DEFAULT 1,
+                    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+                );",
+            )
+            .unwrap();
+        connection
+            .execute(
+                "INSERT INTO workspaces (id, name, payload, schema_version, revision)
+                 VALUES (?1, ?2, ?3, 3, 1)",
+                params![DEFAULT_WORKSPACE_ID, "v3", payload],
+            )
+            .unwrap();
+    }
+
+    let service = WorkspaceService::with_sqlite(&path).unwrap();
+    let loaded = service.get(DEFAULT_WORKSPACE_ID).unwrap();
+    let institution = &loaded.workspace.institution;
+    let kind = crate::institution::model::SpaceKind::Aula;
+    assert_eq!(institution.space("a101").unwrap().kind, kind);
+    assert_eq!(
+        institution.space("lab").unwrap().kind,
+        crate::institution::model::SpaceKind::SalonComputo
+    );
+    assert_eq!(
+        institution.space("taller").unwrap().kind,
+        crate::institution::model::SpaceKind::TallerDibujo
+    );
+    assert_eq!(
+        institution.subject("prog-1").unwrap().required_kind,
+        crate::institution::model::SpaceKind::SalonComputo
+    );
+    assert_eq!(
+        institution.group("dibujo-1-G1").unwrap().required_kind,
+        crate::institution::model::SpaceKind::TallerDibujo
+    );
+    let report = crate::institution::validation::Validator::validate_plan(
+        institution,
+        &loaded.workspace.plan,
+    );
+    assert!(report.is_valid(), "{report:?}");
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
 fn sqlite_carga_payload_v1_con_envelope() {
     let path = temp_database_path();
     let value = legacy_v1_workspace_value();

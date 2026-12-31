@@ -1,9 +1,8 @@
-use std::collections::BTreeSet;
-
 use crate::institution::error::ModelError;
 
 use super::identity::non_empty_id;
 use super::session_policy::SessionPolicy;
+use super::space_kind::SpaceKind;
 
 /// Grupo ofertado de una materia: la unidad programable y exportable de la oferta.
 ///
@@ -19,7 +18,7 @@ pub struct Group {
     pub weekly_periods: u32,
     pub teacher_id: Option<String>,
     #[serde(default)]
-    pub required_tags: BTreeSet<String>,
+    pub required_kind: SpaceKind,
     /// Excepción explícita al patrón institucional de sesiones.
     pub session_layout_override: Option<Vec<u32>>,
     /// Excepción explícita a la regla de días distintos para cargas > 3.
@@ -35,7 +34,7 @@ impl Group {
         students: u32,
         weekly_periods: u32,
         teacher_id: Option<String>,
-        required_tags: impl IntoIterator<Item = impl Into<String>>,
+        required_kind: SpaceKind,
     ) -> Result<Self, ModelError> {
         let id = non_empty_id("group", id)?;
 
@@ -46,7 +45,7 @@ impl Group {
             students,
             weekly_periods,
             teacher_id,
-            required_tags: required_tags.into_iter().map(Into::into).collect(),
+            required_kind,
             session_layout_override: None,
             allow_same_day_sessions: false,
             exception_reason: None,

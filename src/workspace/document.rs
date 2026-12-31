@@ -1,5 +1,7 @@
-use serde_json::{Map, Value, json};
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
+
+use crate::institution::model::SpaceKind;
 
 use super::error::WorkspaceError;
 use super::model::Workspace;
@@ -11,7 +13,8 @@ use super::model::Workspace;
 /// v2: modelo ULSA de oferta: demanda por materia+turno, grupos de oferta y
 ///     reglas de sesión fijas (sin estructura académica ni política configurable).
 /// v3: plano espacial en cuadrícula de celdas (sin canvas geométrico).
-pub const CURRENT_SCHEMA_VERSION: u32 = 3;
+/// v4: tipo de espacio cerrado (`SpaceKind`) en lugar de tags libres.
+pub const CURRENT_SCHEMA_VERSION: u32 = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -67,9 +70,14 @@ pub fn decode_workspace_document(
     }
     // v<3 usaba un canvas en unidades arbitrarias: se descarta el layout
     // anterior y los espacios quedan sin ubicar en la cuadrícula.
-    if let Some(workspace) = workspace_value.as_object_mut() {
+    if schema_version < 3
+        && let Some(workspace) = workspace_value.as_object_mut()
+    {
         workspace.remove("spatial_layout");
         workspace.remove("spatialLayout");
+    }
+    if schema_version < 4 {
+        migrate_space_kinds(&mut workspace_value)?;
     }
     serde_json::from_value(workspace_value)
         .map_err(|error| WorkspaceError::Storage(format!("migración inválida: {error}")))
@@ -227,4 +235,112 @@ fn migrate_legacy_workspace(mut workspace: Value) -> Result<Value, WorkspaceErro
     }
 
     Ok(workspace)
+}
+
+/// Migración v<4 → v4: convierte los tags libres en un único `SpaceKind`.
+///
+/// Los tags que no representan un tipo de espacio (por ejemplo `proyector`)
+/// se descartan. Si no se reconoce ningún tipo se usa `Aula`.
+fn migrate_space_kinds(workspace: &mut Value) -> Result<(), WorkspaceError> {
+    let Some(institution) = workspace.get_mut("institution").and_then(Value::as_object_mut) else {
+        return Err(WorkspaceError::Storage(
+            "el workspace legacy no contiene institution".to_string(),
+        ));
+    };
+
+    if let Some(spaces) = institution.get_mut("spaces").and_then(Value::as_array_mut) {
+        for space in spaces {
+            let Some(object) = space.as_object_mut() else {
+                continue;
+            };
+            let kind = match object.remove("tags") {
+                Some(tags) => legacy_tags_to_kind(&tags),
+                None => object
+                    .get("kind")
+                    .and_then(Value::as_str)
+                    .and_then(|raw| SpaceKind::parse(raw).ok())
+                    .unwrap_or_default(),
+            };
+            object.insert("kind".to_string(), json!(kind.slug()));
+        }
+    }
+
+    for collection in ["subjects", "groups"] {
+        if let Some(items) = institution
+            .get_mut(collection)
+            .and_then(Value::as_array_mut)
+        {
+            for item in items {
+                let Some(object) = item.as_object_mut() else {
+                    continue;
+                };
+                let kind = match object.remove("required_tags") {
+                    Some(tags) => legacy_tags_to_kind(&tags),
+                    None => object
+                        .get("required_kind")
+                        .and_then(Value::as_str)
+                        .and_then(|raw| SpaceKind::parse(raw).ok())
+                        .unwrap_or_default(),
+                };
+                object.insert("required_kind".to_string(), json!(kind.slug()));
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn legacy_tags_to_kind(tags: &Value) -> SpaceKind {
+    let values: Vec<String> = tags
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+
+    if let Some(kind) = values
+        .iter()
+        .find_map(|tag| SpaceKind::parse(tag).ok())
+    {
+        return kind;
+    }
+
+    let normalized: Vec<String> = values
+        .iter()
+        .map(|tag| {
+            tag.trim()
+                .to_lowercase()
+                .chars()
+                .map(|ch| match ch {
+                    'á' | 'à' | 'ä' | 'â' | 'ã' => 'a',
+                    'é' | 'è' | 'ë' | 'ê' => 'e',
+                    'í' | 'ì' | 'ï' | 'î' => 'i',
+                    'ó' | 'ò' | 'ö' | 'ô' | 'õ' => 'o',
+                    'ú' | 'ù' | 'ü' | 'û' => 'u',
+                    'ñ' => 'n',
+                    other => other,
+                })
+                .collect::<String>()
+        })
+        .collect();
+
+    if normalized.iter().any(|tag| tag.contains("dibujo")) {
+        SpaceKind::TallerDibujo
+    } else if normalized.iter().any(|tag| tag.contains("robotica")) {
+        SpaceKind::LaboratorioRobotica
+    } else if normalized.iter().any(|tag| tag.contains("electromecan")) {
+        SpaceKind::TallerElectromecanica
+    } else if normalized.iter().any(|tag| tag.contains("electronica")) {
+        SpaceKind::LaboratorioElectronica
+    } else if normalized
+        .iter()
+        .any(|tag| tag.contains("comput") || tag == "lab" || tag.contains("laboratorio"))
+    {
+        SpaceKind::SalonComputo
+    } else if normalized.iter().any(|tag| tag.contains("taller")) {
+        SpaceKind::TallerElectromecanica
+    } else {
+        SpaceKind::Aula
+    }
 }

@@ -1,12 +1,12 @@
-use timetabling::institution::{Demand, Group, Institution, ModelError};
+use timetabling::institution::{Demand, Group, Institution, ModelError, SpaceKind};
 use timetabling::temporal::Weekday;
 
-use super::support::{at, base_week, tags};
+use super::support::{at, base_week};
 
 #[test]
 fn limites_del_modelo_rechazan_parametros_invalidos() {
     let unsupported_group =
-        Group::new("bad", "mate", "Diurno", 20, 0, None, tags(&["aula"])).unwrap();
+        Group::new("bad", "mate", "Diurno", 20, 0, None, SpaceKind::Aula).unwrap();
     let unsupported_errors = Institution::builder(base_week())
         .group(unsupported_group)
         .build()
@@ -27,7 +27,7 @@ fn limites_del_modelo_rechazan_parametros_invalidos() {
 
     let result = Institution::builder(base_week())
         .demand(Demand::new("missing", "Diurno", 0))
-        .group(Group::new("ghost", "missing", "Diurno", 20, 2, None, tags(&[])).unwrap())
+        .group(Group::new("ghost", "missing", "Diurno", 20, 2, None, SpaceKind::Aula).unwrap())
         .build();
     let errors = result.unwrap_err();
 

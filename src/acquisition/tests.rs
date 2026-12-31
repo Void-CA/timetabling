@@ -215,9 +215,9 @@ fn importa_xlsx_y_elige_hoja_datos() {
 }
 
 #[test]
-fn espacios_normaliza_etiquetas_y_valida_capacidad() {
+fn espacios_valida_tipo_y_capacidad() {
     let workspace = blank_workspace();
-    let csv = "Código,Nombre,Capacidad,Tipo,Características,Observaciones\nA101,Aula 101,40,Aula,Proyector; Cómputo,ignorar\nLAB-01,Lab de cómputo,35,Laboratorio,,\n";
+    let csv = "Código,Nombre,Capacidad,Tipo,Observaciones\nA101,Aula 101,40,Aula,ignorar\nLAB-01,Lab de cómputo,35,Salón de Cómputo,\n";
 
     let outcome = run_dataset_import(
         &workspace,
@@ -234,20 +234,11 @@ fn espacios_normaliza_etiquetas_y_valida_capacidad() {
 
     let a101 = outcome.workspace.institution.space("A101").unwrap();
     assert_eq!(a101.capacity, 40);
-    assert_eq!(
-        a101.tags,
-        ["aula", "computo", "proyector"]
-            .into_iter()
-            .map(String::from)
-            .collect()
-    );
+    assert_eq!(a101.kind, crate::institution::model::SpaceKind::Aula);
     let lab = outcome.workspace.institution.space("LAB-01").unwrap();
-    assert_eq!(
-        lab.tags,
-        ["laboratorio"].into_iter().map(String::from).collect()
-    );
+    assert_eq!(lab.kind, crate::institution::model::SpaceKind::SalonComputo);
 
-    let invalid = "Código,Nombre,Capacidad\nA101,Aula 101,0\n,Bloque sin código,20\nA101,Repetida,20\nB2,Bloque,cuarenta\n";
+    let invalid = "Código,Nombre,Capacidad,Tipo\nA101,Aula 101,0,Aula\n,Bloque sin código,20,Aula\nA101,Repetida,20,Aula\nB2,Bloque,cuarenta,Aula\n";
     let failed = run_dataset_import(
         &workspace,
         "spaces",
@@ -277,6 +268,20 @@ fn espacios_normaliza_etiquetas_y_valida_capacidad() {
             && issue.column.as_deref() == Some("Capacidad")
             && issue.message.contains("número entero")
     }));
+
+    let bad_kind = "Código,Nombre,Capacidad,Tipo\nA1,Aula 1,20,Aula mágica\n";
+    let failed = run_dataset_import(
+        &workspace,
+        "spaces",
+        input(bad_kind.as_bytes(), Some("espacios.csv"), None),
+    )
+    .unwrap();
+    assert!(failed.errors.iter().any(|issue| {
+        issue.row == Some(2)
+            && issue.column.as_deref() == Some("Tipo")
+            && issue.message.contains("tipo de espacio inválido")
+    }));
+    assert_eq!(failed.changes.len(), 0);
 }
 
 #[test]

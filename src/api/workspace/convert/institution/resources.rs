@@ -7,7 +7,7 @@ use crate::api::workspace::dto::{SpaceDto, TeacherDto};
 
 pub(crate) fn space_from_dto(dto: SpaceDto) -> Result<Space, ApiError> {
     let availability = availability_from_dto(dto.availability)?;
-    Space::new(dto.id, dto.name, dto.capacity, dto.tags, availability).map_err(model_error_to_api)
+    Space::new(dto.id, dto.name, dto.capacity, dto.kind, availability).map_err(model_error_to_api)
 }
 
 pub(crate) fn teacher_from_dto(dto: TeacherDto) -> Result<Teacher, ApiError> {
@@ -27,7 +27,7 @@ pub(crate) fn space_to_dto(space: &Space) -> SpaceDto {
         id: space.id.clone(),
         name: space.name.clone(),
         capacity: space.capacity,
-        tags: space.tags.iter().cloned().collect(),
+        kind: space.kind,
         availability: availability_to_dto(space.availability.as_deref()),
     }
 }

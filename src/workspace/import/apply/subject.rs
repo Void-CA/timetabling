@@ -5,7 +5,7 @@ use crate::workspace::generation::{ChangeAction, ProjectedChange};
 use crate::workspace::model::Workspace;
 use crate::workspace::provenance::{ProvenanceKey, ProvenanceRecord};
 
-use super::super::cells::{cell, parse_list, parse_u32};
+use super::super::cells::{cell, parse_space_kind, parse_u32};
 use super::super::issue::model_issue;
 use super::super::options::ImportIssue;
 
@@ -19,13 +19,16 @@ pub(crate) fn apply_subject(
         cell(columns, fields, "weekly_periods"),
         "weekly_periods",
     )?;
-    let required_tags = parse_list(cell(columns, fields, "required_tags"));
+    let required_kind = parse_space_kind(
+        cell(columns, fields, "required_kind"),
+        "required_kind",
+    )?;
     let subject = Subject::new(
         cell(columns, fields, "id"),
         cell(columns, fields, "name"),
         cell(columns, fields, "area_id"),
         weekly_periods,
-        required_tags,
+        required_kind,
     )
     .map_err(model_issue)?;
     let collection = &mut workspace.institution.subjects;
