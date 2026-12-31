@@ -9,6 +9,7 @@ use crate::api::workspace::dto::InstitutionDto;
 pub(crate) fn institution_to_dto(institution: &Institution) -> InstitutionDto {
     InstitutionDto {
         calendar: calendar_to_dto(&institution.calendar),
+        offer_term: institution.offer_term,
         max_group_size: institution.max_group_size,
         areas: institution.areas.iter().map(area_to_dto).collect(),
         subjects: institution.subjects.iter().map(subject_to_dto).collect(),

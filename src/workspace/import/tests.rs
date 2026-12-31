@@ -66,7 +66,7 @@ fn importa_tabla_con_preview_provenance_y_errores() {
         &ImportOptions::new(
             ImportTarget::Demands,
             "csv",
-            "subject_id,shift,students\nmate,Sabatino,18",
+            "subject_id,year,shift,students\nmate,1,Sabatino,18",
         ),
     );
     assert!(
@@ -79,7 +79,7 @@ fn importa_tabla_con_preview_provenance_y_errores() {
         demand_outcome
             .workspace
             .institution
-            .demand("mate", "Sabatino")
+            .demand("mate", 1, "Sabatino")
             .unwrap()
             .students,
         18

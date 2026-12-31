@@ -32,16 +32,6 @@ impl fmt::Display for ModelError {
             Self::EmptyProgramPlan { program_id } => {
                 write!(f, "la carrera '{program_id}' no indica nombre de plan")
             }
-            Self::EmptyProgramTermLabel { program_id } => {
-                write!(f, "la carrera '{program_id}' no indica etiqueta de período")
-            }
-            Self::InvalidProgramTermCount {
-                program_id,
-                term_count,
-            } => write!(
-                f,
-                "la carrera '{program_id}' debe tener al menos un nivel en su plan (actual: {term_count})"
-            ),
             Self::UnknownCurriculumProgram {
                 program_id,
                 subject_id,
@@ -63,14 +53,22 @@ impl fmt::Display for ModelError {
                 f,
                 "la carrera '{program_id}' contiene la materia '{subject_id}' más de una vez"
             ),
-            Self::InvalidCurriculumLevel {
+            Self::InvalidCurriculumYear {
                 program_id,
                 subject_id,
-                level,
-                term_count,
+                year,
             } => write!(
                 f,
-                "la materia '{subject_id}' de la carrera '{program_id}' tiene nivel {level} fuera de 1..={term_count}"
+                "la materia '{subject_id}' de la carrera '{program_id}' tiene año inválido {year} (debe ser 1..=5)"
+            ),
+            Self::InvalidCurriculumTerm {
+                program_id,
+                subject_id,
+                year,
+                term,
+            } => write!(
+                f,
+                "la materia '{subject_id}' de la carrera '{program_id}' tiene un cuatrimestre inválido ({term}) para el año {year} (años 1–4: 1..=3; año 5: solo 1)"
             ),
             Self::UnknownPrerequisite {
                 program_id,
@@ -103,6 +101,10 @@ impl fmt::Display for ModelError {
             Self::ZeroSpaceCapacity { space_id } => {
                 write!(f, "el espacio '{space_id}' tiene capacidad cero")
             }
+            Self::InvalidOfferTerm { offer_term } => write!(
+                f,
+                "el cuatrimestre de la oferta debe ser 1, 2 o 3 (recibido {offer_term})"
+            ),
             Self::InvalidMaxGroupSize => {
                 write!(f, "el tamaño máximo de grupo debe ser mayor que cero")
             }
@@ -120,9 +122,21 @@ impl fmt::Display for ModelError {
             Self::EmptyDemandShift { subject_id } => {
                 write!(f, "la demanda de la materia '{subject_id}' no indica turno")
             }
-            Self::DuplicateDemand { subject_id, shift } => write!(
+            Self::InvalidDemandYear {
+                subject_id,
+                year,
+                shift,
+            } => write!(
                 f,
-                "la demanda de la materia '{subject_id}' repite el turno '{shift}'"
+                "la demanda de la materia '{subject_id}' en turno '{shift}' tiene un año inválido: {year} (debe ser 1..=5)"
+            ),
+            Self::DuplicateDemand {
+                subject_id,
+                year,
+                shift,
+            } => write!(
+                f,
+                "la demanda de la materia '{subject_id}' repite el año {year} y turno '{shift}'"
             ),
             Self::InvalidDemandStudents { subject_id, shift } => write!(
                 f,
@@ -141,6 +155,10 @@ impl fmt::Display for ModelError {
             } => write!(
                 f,
                 "el grupo '{group_id}' referencia un docente desconocido '{teacher_id}'"
+            ),
+            Self::InvalidGroupYear { group_id, year } => write!(
+                f,
+                "el grupo '{group_id}' tiene un año inválido: {year} (debe ser 1..=5)"
             ),
             Self::EmptyGroupShift { group_id } => {
                 write!(f, "el grupo '{group_id}' no indica turno")

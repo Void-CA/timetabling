@@ -27,6 +27,7 @@ fn valida_override_de_seis_periodos_en_dos_sesiones_de_tres() {
     let extra = Group::new(
         "ingles-1",
         "mate",
+        1,
         "Diurno",
         20,
         6,

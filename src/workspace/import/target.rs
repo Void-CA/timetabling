@@ -47,11 +47,11 @@ impl ImportTarget {
         match self {
             Self::Areas => &["id", "name"],
             Self::Subjects => &["id", "name", "area_id", "weekly_periods"],
-            Self::Programs => &["id", "name", "plan_name", "term_label", "term_count"],
-            Self::Curriculum => &["program_id", "subject_id", "level"],
+            Self::Programs => &["id", "name", "plan_name"],
+            Self::Curriculum => &["program_id", "subject_id", "year", "term"],
             Self::Spaces => &["id", "name", "capacity", "kind"],
             Self::Teachers => &["id", "name", "areas", "max_weekly_periods"],
-            Self::Demands => &["subject_id", "shift", "students"],
+            Self::Demands => &["subject_id", "year", "shift", "students"],
             Self::Enrollments => &["group_id", "enrolled_students"],
             Self::Availability => &["resource_type", "code", "windows"],
         }

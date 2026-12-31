@@ -14,7 +14,7 @@ async fn catalogo_y_plantilla_de_conjuntos() {
     let (status, catalog) = request(&app, Method::GET, "/import/datasets", None).await;
     assert_eq!(status, StatusCode::OK, "{catalog}");
     let datasets = catalog["datasets"].as_array().unwrap();
-    assert_eq!(datasets.len(), 8);
+    assert_eq!(datasets.len(), 7);
     let subjects = datasets
         .iter()
         .find(|dataset| dataset["id"] == "subjects")
@@ -292,7 +292,7 @@ async fn importa_demanda_por_materia_y_turno() {
         .find(|demand| demand["subjectId"] == "mate-1" && demand["shift"] == "Sabatino")
         .unwrap();
     assert_eq!(sabatino["students"], 20);
-    assert!(applied["workspace"]["provenance"]["demand:mate-1:Sabatino"].is_object());
+    assert!(applied["workspace"]["provenance"]["demand:mate-1:1:Sabatino"].is_object());
 }
 
 #[tokio::test]
@@ -334,7 +334,7 @@ async fn importa_inscripcion_real_y_detecta_ajustes() {
     let app = router();
     let original = get_workspace(&app).await;
     let revision = original["revision"].as_i64().unwrap();
-    let csv = "Grupo,Inscriptos\nmate-1-G1,35\nprog-1-G1,12\n";
+    let csv = "Grupo,Inscriptos\nmate-1-A1-G1,35\nprog-1-A1-G1,12\n";
     let uri = format!(
         "/workspace/dataset-imports/enrollments?expectedRevision={revision}&dryRun=false&fileName=inscripcion.csv"
     );
@@ -354,12 +354,12 @@ async fn importa_inscripcion_real_y_detecta_ajustes() {
         .unwrap();
     let mate = groups
         .iter()
-        .find(|group| group["id"] == "mate-1-G1")
+        .find(|group| group["id"] == "mate-1-A1-G1")
         .unwrap();
     assert_eq!(mate["enrolledStudents"], 35);
     let prog = groups
         .iter()
-        .find(|group| group["id"] == "prog-1-G1")
+        .find(|group| group["id"] == "prog-1-A1-G1")
         .unwrap();
     assert_eq!(prog["enrolledStudents"], 12);
 
@@ -368,12 +368,12 @@ async fn importa_inscripcion_real_y_detecta_ajustes() {
         .unwrap();
     let mate_occ = occupancy
         .iter()
-        .find(|item| item["groupId"] == "mate-1-G1")
+        .find(|item| item["groupId"] == "mate-1-A1-G1")
         .unwrap();
     assert_eq!(mate_occ["status"], "overCapacity");
     let prog_occ = occupancy
         .iter()
-        .find(|item| item["groupId"] == "prog-1-G1")
+        .find(|item| item["groupId"] == "prog-1-A1-G1")
         .unwrap();
     assert_eq!(prog_occ["status"], "underCapacity");
 }
@@ -416,45 +416,4 @@ async fn importa_disponibilidad_de_docentes_y_espacios() {
         .find(|space| space["id"] == "a101")
         .unwrap();
     assert!(space["availability"].is_null());
-}
-
-#[tokio::test]
-async fn importa_materias_y_demanda_en_una_sola_planilla() {
-    let app = router();
-    let (status, blank) = request(&app, Method::POST, "/workspace/blank", None).await;
-    assert_eq!(status, StatusCode::OK);
-    let revision = blank["revision"].as_i64().unwrap();
-    let csv = "Código materia,Nombre,Área,Períodos semanales,Tipo de espacio,Turno,Estudiantes\nmate-1,Matemática I,Matemática,4,Aula,Diurno,58\nmate-1,Matemática I,Matemática,4,Aula,Sabatino,24\nprog-1,Programación I,Computación,3,Salón de Cómputo,Diurno,45\n";
-    let uri = format!(
-        "/workspace/dataset-imports/planning?expectedRevision={revision}&dryRun=false&fileName=planificacion.csv"
-    );
-    let (status, _, bytes) = request_raw(
-        &app,
-        Method::POST,
-        &uri,
-        "text/csv",
-        csv.as_bytes().to_vec(),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK);
-    let applied: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-    assert_eq!(applied["applied"], true, "{applied}");
-    let institution = &applied["workspace"]["parameters"]["institution"];
-    assert_eq!(institution["subjects"].as_array().unwrap().len(), 2);
-    assert_eq!(institution["demands"].as_array().unwrap().len(), 3);
-    assert_eq!(institution["areas"].as_array().unwrap().len(), 2);
-    let mate_sabatino = institution["demands"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|demand| demand["subjectId"] == "mate-1" && demand["shift"] == "Sabatino")
-        .unwrap();
-    assert_eq!(mate_sabatino["students"], 24);
-    let prog = institution["subjects"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|subject| subject["id"] == "prog-1")
-        .unwrap();
-    assert_eq!(prog["requiredKind"], "salon-computo");
 }

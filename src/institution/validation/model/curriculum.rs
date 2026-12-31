@@ -1,7 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::institution::error::ModelError;
-use crate::institution::model::{CurriculumEntry, Institution, Program};
+use crate::institution::model::{
+    CurriculumEntry, Institution, PROGRAM_YEARS, Program, valid_curriculum_placement,
+};
 
 pub(super) fn validate_curriculum(institution: &Institution, errors: &mut Vec<ModelError>) {
     let subject_ids: BTreeSet<&str> = institution
@@ -19,17 +21,6 @@ pub(super) fn validate_curriculum(institution: &Institution, errors: &mut Vec<Mo
         if program.plan_name.trim().is_empty() {
             errors.push(ModelError::EmptyProgramPlan {
                 program_id: program.id.clone(),
-            });
-        }
-        if program.term_label.trim().is_empty() {
-            errors.push(ModelError::EmptyProgramTermLabel {
-                program_id: program.id.clone(),
-            });
-        }
-        if program.term_count == 0 {
-            errors.push(ModelError::InvalidProgramTermCount {
-                program_id: program.id.clone(),
-                term_count: program.term_count,
             });
         }
     }
@@ -53,18 +44,24 @@ pub(super) fn validate_curriculum(institution: &Institution, errors: &mut Vec<Mo
             });
         }
 
-        if let Some(program) = programs.get(entry.program_id.as_str()) {
+        if programs.contains_key(entry.program_id.as_str()) {
             plan_subjects
                 .entry(entry.program_id.as_str())
                 .or_default()
                 .insert(entry.subject_id.as_str());
 
-            if entry.level == 0 || entry.level > program.term_count {
-                errors.push(ModelError::InvalidCurriculumLevel {
+            if entry.year == 0 || entry.year > PROGRAM_YEARS {
+                errors.push(ModelError::InvalidCurriculumYear {
                     program_id: entry.program_id.clone(),
                     subject_id: entry.subject_id.clone(),
-                    level: entry.level,
-                    term_count: program.term_count,
+                    year: entry.year,
+                });
+            } else if !valid_curriculum_placement(entry.year, entry.term) {
+                errors.push(ModelError::InvalidCurriculumTerm {
+                    program_id: entry.program_id.clone(),
+                    subject_id: entry.subject_id.clone(),
+                    year: entry.year,
+                    term: entry.term,
                 });
             }
         } else {

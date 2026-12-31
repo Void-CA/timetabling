@@ -54,8 +54,8 @@ export function ExportStep({ onBack }: ExportStepProps) {
         <div className="grid gap-1">
           <h3 className="text-base font-semibold tracking-tight text-ink">Exportar oferta</h3>
           <p className="text-xs leading-relaxed text-ink-muted">
-            La planilla contiene una fila por sesión con materia, grupo, turno, docente, día,
-            horario, aula y cupo.
+            La planilla contiene una fila por sesión con materia, carrera(s), año, cuatrimestre,
+            grupo, turno, docente, día, horario, aula y cupo.
           </p>
         </div>
 
@@ -152,9 +152,9 @@ export function ExportStep({ onBack }: ExportStepProps) {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => navigate({ page: "config", tab: "data" })}
+              onClick={() => navigate({ page: "offer", step: "demand" })}
             >
-              Preparar nuevo período
+              Revisar demanda
             </Button>
           </div>
         </div>

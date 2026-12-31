@@ -549,7 +549,7 @@ mod tests {
         assert!(preview.warnings.is_empty(), "{:?}", preview.warnings);
         let prog_teacher = next
             .institution
-            .group("prog-1-G1")
+            .group("prog-1-A1-G1")
             .unwrap()
             .teacher_id
             .as_deref();
@@ -558,7 +558,7 @@ mod tests {
             next.plan
                 .assignments()
                 .iter()
-                .filter(|assignment| assignment.group_id == "prog-1-G1")
+                .filter(|assignment| assignment.group_id == "prog-1-A1-G1")
                 .all(|assignment| Some(assignment.teacher_id.as_str()) == prog_teacher)
         );
     }
@@ -571,7 +571,7 @@ mod tests {
             .institution
             .groups
             .iter_mut()
-            .find(|group| group.id == "prog-1-G1")
+            .find(|group| group.id == "prog-1-A1-G1")
             .unwrap();
         group.required_kind = crate::institution::model::SpaceKind::LaboratorioRobotica;
 
@@ -587,7 +587,7 @@ mod tests {
                 .plan
                 .assignments()
                 .iter()
-                .any(|assignment| assignment.group_id == "prog-1-G1")
+                .any(|assignment| assignment.group_id == "prog-1-A1-G1")
         );
     }
 
@@ -608,14 +608,14 @@ mod tests {
             preview
                 .warnings
                 .iter()
-                .any(|warning| warning.contains("ingles-1-G1"))
+                .any(|warning| warning.contains("ingles-1-A1-G1"))
         );
         assert!(
             !next
                 .plan
                 .assignments()
                 .iter()
-                .any(|assignment| assignment.group_id == "ingles-1-G1")
+                .any(|assignment| assignment.group_id == "ingles-1-A1-G1")
         );
     }
 }

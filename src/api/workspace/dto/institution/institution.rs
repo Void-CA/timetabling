@@ -9,6 +9,8 @@ use super::{
 #[serde(rename_all = "camelCase")]
 pub struct InstitutionDto {
     pub calendar: CalendarDto,
+    #[serde(default = "default_offer_term")]
+    pub offer_term: u32,
     #[serde(default = "default_max_group_size")]
     pub max_group_size: u32,
     #[serde(default)]
@@ -27,6 +29,10 @@ pub struct InstitutionDto {
     pub demands: Vec<DemandDto>,
     #[serde(default)]
     pub groups: Vec<GroupDto>,
+}
+
+fn default_offer_term() -> u32 {
+    1
 }
 
 fn default_max_group_size() -> u32 {

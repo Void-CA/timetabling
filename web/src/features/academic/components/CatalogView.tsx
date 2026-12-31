@@ -14,9 +14,11 @@ import type { AreaDto, SubjectDto } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
 import { addAreaForSubject, makeArea, termTitle } from "../curriculum";
 import { AreaPicker } from "./AreaPicker";
+import { DatasetImportCard } from "../../offer/components/DatasetImportCard";
 
 export function CatalogView() {
   const { workspace, updateInstitution } = useWorkspace();
+  const [showImport, setShowImport] = useState(false);
   if (!workspace) return null;
   const { institution } = workspace.parameters;
 
@@ -43,19 +45,26 @@ export function CatalogView() {
   return (
     <div className="grid gap-4">
       <section className={cx(panelClass, "min-w-0 p-5 sm:p-6")}>
-        <div className="mb-4 grid gap-1">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-600">
-            Catálogo académico
-          </span>
-          <h2 className="text-lg font-semibold tracking-tight text-ink">
-            Materias y áreas
-          </h2>
-          <p className="max-w-2xl text-xs leading-relaxed text-ink-muted">
-            Las materias son un catálogo único compartido entre carreras. Cada una pertenece a un
-            área que agrupa la oferta y habilita docentes. El nivel y los prerrequisitos se
-            definen en la malla curricular de cada carrera.
-          </p>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="grid max-w-2xl gap-1">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-600">
+              Catálogo académico
+            </span>
+            <h2 className="text-lg font-semibold tracking-tight text-ink">
+              Materias y áreas
+            </h2>
+            <p className="text-xs leading-relaxed text-ink-muted">
+              Las materias son un catálogo único compartido entre carreras. Cada una pertenece a un
+              área que agrupa la oferta y habilita docentes. El año, cuatrimestre y prerrequisitos
+              se definen en la malla curricular de cada carrera.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setShowImport((value) => !value)}>
+            {showImport ? "Ocultar importación" : "Importar materias"}
+          </Button>
         </div>
+
+        {showImport ? <DatasetImportCard datasetId="subjects" className="mb-4" /> : null}
 
         {institution.areas.length === 0 ? (
           <div className="grid gap-2 rounded-xl border border-dashed border-line bg-surface-soft p-6 text-center">
@@ -175,8 +184,8 @@ export function CatalogView() {
                       title="Dónde se cursa"
                       meta={
                         entries.length === 0
-                          ? "sin planes"
-                          : `${entries.length} plan${entries.length === 1 ? "" : "es"}`
+                          ? "sin carreras"
+                          : `${entries.length} carrera${entries.length === 1 ? "" : "s"}`
                       }
                       level="subsection"
                     />
@@ -202,7 +211,7 @@ export function CatalogView() {
                                 {program?.name ?? entry.programId}
                               </span>
                               <span className="text-[11px] text-ink-faint">
-                                {termTitle(program?.termLabel ?? "Período", entry.level)}
+                                {termTitle(entry.year, entry.term)}
                                 {entry.prerequisites.length > 0
                                   ? ` · ${entry.prerequisites.length} prerrequisito${entry.prerequisites.length === 1 ? "" : "s"}`
                                   : ""}

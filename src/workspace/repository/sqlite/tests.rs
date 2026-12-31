@@ -290,7 +290,7 @@ fn sqlite_migra_payload_legacy_de_forma_reproducible() {
         first
             .workspace
             .institution
-            .demand("mate-1", "Diurno")
+            .demand("mate-1", 1, "Diurno")
             .unwrap()
             .students,
         32
@@ -407,11 +407,11 @@ fn sqlite_migra_v3_tags_libres_al_enum_de_tipo_de_espacio() {
             let object = item.as_object_mut().unwrap();
             object.remove("required_kind");
             let tags = match object.get("id").and_then(|id| id.as_str()).unwrap() {
-                "mate-1" | "mate-1-G1" | "ingles-1" | "ingles-1-G1" => {
+                "mate-1" | "mate-1-A1-G1" | "ingles-1" | "ingles-1-A1-G1" => {
                     serde_json::json!(["aula"])
                 }
-                "prog-1" | "prog-1-G1" => serde_json::json!(["lab", "computo"]),
-                "dibujo-1" | "dibujo-1-G1" => serde_json::json!(["taller", "dibujo"]),
+                "prog-1" | "prog-1-A1-G1" => serde_json::json!(["lab", "computo"]),
+                "dibujo-1" | "dibujo-1-A1-G1" => serde_json::json!(["taller", "dibujo"]),
                 _ => serde_json::json!([]),
             };
             object.insert("required_tags".to_string(), tags);
@@ -466,7 +466,7 @@ fn sqlite_migra_v3_tags_libres_al_enum_de_tipo_de_espacio() {
         crate::institution::model::SpaceKind::SalonComputo
     );
     assert_eq!(
-        institution.group("dibujo-1-G1").unwrap().required_kind,
+        institution.group("dibujo-1-A1-G1").unwrap().required_kind,
         crate::institution::model::SpaceKind::TallerDibujo
     );
     let report = crate::institution::validation::Validator::validate_plan(

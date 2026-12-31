@@ -5,7 +5,7 @@ use crate::workspace::generation::{ChangeAction, ProjectedChange};
 use crate::workspace::model::Workspace;
 use crate::workspace::provenance::{ProvenanceKey, ProvenanceRecord};
 
-use super::super::cells::{cell, parse_u32};
+use super::super::cells::cell;
 use super::super::issue::model_issue;
 use super::super::options::ImportIssue;
 
@@ -15,13 +15,10 @@ pub(crate) fn apply_program(
     columns: &BTreeMap<String, usize>,
     record: &ProvenanceRecord,
 ) -> Result<Vec<ProjectedChange>, ImportIssue> {
-    let term_count = parse_u32(cell(columns, fields, "term_count"), "term_count")?;
     let program = Program::new(
         cell(columns, fields, "id"),
         cell(columns, fields, "name"),
         cell(columns, fields, "plan_name"),
-        cell(columns, fields, "term_label"),
-        term_count,
     )
     .map_err(model_issue)?;
     let collection = &mut workspace.institution.programs;

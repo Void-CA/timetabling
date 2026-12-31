@@ -124,6 +124,7 @@ export interface TemporalDayViewDto {
 
 export interface InstitutionDto {
   calendar: CalendarDto;
+  offerTerm: number;
   maxGroupSize: number;
   areas: AreaDto[];
   subjects: SubjectDto[];
@@ -185,19 +186,19 @@ export interface ProgramDto {
   id: string;
   name: string;
   planName: string;
-  termLabel: string;
-  termCount: number;
 }
 
 export interface CurriculumEntryDto {
   programId: string;
   subjectId: string;
-  level: number;
+  year: number;
+  term: number;
   prerequisites: string[];
 }
 
 export interface DemandDto {
   subjectId: string;
+  year: number;
   shift: string;
   students: number;
 }
@@ -205,6 +206,7 @@ export interface DemandDto {
 export interface GroupDto {
   id: string;
   subjectId: string;
+  year: number;
   shift: string;
   students: number;
   weeklyPeriods: number;

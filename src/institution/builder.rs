@@ -2,7 +2,7 @@ use crate::temporal::WeekCalendar;
 
 use super::model::{
     Area, CurriculumEntry, Demand, Group, Institution, Program, Space, Subject, Teacher,
-    default_max_group_size,
+    default_max_group_size, default_offer_term,
 };
 use super::validation::{ModelError, Validator};
 
@@ -12,6 +12,7 @@ use super::validation::{ModelError, Validator};
 #[derive(Debug, Clone)]
 pub struct InstitutionBuilder {
     calendar: WeekCalendar,
+    offer_term: u32,
     max_group_size: u32,
     areas: Vec<Area>,
     subjects: Vec<Subject>,
@@ -27,6 +28,7 @@ impl InstitutionBuilder {
     pub fn new(calendar: WeekCalendar) -> Self {
         Self {
             calendar,
+            offer_term: default_offer_term(),
             max_group_size: default_max_group_size(),
             areas: Vec::new(),
             subjects: Vec::new(),
@@ -37,6 +39,11 @@ impl InstitutionBuilder {
             demands: Vec::new(),
             groups: Vec::new(),
         }
+    }
+
+    pub fn offer_term(mut self, offer_term: u32) -> Self {
+        self.offer_term = offer_term;
+        self
     }
 
     pub fn max_group_size(mut self, max_group_size: u32) -> Self {
@@ -87,6 +94,7 @@ impl InstitutionBuilder {
     pub fn build(self) -> Result<Institution, Vec<ModelError>> {
         let institution = Institution {
             calendar: self.calendar,
+            offer_term: self.offer_term,
             max_group_size: self.max_group_size,
             areas: self.areas,
             subjects: self.subjects,

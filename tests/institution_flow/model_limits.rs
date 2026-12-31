@@ -6,7 +6,7 @@ use super::support::{at, base_week};
 #[test]
 fn limites_del_modelo_rechazan_parametros_invalidos() {
     let unsupported_group =
-        Group::new("bad", "mate", "Diurno", 20, 0, None, SpaceKind::Aula).unwrap();
+        Group::new("bad", "mate", 1, "Diurno", 20, 0, None, SpaceKind::Aula).unwrap();
     let unsupported_errors = Institution::builder(base_week())
         .group(unsupported_group)
         .build()
@@ -26,8 +26,20 @@ fn limites_del_modelo_rechazan_parametros_invalidos() {
     assert!(zero_max.contains(&ModelError::InvalidMaxGroupSize));
 
     let result = Institution::builder(base_week())
-        .demand(Demand::new("missing", "Diurno", 0))
-        .group(Group::new("ghost", "missing", "Diurno", 20, 2, None, SpaceKind::Aula).unwrap())
+        .demand(Demand::new("missing", 1, "Diurno", 0))
+        .group(
+            Group::new(
+                "ghost",
+                "missing",
+                1,
+                "Diurno",
+                20,
+                2,
+                None,
+                SpaceKind::Aula,
+            )
+            .unwrap(),
+        )
         .build();
     let errors = result.unwrap_err();
 

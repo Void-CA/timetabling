@@ -1,49 +1,114 @@
-import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
-import { SPACE_KINDS } from "../../../workspace/spaceKinds";
-import type { SpaceKind } from "../../../workspace/types";
+import { useEffect, useState } from "react";
+import { ArrowRight, Plus, Trash2 } from "lucide-react";
+import { navigate } from "../../../app/routes";
+import { spaceKindLabel } from "../../../workspace/spaceKinds";
+import type { InstitutionDto } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
 import { Button } from "../../../ui/Button";
 import { ConfirmButton } from "../../../ui/ConfirmButton";
-import { NumberInput } from "../../../ui/NumberInput";
-import {
-  Field,
-  compactInputClass,
-  compactSelectClass,
-  inputClass,
-  selectClass,
-} from "../../../ui/Field";
+import { compactInputClass } from "../../../ui/Field";
 import { panelClass } from "../../../ui/Panel";
 import { cx } from "../../../ui/cx";
-import { DatasetImportCard } from "../components/DatasetImportCard";
 import { CommitInput } from "../components/CommitInput";
-import { resolveOrCreateArea } from "../../academic/curriculum";
+import { demandKey, demandRows, type DemandRow } from "../demand";
 
 interface OfferStepProps {
   onNext: () => void;
 }
 
+function StudentCountInput({
+  value,
+  onCommit,
+  ariaLabel,
+}: {
+  value: number | null;
+  onCommit: (value: number | null) => void;
+  ariaLabel: string;
+}) {
+  const [draft, setDraft] = useState(value === null ? "" : String(value));
+
+  useEffect(() => {
+    setDraft(value === null ? "" : String(value));
+  }, [value]);
+
+  const commit = () => {
+    const trimmed = draft.trim();
+    if (!trimmed) {
+      if (value !== null) onCommit(null);
+      return;
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isInteger(parsed) || parsed < 1) {
+      setDraft(value === null ? "" : String(value));
+      return;
+    }
+    if (parsed !== value) onCommit(parsed);
+  };
+
+  return (
+    <input
+      type="number"
+      min={1}
+      className={compactInputClass}
+      aria-label={ariaLabel}
+      placeholder="—"
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Escape") {
+          setDraft(value === null ? "" : String(value));
+          event.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
+
 export function DemandStep({ onNext }: OfferStepProps) {
   const { workspace, updateInstitution } = useWorkspace();
   const [error, setError] = useState<string | null>(null);
-  const [showImport, setShowImport] = useState(
-    () => (workspace?.parameters.institution.demands.length ?? 0) === 0,
-  );
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState({
-    code: "",
-    name: "",
-    area: "",
-    weeklyPeriods: 4,
-    requiredKind: "aula" as SpaceKind,
-    shift: "Diurno",
-    students: 30,
-  });
 
   if (!workspace) return null;
   const { institution } = workspace.parameters;
-
   const subjectById = new Map(institution.subjects.map((subject) => [subject.id, subject]));
+  const activeRows = demandRows(institution);
+  const activeKeys = new Set(activeRows.map((row) => demandKey(row.subjectId, row.year)));
+  const activeDemands = institution.demands.filter((demand) =>
+    activeKeys.has(demandKey(demand.subjectId, demand.year)),
+  );
+  const extraDemands = institution.demands
+    .map((demand, index) => ({ demand, index }))
+    .filter(({ demand }) => !activeKeys.has(demandKey(demand.subjectId, demand.year)));
+
+  const setDemands = (demands: InstitutionDto["demands"]) =>
+    updateInstitution({ ...institution, demands });
+
+  const validateDemand = (next: InstitutionDto["demands"], index: number): boolean => {
+    const demand = next[index];
+    if (!demand.shift.trim()) {
+      setError("El turno no puede estar vacío.");
+      return false;
+    }
+    if (demand.students < 1) {
+      setError("Los estudiantes deben ser mayores que cero.");
+      return false;
+    }
+    if (
+      next.some(
+        (other, otherIndex) =>
+          otherIndex !== index &&
+          other.subjectId === demand.subjectId &&
+          other.year === demand.year &&
+          other.shift.trim() === demand.shift.trim(),
+      )
+    ) {
+      setError("Ya hay una demanda para esa materia, año y turno.");
+      return false;
+    }
+    return true;
+  };
 
   const updateDemand = (
     index: number,
@@ -52,188 +117,83 @@ export function DemandStep({ onNext }: OfferStepProps) {
     const next = institution.demands.map((demand, current) =>
       current === index ? { ...demand, ...patch } : demand,
     );
-    const updated = { ...next[index], shift: next[index].shift.trim() };
-    next[index] = updated;
-
-    if (!updated.shift) {
-      setError("El turno no puede estar vacío.");
-      return false;
-    }
-    if (updated.students < 1) {
-      setError("Los estudiantes deben ser mayores que cero.");
-      return false;
-    }
-    if (
-      next.some(
-        (demand, current) =>
-          current !== index &&
-          demand.subjectId === updated.subjectId &&
-          demand.shift === updated.shift,
-      )
-    ) {
-      setError("Ya hay una demanda para esa materia en ese turno.");
-      return false;
-    }
-
+    next[index] = { ...next[index], shift: next[index].shift.trim() };
+    if (!validateDemand(next, index)) return false;
     setError(null);
-    updateInstitution({ ...institution, demands: next });
+    setDemands(next);
     return true;
   };
 
-  const updateSubject = (
-    subjectId: string,
-    patch: Partial<{ name: string; areaId: string; weeklyPeriods: number; requiredKind: SpaceKind }>,
-  ): boolean => {
-    const current = subjectById.get(subjectId);
-    if (!current) return false;
-    const next = { ...current, ...patch };
-
-    if (!next.name.trim()) {
-      setError("El nombre de la materia no puede estar vacío.");
-      return false;
-    }
-    if (!institution.areas.some((area) => area.id === next.areaId)) {
-      setError("Elegí un área válida para la materia.");
-      return false;
-    }
-    if (next.weeklyPeriods < 1) {
-      setError("Los períodos semanales deben ser mayores que cero.");
-      return false;
-    }
-
+  const addDemand = (subjectId: string, year: number, shift: string, students: number) => {
+    const next = [...institution.demands, { subjectId, year, shift: shift.trim(), students }];
+    const index = next.length - 1;
+    if (!validateDemand(next, index)) return;
     setError(null);
-    updateInstitution({
-      ...institution,
-      subjects: institution.subjects.map((subject) =>
-        subject.id === subjectId ? { ...next, name: next.name.trim() } : subject,
-      ),
-    });
-    return true;
+    setDemands(next);
   };
 
   const removeDemand = (index: number) => {
-    const demand = institution.demands[index];
-    const demands = institution.demands.filter((_, current) => current !== index);
-    const subjectStillUsed =
-      demands.some((item) => item.subjectId === demand.subjectId) ||
-      institution.groups.some((group) => group.subjectId === demand.subjectId);
-    const subjects = subjectStillUsed
-      ? institution.subjects
-      : institution.subjects.filter((subject) => subject.id !== demand.subjectId);
     setError(null);
-    updateInstitution({ ...institution, demands, subjects });
+    setDemands(institution.demands.filter((_, current) => current !== index));
   };
 
-  const submitNew = () => {
-    const code = draft.code.trim();
-    const name = draft.name.trim();
-    const areaRaw = draft.area.trim();
-    const shift = draft.shift.trim();
-
-    if (!code) {
-      setError("El código de materia es obligatorio.");
-      return;
-    }
-    if (/\s/.test(code)) {
-      setError("El código de materia no puede contener espacios.");
-      return;
-    }
-    if (subjectById.has(code)) {
-      setError(`Ya existe una materia con el código «${code}».`);
-      return;
-    }
-    if (!name) {
-      setError("El nombre de la materia es obligatorio.");
-      return;
-    }
-    if (!areaRaw) {
-      setError("El área es obligatoria.");
-      return;
-    }
-    if (draft.weeklyPeriods < 1) {
-      setError("Los períodos semanales deben ser mayores que cero.");
-      return;
-    }
-    if (!shift) {
-      setError("El turno es obligatorio.");
-      return;
-    }
-    if (draft.students < 1) {
-      setError("Los estudiantes deben ser mayores que cero.");
-      return;
-    }
-
-    const resolved = resolveOrCreateArea(institution.areas, areaRaw);
-    setError(null);
-    updateInstitution({
-      ...institution,
-      areas: resolved.areas,
-      subjects: [
-        ...institution.subjects,
-        {
-          id: code,
-          name,
-          areaId: resolved.areaId,
-          weeklyPeriods: draft.weeklyPeriods,
-          requiredKind: draft.requiredKind,
-        },
-      ],
-      demands: [...institution.demands, { subjectId: code, shift, students: draft.students }],
-    });
-    setDraft({
-      code: "",
-      name: "",
-      area: "",
-      weeklyPeriods: 4,
-      requiredKind: "aula",
-      shift: "Diurno",
-      students: Math.max(1, institution.maxGroupSize),
-    });
-    setAdding(false);
+  const nextShift = (row: DemandRow): string | null => {
+    const used = new Set(
+      institution.demands
+        .filter((demand) => demand.subjectId === row.subjectId && demand.year === row.year)
+        .map((demand) => demand.shift),
+    );
+    if (!used.has("Diurno")) return "Diurno";
+    if (!used.has("Sabatino")) return "Sabatino";
+    if (!used.has("Nocturno")) return "Nocturno";
+    return null;
   };
+
+  const activeSubjectIds = new Set(activeRows.map((row) => row.subjectId));
+  const missingKinds = new Map<string, string[]>();
+  const availableKinds = new Set(institution.spaces.map((space) => space.kind));
+  for (const subject of institution.subjects) {
+    if (!activeSubjectIds.has(subject.id)) continue;
+    if (!availableKinds.has(subject.requiredKind)) {
+      const list = missingKinds.get(subject.requiredKind) ?? [];
+      if (!list.includes(subject.name)) list.push(subject.name);
+      missingKinds.set(subject.requiredKind, list);
+    }
+  }
+
+  const catalogReady =
+    institution.programs.length > 0 && institution.curriculum.length > 0;
 
   return (
     <div className="grid gap-5">
       <section className={cx(panelClass, "grid min-w-0 gap-5 p-5 sm:p-6")}>
         <div className="grid gap-1">
-          <h3 className="text-base font-semibold tracking-tight text-ink">Materias y demanda</h3>
+          <h3 className="text-base font-semibold tracking-tight text-ink">Demanda</h3>
           <p className="text-xs leading-relaxed text-ink-muted">
-            Cargá qué materias se van a ofertar y cuántos estudiantes se esperan en cada turno.
-            La universidad ya resuelve prerrequisitos e inscripción.
+            Las materias salen de la malla de cada carrera para el cuatrimestre seleccionado. Solo
+            cargá cuántos estudiantes se esperan por materia, año y turno.
           </p>
         </div>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="grid gap-1">
-            <h3 className="text-base font-semibold tracking-tight text-ink">
-              Materias a ofertar
-            </h3>
-            <p className="text-xs leading-relaxed text-ink-muted">
-              {institution.demands.length} demanda{institution.demands.length === 1 ? "" : "s"} ·{" "}
-              {institution.subjects.length} materia{institution.subjects.length === 1 ? "" : "s"}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setShowImport((value) => !value)}
-            >
-              {showImport ? "Ocultar importación" : "Importar planilla"}
-            </Button>
-            <Button
-              variant="soft"
-              size="sm"
-              disabled={adding}
-              onClick={() => setAdding(true)}
-            >
-              <Plus className="size-3.5" aria-hidden="true" />
-              Agregar materia
-            </Button>
-          </div>
-        </div>
 
-        {showImport ? (
-          <DatasetImportCard datasetId="planning" />
+        {!catalogReady ? (
+          <div className="grid gap-2 rounded-xl border border-warning-line bg-warning-bg p-4">
+            <p className="text-sm font-semibold text-warning">
+              Todavía falta configurar carreras y malla curricular.
+            </p>
+            <p className="text-xs leading-relaxed text-ink-muted">
+              Cargá las carreras, materias y la malla en Configuración → Académico. Después volvé
+              acá: la lista de materias se arma automáticamente según el cuatrimestre.
+            </p>
+            <div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate({ page: "config", tab: "academic" })}
+              >
+                Ir a Configuración → Académico
+              </Button>
+            </div>
+          </div>
         ) : null}
 
         {error ? (
@@ -245,227 +205,256 @@ export function DemandStep({ onNext }: OfferStepProps) {
           </p>
         ) : null}
 
-        {adding ? (
-          <section className="grid gap-3 rounded-xl border border-brand-200 bg-brand-50/50 p-4">
-            <h4 className="text-sm font-semibold text-ink">Nueva materia y demanda</h4>
-            <div className="grid gap-3 md:grid-cols-4">
-              <Field label="Código">
-                <input
-                  className={inputClass}
-                  placeholder="mate-1"
-                  value={draft.code}
-                  onChange={(event) => setDraft({ ...draft, code: event.target.value })}
-                />
-              </Field>
-              <Field label="Nombre">
-                <input
-                  className={inputClass}
-                  placeholder="Matemática I"
-                  value={draft.name}
-                  onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                />
-              </Field>
-              <Field label="Área">
-                <input
-                  className={inputClass}
-                  list="offer-areas"
-                  placeholder="Matemática"
-                  value={draft.area}
-                  onChange={(event) => setDraft({ ...draft, area: event.target.value })}
-                />
-                <datalist id="offer-areas">
-                  {institution.areas.map((area) => (
-                    <option key={area.id} value={area.name} />
-                  ))}
-                </datalist>
-              </Field>
-              <Field label="Tipo de espacio">
-                <select
-                  className={selectClass}
-                  value={draft.requiredKind}
-                  onChange={(event) =>
-                    setDraft({ ...draft, requiredKind: event.target.value as SpaceKind })
-                  }
+        {catalogReady ? (
+          <>
+            {Array.from(missingKinds.entries()).map(([kind, subjects]) => (
+              <div
+                key={kind}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning-line bg-warning-bg px-3 py-2 text-xs text-warning"
+              >
+                <span>
+                  No hay espacios de tipo «{spaceKindLabel(kind)}» requeridos por:{" "}
+                  {subjects.join(", ")}.
+                </span>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={() => navigate({ page: "config", tab: "spaces" })}
                 >
-                  {SPACE_KINDS.map((kind) => (
-                    <option key={kind.value} value={kind.value}>
-                      {kind.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Períodos semanales">
-                <NumberInput
-                  className={inputClass}
-                  min={1}
-                  value={draft.weeklyPeriods}
-                  onValueChange={(weeklyPeriods) => setDraft({ ...draft, weeklyPeriods })}
-                />
-              </Field>
-              <Field label="Turno">
-                <input
-                  className={inputClass}
-                  placeholder="Diurno"
-                  value={draft.shift}
-                  onChange={(event) => setDraft({ ...draft, shift: event.target.value })}
-                />
-              </Field>
-              <Field label="Estudiantes">
-                <NumberInput
-                  className={inputClass}
-                  min={1}
-                  value={draft.students}
-                  onValueChange={(students) => setDraft({ ...draft, students })}
-                />
-              </Field>
-            </div>
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setAdding(false)}>
-                Cancelar
-              </Button>
-              <Button variant="primary" size="sm" onClick={submitNew}>
-                Agregar a la oferta
-              </Button>
-            </div>
-          </section>
-        ) : null}
+                  Cargar espacios
+                </Button>
+              </div>
+            ))}
 
-        {institution.demands.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-line bg-surface-soft px-4 py-8 text-center">
-            <p className="text-sm font-medium text-ink">Todavía no cargaste materias ni demanda.</p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Descargá la plantilla, completala y subila, o agregá una materia a mano.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-xl border border-line">
-            <table className="w-full min-w-[1080px] border-collapse text-left text-xs">
-              <thead className="bg-surface-soft text-[10px] uppercase tracking-[0.08em] text-ink-faint">
-                <tr>
-                  <th className="px-2.5 py-2 font-semibold">Código</th>
-                  <th className="px-2.5 py-2 font-semibold">Materia</th>
-                  <th className="px-2.5 py-2 font-semibold">Área</th>
-                  <th className="px-2.5 py-2 font-semibold">Períodos</th>
-                  <th className="px-2.5 py-2 font-semibold">Tipo de espacio</th>
-                  <th className="px-2.5 py-2 font-semibold">Turno</th>
-                  <th className="px-2.5 py-2 font-semibold">Estudiantes</th>
-                  <th className="w-10 px-2.5 py-2" aria-label="Acciones" />
-                </tr>
-              </thead>
-              <tbody>
-                {institution.demands.map((demand, index) => {
-                  const subject = subjectById.get(demand.subjectId);
-                  if (!subject) return null;
+            {activeRows.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-line bg-surface-soft px-4 py-8 text-center">
+                <p className="text-sm font-medium text-ink">
+                  No hay materias en la malla para este cuatrimestre.
+                </p>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Revisá la malla en Configuración → Académico o cambiá el cuatrimestre de la
+                  oferta.
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {[1, 2, 3, 4, 5].map((year) => {
+                  const rows = activeRows.filter((row) => row.year === year);
+                  if (rows.length === 0) return null;
                   return (
-                    <tr key={`${demand.subjectId}:${demand.shift}:${index}`} className="border-t border-line">
-                      <td className="px-2.5 py-2 align-middle">
-                        <code className="rounded bg-surface-soft px-1.5 py-0.5 text-[11px] text-ink-muted">
-                          {subject.id}
-                        </code>
-                      </td>
-                      <td className="px-2.5 py-2 align-middle">
-                        <CommitInput
-                          className={compactInputClass}
-                          value={subject.name}
-                          onCommit={(value) => updateSubject(subject.id, { name: value })}
-                          ariaLabel="Nombre de la materia"
-                        />
-                      </td>
-                      <td className="px-2.5 py-2 align-middle">
-                        <select
-                          className={compactSelectClass}
-                          value={subject.areaId}
-                          onChange={(event) =>
-                            updateSubject(subject.id, { areaId: event.target.value })
-                          }
-                          aria-label="Área"
-                        >
-                          {institution.areas.map((area) => (
-                            <option key={area.id} value={area.id}>
-                              {area.name}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="w-[86px] px-2.5 py-2 align-middle">
-                        <NumberInput
-                          className={compactInputClass}
-                          min={1}
-                          value={subject.weeklyPeriods}
-                          onValueChange={(weeklyPeriods) =>
-                            updateSubject(subject.id, { weeklyPeriods })
-                          }
-                        />
-                      </td>
-                      <td className="px-2.5 py-2 align-middle">
-                        <select
-                          className={compactSelectClass}
-                          value={subject.requiredKind}
-                          onChange={(event) =>
-                            updateSubject(subject.id, {
-                              requiredKind: event.target.value as SpaceKind,
-                            })
-                          }
-                          aria-label="Tipo de espacio"
-                        >
-                          {SPACE_KINDS.map((kind) => (
-                            <option key={kind.value} value={kind.value}>
-                              {kind.label}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="w-28 px-2.5 py-2 align-middle">
-                        <CommitInput
-                          className={compactInputClass}
-                          value={demand.shift}
-                          onCommit={(value) => updateDemand(index, { shift: value })}
-                          ariaLabel="Turno"
-                          placeholder="Diurno"
-                        />
-                      </td>
-                      <td className="w-[94px] px-2.5 py-2 align-middle">
-                        <NumberInput
-                          className={compactInputClass}
-                          min={1}
-                          value={demand.students}
-                          onValueChange={(students) => updateDemand(index, { students })}
-                        />
-                      </td>
-                      <td className="px-2.5 py-2 text-right align-middle">
-                        <ConfirmButton
-                          variant="ghostDanger"
-                          size="iconSm"
-                          aria-label="Quitar demanda"
-                          onConfirm={() => removeDemand(index)}
-                          confirmTitle="Quitar de la oferta"
-                          confirmMessage={`Se quitará la demanda de ${subject.name} en turno ${demand.shift}.`}
-                          confirmLabel="Quitar"
-                        >
-                          <Trash2 className="size-3.5" aria-hidden="true" />
-                        </ConfirmButton>
-                      </td>
-                    </tr>
+                    <section key={year} className="grid gap-2">
+                      <h4 className="text-sm font-semibold text-ink">
+                        {year}º año
+                        <span className="ml-2 text-[11px] font-normal text-ink-faint">
+                          {rows.length} materia{rows.length === 1 ? "" : "s"} en este cuatrimestre
+                        </span>
+                      </h4>
+                      <div className="grid gap-2">
+                        {rows.map((row) => {
+                          const subject = subjectById.get(row.subjectId);
+                          const demands = institution.demands
+                            .map((demand, index) => ({ demand, index }))
+                            .filter(
+                              ({ demand }) =>
+                                demand.subjectId === row.subjectId && demand.year === row.year,
+                            );
+                          const hasDiurno = demands.some(
+                            ({ demand }) => demand.shift.trim() === "Diurno",
+                          );
+                          const suggestedShift = nextShift(row);
+                          return (
+                            <article
+                              key={demandKey(row.subjectId, row.year)}
+                              className="grid gap-3 rounded-xl border border-line bg-surface p-3"
+                            >
+                              <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div className="grid gap-0.5">
+                                  <strong className="text-sm font-semibold text-ink">
+                                    {subject?.name ?? row.subjectId}
+                                  </strong>
+                                  <span className="text-[11px] text-ink-faint">
+                                    {row.subjectId}
+                                    {subject
+                                      ? ` · ${subject.weeklyPeriods} períodos · ${spaceKindLabel(subject.requiredKind)}`
+                                      : ""}
+                                    {row.programs.length > 0
+                                      ? ` · ${row.programs.join(", ")}`
+                                      : ""}
+                                  </span>
+                                </div>
+                                <Button
+                                  variant="ghost"
+                                  size="xs"
+                                  disabled={!suggestedShift}
+                                  title={
+                                    suggestedShift
+                                      ? "Agregar otro turno"
+                                      : "Ya se cargaron Diurno, Sabatino y Nocturno"
+                                  }
+                                  onClick={() => {
+                                    if (!suggestedShift) return;
+                                    addDemand(
+                                      row.subjectId,
+                                      row.year,
+                                      suggestedShift,
+                                      Math.max(1, institution.maxGroupSize),
+                                    );
+                                  }}
+                                >
+                                  <Plus className="size-3" aria-hidden="true" />
+                                  Turno
+                                </Button>
+                              </div>
+
+                              {demands.length === 0 ? (
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                                  <span>Diurno:</span>
+                                  <div className="w-24">
+                                    <StudentCountInput
+                                      value={null}
+                                      onCommit={(value) => {
+                                        if (value !== null) {
+                                          addDemand(row.subjectId, row.year, "Diurno", value);
+                                        }
+                                      }}
+                                      ariaLabel={`Estudiantes de ${subject?.name ?? row.subjectId} en turno Diurno`}
+                                    />
+                                  </div>
+                                  <span className="text-[11px] text-ink-faint">
+                                    escribí la cantidad de estudiantes para cargar la demanda
+                                  </span>
+                                </div>
+                              ) : !hasDiurno ? (
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                                  <span>Diurno:</span>
+                                  <div className="w-24">
+                                    <StudentCountInput
+                                      value={null}
+                                      onCommit={(value) => {
+                                        if (value !== null) {
+                                          addDemand(row.subjectId, row.year, "Diurno", value);
+                                        }
+                                      }}
+                                      ariaLabel={`Estudiantes de ${subject?.name ?? row.subjectId} en turno Diurno`}
+                                    />
+                                  </div>
+                                </div>
+                              ) : null}
+
+                              {demands.length > 0 ? (
+                                <div className="grid gap-2">
+                                  {demands.map(({ demand, index }) => (
+                                    <div
+                                      key={`${demand.subjectId}:${demand.year}:${demand.shift}:${index}`}
+                                      className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface-soft px-2.5 py-2"
+                                    >
+                                      <div className="w-28">
+                                        <CommitInput
+                                          className={compactInputClass}
+                                          value={demand.shift}
+                                          onCommit={(value) =>
+                                            updateDemand(index, { shift: value })
+                                          }
+                                          ariaLabel="Turno"
+                                          placeholder="Turno"
+                                        />
+                                      </div>
+                                      <div className="w-24">
+                                        <StudentCountInput
+                                          value={demand.students}
+                                          onCommit={(value) => {
+                                            if (value === null) {
+                                              removeDemand(index);
+                                            } else {
+                                              updateDemand(index, { students: value });
+                                            }
+                                          }}
+                                          ariaLabel={`Estudiantes de ${subject?.name ?? row.subjectId} en turno ${demand.shift}`}
+                                        />
+                                      </div>
+                                      <span className="text-[11px] text-ink-faint">
+                                        estudiantes
+                                      </span>
+                                      <div className="ml-auto">
+                                        <ConfirmButton
+                                          variant="ghostDanger"
+                                          size="iconSm"
+                                          aria-label="Quitar demanda"
+                                          onConfirm={() => removeDemand(index)}
+                                          confirmTitle="Quitar demanda"
+                                          confirmMessage={`Se quitará la demanda de ${subject?.name ?? row.subjectId} (${row.year}º año, ${demand.shift}).`}
+                                          confirmLabel="Quitar"
+                                        >
+                                          <Trash2 className="size-3.5" aria-hidden="true" />
+                                        </ConfirmButton>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : null}
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </section>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        )}
+              </div>
+            )}
+
+            {extraDemands.length > 0 ? (
+              <section className="grid gap-2 rounded-xl border border-warning-line bg-warning-bg/50 p-3">
+                <h4 className="text-sm font-semibold text-warning">
+                  Demanda fuera de la malla de este cuatrimestre
+                </h4>
+                <p className="text-xs text-ink-muted">
+                  Estas demandas existen pero su materia o año no corresponde al cuatrimestre
+                  seleccionado. Podés quitarlas o cambiar el cuatrimestre de la oferta.
+                </p>
+                <div className="grid gap-1.5">
+                  {extraDemands.map(({ demand, index }) => (
+                    <div
+                      key={`${demand.subjectId}:${demand.year}:${demand.shift}:${index}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs"
+                    >
+                      <span>
+                        <strong className="text-ink">
+                          {subjectById.get(demand.subjectId)?.name ?? demand.subjectId}
+                        </strong>{" "}
+                        · {demand.year}º año · {demand.shift} · {demand.students} estudiantes
+                      </span>
+                      <ConfirmButton
+                        variant="ghostDanger"
+                        size="xs"
+                        onConfirm={() => removeDemand(index)}
+                        confirmTitle="Quitar demanda"
+                        confirmMessage={`Se quitará la demanda de ${demand.subjectId} (${demand.year}º año, ${demand.shift}).`}
+                        confirmLabel="Quitar"
+                      >
+                        Quitar
+                      </ConfirmButton>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </>
+        ) : null}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           <p className="text-xs text-ink-faint">
-            {institution.demands.length === 0
-              ? "Cargá al menos una materia con estudiantes para continuar."
-              : "Podés ajustar más adelante desde Configuración."}
+            {activeDemands.length === 0
+              ? "Cargá al menos un número de estudiantes para continuar."
+              : `${activeDemands.length} demanda${activeDemands.length === 1 ? "" : "s"} cargada${activeDemands.length === 1 ? "" : "s"} en este cuatrimestre`}
           </p>
           <Button
             variant="primary"
             size="md"
-            disabled={institution.demands.length === 0}
+            disabled={activeDemands.length === 0}
             onClick={onNext}
           >
-            Continuar con docentes y espacios
+            Continuar a grupos
+            <ArrowRight className="size-4" aria-hidden="true" />
           </Button>
         </div>
       </section>

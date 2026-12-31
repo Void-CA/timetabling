@@ -19,18 +19,18 @@ fn genera_grupos_balanceados_desde_la_demanda() {
     assert_eq!(
         groups,
         vec![
-            ("mate-G1", 20, "Diurno"),
-            ("mate-G2", 20, "Diurno"),
-            ("mate-G3", 20, "Diurno"),
-            ("prog-G1", 13, "Diurno"),
-            ("prog-G2", 12, "Diurno"),
+            ("mate-A1-G1", 20, "Diurno"),
+            ("mate-A1-G2", 20, "Diurno"),
+            ("mate-A1-G3", 20, "Diurno"),
+            ("prog-A1-G1", 13, "Diurno"),
+            ("prog-A1-G2", 12, "Diurno"),
         ]
     );
     assert_eq!(preview.changes.len(), 5);
     assert!(preview.warnings.is_empty());
     assert!(
         next.provenance
-            .get(&ProvenanceKey::entity("group", "mate-G1"))
+            .get(&ProvenanceKey::entity("group", "mate-A1-G1"))
             .is_some()
     );
 
@@ -46,7 +46,7 @@ fn numera_por_materia_a_traves_de_turnos() {
     workspace
         .institution
         .demands
-        .push(Demand::new("mate", "Sabatino", 25));
+        .push(Demand::new("mate", 1, "Sabatino", 25));
     let (next, _) = generate_groups(&workspace).unwrap();
 
     let ids: Vec<&str> = next
@@ -58,7 +58,13 @@ fn numera_por_materia_a_traves_de_turnos() {
     assert_eq!(
         ids,
         vec![
-            "mate-G1", "mate-G2", "mate-G3", "mate-G4", "mate-G5", "prog-G1", "prog-G2"
+            "mate-A1-G1",
+            "mate-A1-G2",
+            "mate-A1-G3",
+            "mate-A1-G4",
+            "mate-A1-G5",
+            "prog-A1-G1",
+            "prog-A1-G2"
         ]
     );
     let sabatino: Vec<_> = next
@@ -81,14 +87,14 @@ fn conserva_docente_excepciones_y_plan_referenciado_al_regenerar() {
         .institution
         .groups
         .iter_mut()
-        .find(|group| group.id == "mate-G1")
+        .find(|group| group.id == "mate-A1-G1")
         .unwrap();
     first.teacher_id = Some("t1".into());
     first.allow_same_day_sessions = true;
     first.exception_reason = Some("excepción".into());
 
     next.plan = WeeklyPlan::new(vec![SessionAssignment::new(
-        "mate-G3",
+        "mate-A1-G3",
         0,
         Weekday::Monday,
         at(8, 0),
@@ -105,13 +111,13 @@ fn conserva_docente_excepciones_y_plan_referenciado_al_regenerar() {
         .students = 30;
 
     let (updated, preview) = generate_groups(&next).unwrap();
-    let mate_g1 = updated.institution.group("mate-G1").unwrap();
+    let mate_g1 = updated.institution.group("mate-A1-G1").unwrap();
     assert_eq!(mate_g1.students, 15);
     assert_eq!(mate_g1.teacher_id.as_deref(), Some("t1"));
     assert!(mate_g1.allow_same_day_sessions);
     assert_eq!(mate_g1.exception_reason.as_deref(), Some("excepción"));
-    assert!(updated.institution.group("mate-G2").is_some());
-    assert!(updated.institution.group("mate-G3").is_some());
+    assert!(updated.institution.group("mate-A1-G2").is_some());
+    assert!(updated.institution.group("mate-A1-G3").is_some());
     assert!(
         preview
             .changes
@@ -122,7 +128,7 @@ fn conserva_docente_excepciones_y_plan_referenciado_al_regenerar() {
         preview
             .warnings
             .iter()
-            .any(|warning| warning.contains("mate-G3"))
+            .any(|warning| warning.contains("mate-A1-G3"))
     );
 }
 
@@ -144,10 +150,13 @@ fn elimina_grupos_generados_obsoletos_no_referenciados() {
         .iter()
         .map(|group| group.id.as_str())
         .collect();
-    assert_eq!(ids, vec!["mate-G1", "mate-G2", "prog-G1", "prog-G2"]);
+    assert_eq!(
+        ids,
+        vec!["mate-A1-G1", "mate-A1-G2", "prog-A1-G1", "prog-A1-G2"]
+    );
     assert!(preview.changes.iter().any(|change| change.action
         == crate::workspace::ChangeAction::Remove
-        && change.id == "mate-G3"));
+        && change.id == "mate-A1-G3"));
 }
 
 #[test]

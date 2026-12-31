@@ -1,6 +1,6 @@
 mod area;
 mod availability;
-mod curriculum_entry;
+pub mod curriculum_entry;
 mod demand;
 mod group;
 mod identity;
@@ -14,11 +14,11 @@ mod teacher;
 
 pub use self::area::Area;
 pub use self::availability::AvailabilityWindow;
-pub use self::curriculum_entry::CurriculumEntry;
+pub use self::curriculum_entry::{CurriculumEntry, TOTAL_TERMS, valid_curriculum_placement};
 pub use self::demand::Demand;
 pub use self::group::Group;
-pub use self::institution::{Institution, default_max_group_size};
-pub use self::program::Program;
+pub use self::institution::{Institution, default_max_group_size, default_offer_term};
+pub use self::program::{PROGRAM_YEARS, Program, TERMS_PER_YEAR};
 pub use self::session_policy::{SessionPolicy, session_layout, valid_session_layout_override};
 pub use self::space::Space;
 pub use self::space_kind::{InvalidSpaceKind, SpaceKind};

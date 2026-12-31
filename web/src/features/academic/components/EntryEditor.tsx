@@ -17,7 +17,12 @@ import type {
   ProgramDto,
   SubjectDto,
 } from "../../../workspace/types";
-import { termTitle, wouldCreateCycle } from "../curriculum";
+import {
+  entryTitle,
+  isLatePrerequisite,
+  termsForYear,
+  wouldCreateCycle,
+} from "../curriculum";
 import { AreaPicker } from "./AreaPicker";
 
 interface EntryEditorProps {
@@ -28,7 +33,7 @@ interface EntryEditorProps {
   onPatchSubject: (subjectId: string, patch: Partial<SubjectDto>) => void;
   onPatchEntry: (
     subjectId: string,
-    patch: Partial<Pick<CurriculumEntryDto, "level" | "prerequisites">>,
+    patch: Partial<Pick<CurriculumEntryDto, "year" | "term" | "prerequisites">>,
   ) => void;
   onRemoveEntry: (subjectId: string) => void;
   onCreateAreaForSubject: (
@@ -60,7 +65,8 @@ export function EntryEditor({
   const otherEntries = [...entries]
     .filter((item) => item.subjectId !== entry.subjectId)
     .sort((left, right) => {
-      if (left.level !== right.level) return left.level - right.level;
+      if (left.year !== right.year) return left.year - right.year;
+      if (left.term !== right.term) return left.term - right.term;
       const leftName = subjectById.get(left.subjectId)?.name ?? left.subjectId;
       const rightName = subjectById.get(right.subjectId)?.name ?? right.subjectId;
       return leftName.localeCompare(rightName, "es");
@@ -68,7 +74,7 @@ export function EntryEditor({
   const entryBySubject = new Map(entries.map((item) => [item.subjectId, item]));
   const latePrerequisites = entry.prerequisites
     .map((id) => entryBySubject.get(id))
-    .filter((item): item is CurriculumEntryDto => Boolean(item && item.level >= entry.level))
+    .filter((item): item is CurriculumEntryDto => Boolean(item && isLatePrerequisite(item, entry)))
     .map((item) => subjectById.get(item.subjectId)?.name ?? item.subjectId);
 
   const togglePrerequisite = (prerequisiteId: string, checked: boolean) => {
@@ -160,17 +166,34 @@ export function EntryEditor({
             ))}
           </select>
         </Field>
-        <Field label={`Nivel en el plan (${program.termLabel})`}>
+        <Field label="Año">
           <select
             className={selectClass}
-            value={entry.level}
+            value={entry.year}
+            onChange={(event) => {
+              const year = Number(event.target.value);
+              const term = year === 5 ? 1 : Math.min(entry.term, 3);
+              onPatchEntry(entry.subjectId, { year, term });
+            }}
+          >
+            {[1, 2, 3, 4, 5].map((year) => (
+              <option key={year} value={year}>
+                {year}º año
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Cuatrimestre">
+          <select
+            className={selectClass}
+            value={entry.term}
             onChange={(event) =>
-              onPatchEntry(entry.subjectId, { level: Number(event.target.value) })
+              onPatchEntry(entry.subjectId, { term: Number(event.target.value) })
             }
           >
-            {Array.from({ length: program.termCount }, (_, index) => index + 1).map((level) => (
-              <option key={level} value={level}>
-                {termTitle(program.termLabel, level)}
+            {termsForYear(entry.year).map((term) => (
+              <option key={term} value={term}>
+                Cuatrimestre {term}
               </option>
             ))}
           </select>
@@ -210,7 +233,7 @@ export function EntryEditor({
                   <span>
                     {otherSubject?.name ?? other.subjectId}
                     <span className="ml-1 text-[10px] text-ink-faint">
-                      ({program.termLabel.slice(0, 4).toLowerCase()} {other.level})
+                      ({entryTitle(other.year, other.term)})
                     </span>
                   </span>
                 </label>
@@ -228,7 +251,7 @@ export function EntryEditor({
           <p className="flex items-start gap-1.5 rounded-lg border border-warning-line bg-warning-bg px-2.5 py-2 text-[11px] leading-relaxed text-warning">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>
-              Prerrequisito en el mismo nivel o posterior: {latePrerequisites.join(", ")}. Se
+              Prerrequisito en el mismo cuatrimestre o posterior: {latePrerequisites.join(", ")}. Se
               permite guardar, pero conviene revisarlo.
             </span>
           </p>

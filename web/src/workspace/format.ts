@@ -66,7 +66,15 @@ export function spaceName(institution: InstitutionDto, id: string): string {
 export function groupLabel(institution: InstitutionDto, groupId: string): string {
   const group = institution.groups.find((item) => item.id === groupId);
   if (!group) return groupId;
-  return `${subjectName(institution, group.subjectId)} · ${group.id} (${group.shift})`;
+  return `${subjectName(institution, group.subjectId)} · ${group.id} (${group.year}º año, ${group.shift})`;
+}
+
+export function yearLabel(year: number): string {
+  return `${year}º año`;
+}
+
+export function offerTermLabel(term: number): string {
+  return `${term}º cuatrimestre`;
 }
 
 export function percent(value: number): string {

@@ -6,9 +6,15 @@ use crate::institution::model::SpaceKind;
 #[serde(rename_all = "camelCase")]
 pub struct DemandDto {
     pub subject_id: String,
+    #[serde(default = "default_year")]
+    pub year: u32,
     #[serde(default)]
     pub shift: String,
     pub students: u32,
+}
+
+fn default_year() -> u32 {
+    1
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -16,6 +22,8 @@ pub struct DemandDto {
 pub struct GroupDto {
     pub id: String,
     pub subject_id: String,
+    #[serde(default = "default_year")]
+    pub year: u32,
     #[serde(default)]
     pub shift: String,
     pub students: u32,

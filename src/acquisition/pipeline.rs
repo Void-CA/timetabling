@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use crate::institution::model::SpaceKind;
+use crate::institution::model::{SpaceKind, valid_curriculum_placement};
 use crate::workspace::Workspace;
 use crate::workspace::import::{TableRow, import_rows};
 use crate::workspace::{
@@ -107,7 +107,6 @@ pub fn run_dataset_import(
     }
 
     let (commands, resolve_errors) = match schema.id {
-        "planning" => resolve_planning(workspace, schema, &records),
         "teachers" => resolve_teachers(workspace, schema, &records),
         "spaces" => resolve_spaces(schema, &records),
         "subjects" => resolve_subjects(workspace, schema, &records),
@@ -256,9 +255,7 @@ fn diagnose_rows(
             values.insert(field.key, value);
         }
 
-        if schema.id != "planning"
-            && let Some(code_field) = schema.fields.iter().find(|field| field.key == "codigo")
-        {
+        if let Some(code_field) = schema.fields.iter().find(|field| field.key == "codigo") {
             let code = values.get("codigo").cloned().unwrap_or_default();
             if !code.is_empty() {
                 if let Some(first_line) = seen_codes.get(&code) {
@@ -569,101 +566,6 @@ fn resolve_spaces(
     )
 }
 
-fn resolve_planning(
-    workspace: &Workspace,
-    schema: &DatasetSchema,
-    records: &[RawRecord],
-) -> (Vec<ResolvedCommand>, Vec<ImportIssue>) {
-    let mut errors = Vec::new();
-    let area_label = field_label(schema, "area", "Área");
-    let code_label = field_label(schema, "codigo", "Código materia");
-    let mut areas = AreaResolver::new(workspace);
-    let mut subjects: BTreeMap<String, (usize, Vec<String>)> = BTreeMap::new();
-    let mut subject_provenance: Vec<(&'static str, String, usize)> = Vec::new();
-    let mut demand_rows: Vec<TableRow> = Vec::new();
-    let mut demand_provenance: Vec<(&'static str, String, usize)> = Vec::new();
-
-    for record in records {
-        let raw_area = record.values.get("area").map(String::as_str).unwrap_or("");
-        let area_id = match areas.resolve(raw_area, record.line) {
-            Ok(id) => id,
-            Err(message) => {
-                errors.push(ImportIssue {
-                    row: Some(record.line),
-                    column: Some(area_label.clone()),
-                    message,
-                });
-                continue;
-            }
-        };
-
-        let code = record.values.get("codigo").cloned().unwrap_or_default();
-        let name = record.values.get("nombre").cloned().unwrap_or_default();
-        let periods = record.values.get("periodos").cloned().unwrap_or_default();
-        let required_kind = record
-            .values
-            .get("tipo_espacio")
-            .cloned()
-            .unwrap_or_default();
-        let shift = record.values.get("turno").cloned().unwrap_or_default();
-        let students = record
-            .values
-            .get("estudiantes")
-            .cloned()
-            .unwrap_or_default();
-
-        let subject_fields = vec![
-            code.clone(),
-            name.clone(),
-            area_id,
-            periods.clone(),
-            required_kind.clone(),
-        ];
-
-        match subjects.get(&code) {
-            Some((first_line, existing)) if *existing != subject_fields => {
-                errors.push(ImportIssue {
-                    row: Some(record.line),
-                    column: Some(code_label.clone()),
-                    message: format!(
-                        "Los datos de la materia «{code}» no coinciden con los de la fila {first_line}."
-                    ),
-                });
-            }
-            Some(_) => {}
-            None => {
-                subjects.insert(code.clone(), (record.line, subject_fields));
-                subject_provenance.push(("subject", code.clone(), record.line));
-            }
-        }
-
-        demand_rows.push(TableRow {
-            line: record.line,
-            fields: vec![code.clone(), shift.clone(), students],
-        });
-        demand_provenance.push(("demand", format!("{code}:{shift}"), record.line));
-    }
-
-    let mut commands = Vec::new();
-    commands.extend(areas.command());
-    let subject_rows: Vec<TableRow> = subjects
-        .values()
-        .map(|(line, fields)| TableRow {
-            line: *line,
-            fields: fields.clone(),
-        })
-        .collect();
-    commands.extend(subject_command(subject_rows, subject_provenance));
-    commands.extend(build_command(
-        ImportTarget::Demands,
-        vec!["subject_id", "shift", "students"],
-        demand_rows,
-        demand_provenance,
-    ));
-
-    (commands, errors)
-}
-
 fn resolve_subjects(
     workspace: &Workspace,
     schema: &DatasetSchema,
@@ -738,7 +640,8 @@ struct PendingCurriculumRecord {
     line: usize,
     program_id: String,
     subject_id: String,
-    level: u32,
+    year: u32,
+    term: u32,
     prerequisites_raw: String,
 }
 
@@ -746,8 +649,6 @@ struct PendingProgram {
     id: String,
     name: String,
     plan_name: String,
-    term_label: String,
-    term_count: u32,
     row: usize,
 }
 
@@ -825,7 +726,8 @@ fn resolve_curriculum_prerequisites(
             fields: vec![
                 record.program_id.clone(),
                 record.subject_id.clone(),
-                record.level.to_string(),
+                record.year.to_string(),
+                record.term.to_string(),
                 prerequisites.join(";"),
             ],
         });
@@ -849,8 +751,8 @@ fn resolve_curriculum(
     let code_label = field_label(schema, "materia", "Código materia");
     let career_label = field_label(schema, "carrera", "Carrera");
     let plan_label = field_label(schema, "plan", "Plan");
-    let term_label_column = field_label(schema, "tipo_periodo", "Tipo de período");
-    let period_label = field_label(schema, "periodo", "Período");
+    let year_label = field_label(schema, "anio", "Año");
+    let term_label = field_label(schema, "cuatrimestre", "Cuatrimestre");
     let prerequisite_label = field_label(schema, "prerrequisitos", "Prerrequisitos");
     let kind_label = field_label(schema, "tipo_espacio", "Tipo de espacio");
     let mut areas = AreaResolver::new(workspace);
@@ -906,20 +808,14 @@ fn resolve_curriculum(
         };
 
         let plan_name = record.values.get("plan").cloned().unwrap_or_default();
-        let raw_term_label = record
+        let year = record
             .values
-            .get("tipo_periodo")
-            .map(String::as_str)
-            .unwrap_or("")
-            .trim();
-        let term_label = if raw_term_label.is_empty() {
-            "Cuatrimestre"
-        } else {
-            raw_term_label
-        };
-        let level = record
+            .get("anio")
+            .and_then(|value| value.parse::<u32>().ok())
+            .unwrap_or(0);
+        let term = record
             .values
-            .get("periodo")
+            .get("cuatrimestre")
             .and_then(|value| value.parse::<u32>().ok())
             .unwrap_or(0);
 
@@ -935,32 +831,14 @@ fn resolve_curriculum(
                         ),
                     });
                 }
-                if normalize_key(&existing.term_label) != normalize_key(term_label) {
-                    errors.push(ImportIssue {
-                        row: Some(record.line),
-                        column: Some(term_label_column.clone()),
-                        message: format!(
-                            "El tipo de período «{term_label}» no coincide con el de la fila {} para la carrera «{raw_career}».",
-                            existing.row
-                        ),
-                    });
-                }
-                existing.term_count = existing.term_count.max(level);
             }
             None => {
-                let existing_term_count = workspace
-                    .institution
-                    .program(&program_id)
-                    .map(|program| program.term_count)
-                    .unwrap_or(1);
                 programs_in_import.insert(
                     program_id.clone(),
                     PendingProgram {
                         id: program_id.clone(),
                         name: raw_career.trim().to_string(),
                         plan_name,
-                        term_label: term_label.to_string(),
-                        term_count: existing_term_count.max(level),
                         row: record.line,
                     },
                 );
@@ -1044,11 +922,21 @@ fn resolve_curriculum(
         }
         seen_entries.insert(entry_key, record.line);
 
-        if level == 0 {
+        if year == 0 {
             errors.push(ImportIssue {
                 row: Some(record.line),
-                column: Some(period_label.clone()),
-                message: "El período debe ser un número mayor que 0.".to_string(),
+                column: Some(year_label.clone()),
+                message: "El año debe ser un número entre 1 y 5.".to_string(),
+            });
+            continue;
+        }
+        if term == 0 || !valid_curriculum_placement(year, term) {
+            errors.push(ImportIssue {
+                row: Some(record.line),
+                column: Some(term_label.clone()),
+                message: format!(
+                    "El cuatrimestre {term} no es válido para el año {year} (años 1–4: 1..=3; año 5: solo 1)."
+                ),
             });
             continue;
         }
@@ -1057,7 +945,8 @@ fn resolve_curriculum(
             line: record.line,
             program_id,
             subject_id: code,
-            level,
+            year,
+            term,
             prerequisites_raw: record
                 .values
                 .get("prerrequisitos")
@@ -1094,8 +983,6 @@ fn resolve_curriculum(
                 program.id.clone(),
                 program.name.clone(),
                 program.plan_name.clone(),
-                program.term_label.clone(),
-                program.term_count.to_string(),
             ],
         })
         .collect();
@@ -1105,13 +992,13 @@ fn resolve_curriculum(
         .collect();
     commands.extend(build_command(
         ImportTarget::Programs,
-        vec!["id", "name", "plan_name", "term_label", "term_count"],
+        vec!["id", "name", "plan_name"],
         program_rows,
         program_provenance,
     ));
     commands.extend(build_command(
         ImportTarget::Curriculum,
-        vec!["program_id", "subject_id", "level", "prerequisites"],
+        vec!["program_id", "subject_id", "year", "term", "prerequisites"],
         curriculum_rows,
         curriculum_provenance,
     ));
@@ -1125,6 +1012,12 @@ fn resolve_demands(records: &[RawRecord]) -> (Vec<ResolvedCommand>, Vec<ImportIs
 
     for record in records {
         let subject = record.values.get("materia").cloned().unwrap_or_default();
+        let year = record
+            .values
+            .get("anio")
+            .filter(|value| !value.trim().is_empty())
+            .cloned()
+            .unwrap_or_else(|| "1".to_string());
         let shift = record.values.get("turno").cloned().unwrap_or_default();
         let students = record
             .values
@@ -1134,15 +1027,15 @@ fn resolve_demands(records: &[RawRecord]) -> (Vec<ResolvedCommand>, Vec<ImportIs
 
         rows.push(TableRow {
             line: record.line,
-            fields: vec![subject.clone(), shift.clone(), students],
+            fields: vec![subject.clone(), year.clone(), shift.clone(), students],
         });
-        provenance.push(("demand", format!("{subject}:{shift}"), record.line));
+        provenance.push(("demand", format!("{subject}:{year}:{shift}"), record.line));
     }
 
     (
         vec![ResolvedCommand {
             target: ImportTarget::Demands,
-            headers: vec!["subject_id", "shift", "students"],
+            headers: vec!["subject_id", "year", "shift", "students"],
             rows,
             provenance,
         }],

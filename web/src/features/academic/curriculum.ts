@@ -132,8 +132,36 @@ export function areaColor(areaId: string, areas: AreaDto[]): string {
   return AREA_COLORS[index % AREA_COLORS.length];
 }
 
-export function termTitle(termLabel: string, level: number): string {
-  return `${termLabel || "Período"} ${level}`;
+export const PROGRAM_YEARS = 5;
+export const TERMS_PER_YEAR = 3;
+
+/** Cuatrimestres válidos del año: 1–3 en años 1–4; solo 1 en 5º año. */
+export function termsForYear(year: number): number[] {
+  return year === 5 ? [1] : [1, 2, 3];
+}
+
+export function validPlacement(year: number, term: number): boolean {
+  return year >= 1 && year <= PROGRAM_YEARS && termsForYear(year).includes(term);
+}
+
+/** Posición global de una materia en la malla (1..13). */
+export function placementIndex(year: number, term: number): number {
+  return (year - 1) * TERMS_PER_YEAR + term;
+}
+
+export function termTitle(year: number, term: number): string {
+  return `Año ${year} · Cuatrimestre ${term}`;
+}
+
+export function entryTitle(year: number, term: number): string {
+  return `${year}º año · C${term}`;
+}
+
+export function isLatePrerequisite(
+  prerequisite: Pick<CurriculumEntryDto, "year" | "term">,
+  entry: Pick<CurriculumEntryDto, "year" | "term">,
+): boolean {
+  return placementIndex(prerequisite.year, prerequisite.term) >= placementIndex(entry.year, entry.term);
 }
 
 export function truncateLabel(value: string, max: number): string {

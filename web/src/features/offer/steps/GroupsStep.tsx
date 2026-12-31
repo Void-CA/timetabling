@@ -70,6 +70,10 @@ export function GroupsStep({ onNext, onBack }: GroupsStepProps) {
     if (!current) return false;
     const next = { ...current, ...patch };
 
+    if (next.year < 1 || next.year > 5) {
+      setNotice({ tone: "danger", text: "El año del grupo debe estar entre 1 y 5." });
+      return false;
+    }
     if (next.students < 1) {
       setNotice({ tone: "danger", text: "El cupo del grupo debe ser mayor que cero." });
       return false;
@@ -144,18 +148,27 @@ export function GroupsStep({ onNext, onBack }: GroupsStepProps) {
   };
 
   const addManualGroup = () => {
-    const subject = institution.subjects[0];
+    const activeEntry = institution.curriculum.find(
+      (entry) => entry.term === institution.offerTerm,
+    );
+    const subject =
+      institution.subjects.find((item) => item.id === activeEntry?.subjectId) ??
+      institution.subjects[0];
     if (!subject) return;
+    const year = activeEntry?.year ?? 1;
     let index = 1;
-    while (institution.groups.some((group) => group.id === `${subject.id}-G${index}`)) {
+    while (
+      institution.groups.some((group) => group.id === `${subject.id}-A${year}-G${index}`)
+    ) {
       index += 1;
     }
-    const id = `${subject.id}-G${index}`;
+    const id = `${subject.id}-A${year}-G${index}`;
     setGroups([
       ...institution.groups,
       {
         id,
         subjectId: subject.id,
+        year,
         shift: "Diurno",
         students: Math.max(1, institution.maxGroupSize),
         weeklyPeriods: subject.weeklyPeriods,
@@ -272,7 +285,8 @@ export function GroupsStep({ onNext, onBack }: GroupsStepProps) {
                       </strong>
                       <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-faint">
                         <Badge tone="neutral">{group.shift}</Badge>
-                        <span>{group.students} estudiantes</span>
+                        <span>{group.year}º año</span>
+                        <span>· {group.students} estudiantes</span>
                         <span>· {groupLayout(group)?.join(" + ") ?? "layout inválido"}</span>
                         <span>· {teacherName(institution, group.teacherId)}</span>
                         <span>· {spaceKindLabel(group.requiredKind)}</span>
@@ -307,6 +321,21 @@ export function GroupsStep({ onNext, onBack }: GroupsStepProps) {
                             {institution.subjects.map((subject) => (
                               <option key={subject.id} value={subject.id}>
                                 {subject.name}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
+                        <Field label="Año">
+                          <select
+                            className={selectClass}
+                            value={group.year}
+                            onChange={(event) =>
+                              updateGroup(group.id, { year: Number(event.target.value) })
+                            }
+                          >
+                            {[1, 2, 3, 4, 5].map((year) => (
+                              <option key={year} value={year}>
+                                {year}º año
                               </option>
                             ))}
                           </select>

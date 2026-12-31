@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use crate::institution::error::ModelError;
 use crate::institution::model::Institution;
+use crate::institution::model::PROGRAM_YEARS;
 
 pub(super) fn validate_groups(institution: &Institution, errors: &mut Vec<ModelError>) {
     let subject_ids: BTreeSet<&str> = institution
@@ -21,6 +22,13 @@ pub(super) fn validate_groups(institution: &Institution, errors: &mut Vec<ModelE
             errors.push(ModelError::UnknownSubject {
                 group_id: group.id.clone(),
                 subject_id: group.subject_id.clone(),
+            });
+        }
+
+        if group.year == 0 || group.year > PROGRAM_YEARS {
+            errors.push(ModelError::InvalidGroupYear {
+                group_id: group.id.clone(),
+                year: group.year,
             });
         }
 

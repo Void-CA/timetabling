@@ -32,22 +32,10 @@ pub struct ProgramDto {
     pub name: String,
     #[serde(default = "default_plan_name")]
     pub plan_name: String,
-    #[serde(default = "default_term_label")]
-    pub term_label: String,
-    #[serde(default = "default_term_count")]
-    pub term_count: u32,
 }
 
 fn default_plan_name() -> String {
     "Plan vigente".to_string()
-}
-
-fn default_term_label() -> String {
-    "Cuatrimestre".to_string()
-}
-
-fn default_term_count() -> u32 {
-    10
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -55,12 +43,18 @@ fn default_term_count() -> u32 {
 pub struct CurriculumEntryDto {
     pub program_id: String,
     pub subject_id: String,
-    #[serde(default = "default_level")]
-    pub level: u32,
+    #[serde(default = "default_year")]
+    pub year: u32,
+    #[serde(default = "default_term")]
+    pub term: u32,
     #[serde(default)]
     pub prerequisites: Vec<String>,
 }
 
-fn default_level() -> u32 {
+fn default_year() -> u32 {
+    1
+}
+
+fn default_term() -> u32 {
     1
 }

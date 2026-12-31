@@ -195,6 +195,14 @@ const DEMAND_FIELDS: &[DatasetField] = &[
         help: "Código de la materia tal como existe en el catálogo (por ejemplo mate-1).",
     },
     DatasetField {
+        key: "anio",
+        label: "Año",
+        aliases: &["year", "anio", "año", "ano"],
+        required: false,
+        kind: FieldKind::PositiveInt,
+        help: "Año de la carrera al que corresponde la materia (1 a 5). Si se deja vacío, 1.",
+    },
+    DatasetField {
         key: "turno",
         label: "Turno",
         aliases: &["shift", "turno", "jornada"],
@@ -221,11 +229,14 @@ const DEMAND_FIELDS: &[DatasetField] = &[
 
 const DEMAND_NOTES: &[&str] = &[
     "Completá la hoja «Datos»: la primera fila ya tiene los encabezados y no debe modificarse.",
-    "Cada fila es una demanda de materia + turno; si ya existe se actualiza.",
+    "Cada fila es una demanda de materia, año y turno; si ya existe se actualiza.",
     "La materia debe existir en el catálogo. Después de importar, generá la oferta de grupos.",
 ];
 
-const DEMAND_EXAMPLES: &[&[&str]] = &[&["mate-1", "Diurno", "58"], &["mate-1", "Sabatino", "24"]];
+const DEMAND_EXAMPLES: &[&[&str]] = &[
+    &["mate-1", "1", "Diurno", "58"],
+    &["mate-1", "1", "Sabatino", "24"],
+];
 
 const SUBJECT_FIELDS: &[DatasetField] = &[
     DatasetField {
@@ -334,32 +345,20 @@ const CURRICULUM_FIELDS: &[DatasetField] = &[
         help: "Nombre del plan activo de la carrera, por ejemplo 2026.",
     },
     DatasetField {
-        key: "tipo_periodo",
-        label: "Tipo de período",
-        aliases: &[
-            "term_label",
-            "tipo_periodo",
-            "tipo de periodo",
-            "tipo de período",
-        ],
-        required: false,
-        kind: FieldKind::Text,
-        help: "Etiqueta de los niveles del plan: Cuatrimestre o Semestre. Si se deja vacío, Cuatrimestre.",
-    },
-    DatasetField {
-        key: "periodo",
-        label: "Período",
-        aliases: &[
-            "level",
-            "nivel",
-            "cuatrimestre",
-            "semestre",
-            "ciclo",
-            "periodo",
-        ],
+        key: "anio",
+        label: "Año",
+        aliases: &["year", "anio", "año", "ano"],
         required: true,
         kind: FieldKind::PositiveInt,
-        help: "Número de nivel dentro del plan (1 = primero). Debe ser mayor que 0.",
+        help: "Año de la carrera: 1 a 4, o 5 para el cuatrimestre final.",
+    },
+    DatasetField {
+        key: "cuatrimestre",
+        label: "Cuatrimestre",
+        aliases: &["term", "cuatrimestre", "cuatrimestre del año"],
+        required: true,
+        kind: FieldKind::PositiveInt,
+        help: "Cuatrimestre dentro del año: 1 a 3 en años 1–4; solo 1 en 5º año.",
     },
     DatasetField {
         key: "materia",
@@ -447,18 +446,18 @@ const CURRICULUM_FIELDS: &[DatasetField] = &[
 
 const CURRICULUM_NOTES: &[&str] = &[
     "Completá la hoja «Datos»: la primera fila ya tiene los encabezados y no debe modificarse.",
-    "Cada fila ubica una materia en un nivel del plan activo de una carrera.",
+    "Cada fila ubica una materia en un año y cuatrimestre del plan activo de una carrera (años 1–4: cuatrimestres 1–3; año 5: solo 1).",
     "Las carreras, áreas y materias que no existan se crean; las existentes se actualizan.",
     "Los prerrequisitos se indican por código de materia y deben pertenecer al mismo plan.",
     "La malla no puede tener ciclos de prerrequisitos: si los hay, la importación no se aplica.",
-    "Una carrera queda con un solo plan activo; si ya existía, se actualiza su nombre y su cantidad de niveles no se reduce.",
+    "Una carrera queda con un solo plan activo; si ya existía, se actualiza su nombre.",
 ];
 
 const CURRICULUM_EXAMPLES: &[&[&str]] = &[
     &[
         "Ingeniería Electromecánica",
         "2026",
-        "Cuatrimestre",
+        "1",
         "1",
         "mate-1",
         "Matemática I",
@@ -470,7 +469,7 @@ const CURRICULUM_EXAMPLES: &[&[&str]] = &[
     &[
         "Ingeniería Electromecánica",
         "2026",
-        "Cuatrimestre",
+        "1",
         "2",
         "mate-2",
         "Matemática II",
@@ -494,7 +493,7 @@ const ENROLLMENT_FIELDS: &[DatasetField] = &[
         ],
         required: true,
         kind: FieldKind::Text,
-        help: "Código del grupo ofertado, por ejemplo mate-1-G1.",
+        help: "Código del grupo ofertado, por ejemplo mate-1-A1-G1.",
     },
     DatasetField {
         key: "inscriptos",
@@ -518,7 +517,7 @@ const ENROLLMENT_NOTES: &[&str] = &[
     "Sirve para revisar sobrecupo o subocupación después de la inscripción.",
 ];
 
-const ENROLLMENT_EXAMPLES: &[&[&str]] = &[&["mate-1-G1", "29"], &["prog-1-G1", "24"]];
+const ENROLLMENT_EXAMPLES: &[&[&str]] = &[&["mate-1-A1-G1", "29"], &["prog-1-A1-G1", "24"]];
 
 const AVAILABILITY_FIELDS: &[DatasetField] = &[
     DatasetField {
@@ -566,146 +565,7 @@ const AVAILABILITY_EXAMPLES: &[&[&str]] = &[
     &["Espacio", "a101", ""],
 ];
 
-const PLANNING_FIELDS: &[DatasetField] = &[
-    DatasetField {
-        key: "codigo",
-        label: "Código materia",
-        aliases: &[
-            "id",
-            "clave",
-            "codigo materia",
-            "código materia",
-            "codigo de materia",
-            "código de materia",
-        ],
-        required: true,
-        kind: FieldKind::Text,
-        help: "Identificador único de la materia (por ejemplo mate-1).",
-    },
-    DatasetField {
-        key: "nombre",
-        label: "Nombre",
-        aliases: &["name", "materia", "nombre de la materia", "asignatura"],
-        required: true,
-        kind: FieldKind::Text,
-        help: "Nombre de la materia tal como se muestra en la oferta.",
-    },
-    DatasetField {
-        key: "area",
-        label: "Área",
-        aliases: &[
-            "area_id",
-            "área",
-            "area",
-            "área de conocimiento",
-            "area de conocimiento",
-        ],
-        required: true,
-        kind: FieldKind::Text,
-        help: "Área principal de la materia. Si no existe, se crea en la misma operación.",
-    },
-    DatasetField {
-        key: "periodos",
-        label: "Períodos semanales",
-        aliases: &[
-            "weekly_periods",
-            "periodos",
-            "períodos",
-            "periodos semanales",
-            "períodos semanales",
-            "carga semanal",
-        ],
-        required: true,
-        kind: FieldKind::PositiveInt,
-        help: "Carga semanal de la materia en períodos (por ejemplo 4).",
-    },
-    DatasetField {
-        key: "tipo_espacio",
-        label: "Tipo de espacio",
-        aliases: &[
-            "required_kind",
-            "kind",
-            "tipo_espacio",
-            "tipo de espacio",
-            "tipo",
-            "espacio",
-        ],
-        required: false,
-        kind: FieldKind::Text,
-        help: "Tipo de espacio requerido: Aula, Taller de Electromecánica, Salón de Cómputo, Laboratorio de Robótica, Laboratorio de Electrónica o Taller de Dibujo. Si se deja vacío, Aula.",
-    },
-    DatasetField {
-        key: "turno",
-        label: "Turno",
-        aliases: &["shift", "turno", "jornada"],
-        required: true,
-        kind: FieldKind::Text,
-        help: "Turno de la demanda, por ejemplo Diurno o Sabatino.",
-    },
-    DatasetField {
-        key: "estudiantes",
-        label: "Estudiantes",
-        aliases: &[
-            "students",
-            "estudiantes",
-            "alumnos",
-            "cantidad",
-            "matricula",
-            "matrícula",
-        ],
-        required: true,
-        kind: FieldKind::PositiveInt,
-        help: "Cantidad esperada de estudiantes que cursarán la materia en ese turno.",
-    },
-];
-
-const PLANNING_NOTES: &[&str] = &[
-    "Completá la hoja «Datos»: la primera fila ya tiene los encabezados y no debe modificarse.",
-    "Una misma materia puede repetirse para varios turnos; sus datos de catálogo deben coincidir.",
-    "Si un área no existe, se crea automáticamente en la misma importación.",
-];
-
-const PLANNING_EXAMPLES: &[&[&str]] = &[
-    &[
-        "mate-1",
-        "Matemática I",
-        "Matemática",
-        "4",
-        "Aula",
-        "Diurno",
-        "58",
-    ],
-    &[
-        "mate-1",
-        "Matemática I",
-        "Matemática",
-        "4",
-        "Aula",
-        "Sabatino",
-        "24",
-    ],
-    &[
-        "prog-1",
-        "Programación I",
-        "Computación",
-        "3",
-        "Salón de Cómputo",
-        "Diurno",
-        "45",
-    ],
-];
-
 const SCHEMAS: &[DatasetSchema] = &[
-    DatasetSchema {
-        id: "planning",
-        title: "Materias y demanda",
-        description: "Carga conjunta del catálogo de materias y la demanda esperada por turno.",
-        entity: "planning",
-        template_file: "plantilla-materias-demanda.xlsx",
-        fields: PLANNING_FIELDS,
-        notes: PLANNING_NOTES,
-        examples: PLANNING_EXAMPLES,
-    },
     DatasetSchema {
         id: "teachers",
         title: "Docentes",
@@ -739,7 +599,7 @@ const SCHEMAS: &[DatasetSchema] = &[
     DatasetSchema {
         id: "curriculum",
         title: "Malla curricular",
-        description: "Carreras, plan activo, materias por cuatrimestre o semestre y prerrequisitos.",
+        description: "Carreras, plan activo, materias por año y cuatrimestre y prerrequisitos.",
         entity: "program",
         template_file: "plantilla-malla-curricular.xlsx",
         fields: CURRICULUM_FIELDS,

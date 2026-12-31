@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use crate::institution::error::ModelError;
 use crate::institution::model::Institution;
+use crate::institution::model::PROGRAM_YEARS;
 
 pub(super) fn validate_demands(institution: &Institution, errors: &mut Vec<ModelError>) {
     let subject_ids: BTreeSet<&str> = institution
@@ -24,6 +25,14 @@ pub(super) fn validate_demands(institution: &Institution, errors: &mut Vec<Model
             });
         }
 
+        if demand.year == 0 || demand.year > PROGRAM_YEARS {
+            errors.push(ModelError::InvalidDemandYear {
+                subject_id: demand.subject_id.clone(),
+                year: demand.year,
+                shift: demand.shift.clone(),
+            });
+        }
+
         if demand.students == 0 {
             errors.push(ModelError::InvalidDemandStudents {
                 subject_id: demand.subject_id.clone(),
@@ -31,9 +40,14 @@ pub(super) fn validate_demands(institution: &Institution, errors: &mut Vec<Model
             });
         }
 
-        if !seen.insert((demand.subject_id.as_str(), demand.shift.as_str())) {
+        if !seen.insert((
+            demand.subject_id.as_str(),
+            demand.year,
+            demand.shift.as_str(),
+        )) {
             errors.push(ModelError::DuplicateDemand {
                 subject_id: demand.subject_id.clone(),
+                year: demand.year,
                 shift: demand.shift.clone(),
             });
         }

@@ -34,17 +34,17 @@ const TARGETS: ImportTargetSpec[] = [
     id: "programs",
     label: "Carreras",
     description:
-      "Carreras con su plan activo (id, name, plan_name, term_label, term_count). Al importar una malla se crean automáticamente.",
+      "Carreras con su plan activo (id, name, plan_name). Al importar una malla se crean automáticamente.",
     sample:
-      "id,name,plan_name,term_label,term_count\nime,Ingeniería Electromecánica,2026,Cuatrimestre,12",
+      "id,name,plan_name\nime,Ingeniería Electromecánica,2026",
   },
   {
     id: "curriculum",
     label: "Malla curricular",
     description:
-      "Ubicación de materias por nivel y prerrequisitos (program_id, subject_id, level, prerequisites). Los prerrequisitos se separan con | o ; y no puede haber ciclos.",
+      "Ubicación de materias por año y cuatrimestre y prerrequisitos (program_id, subject_id, year, term, prerequisites). Años 1–4: cuatrimestres 1–3; año 5: solo cuatrimestre 1. Los prerrequisitos se separan con | o ; y no puede haber ciclos.",
     sample:
-      "program_id,subject_id,level,prerequisites\nime,mate-1,1,\nime,mate-2,2,mate-1",
+      "program_id,subject_id,year,term,prerequisites\nime,mate-1,1,1,\nime,mate-2,1,2,mate-1",
   },
   {
     id: "teachers",
@@ -66,8 +66,9 @@ const TARGETS: ImportTargetSpec[] = [
     id: "demands",
     label: "Demanda",
     description:
-      "Estudiantes esperados por materia y turno (subject_id, shift, students). Después generá la oferta de grupos.",
-    sample: "subject_id,shift,students\nmate-1,Diurno,58\nmate-1,Sabatino,24",
+      "Estudiantes esperados por materia, año y turno (subject_id, year, shift, students). Después generá la oferta de grupos.",
+    sample:
+      "subject_id,year,shift,students\nmate-1,1,Diurno,58\nmate-1,1,Sabatino,24",
   },
   {
     id: "availability",
@@ -82,7 +83,7 @@ const TARGETS: ImportTargetSpec[] = [
     label: "Inscripción real",
     description:
       "Inscriptos reales por grupo para revisar sobrecupo o subocupación (group_id, enrolled_students).",
-    sample: "group_id,enrolled_students\nmate-1-G1,29\nprog-1-G1,24",
+    sample: "group_id,enrolled_students\nmate-1-A1-G1,29\nprog-1-A1-G1,24",
   },
 ];
 

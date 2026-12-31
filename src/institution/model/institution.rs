@@ -14,10 +14,16 @@ pub fn default_max_group_size() -> u32 {
     30
 }
 
+pub fn default_offer_term() -> u32 {
+    1
+}
+
 /// Agregado raíz del modelo institucional de ULSA.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Institution {
     pub calendar: WeekCalendar,
+    #[serde(default = "default_offer_term")]
+    pub offer_term: u32,
     #[serde(default = "default_max_group_size")]
     pub max_group_size: u32,
     #[serde(default)]
@@ -74,9 +80,35 @@ impl Institution {
         self.groups.iter().find(|group| group.id == id)
     }
 
-    pub fn demand(&self, subject_id: &str, shift: &str) -> Option<&Demand> {
-        self.demands
+    pub fn demand(&self, subject_id: &str, year: u32, shift: &str) -> Option<&Demand> {
+        self.demands.iter().find(|demand| {
+            demand.subject_id == subject_id && demand.year == year && demand.shift == shift
+        })
+    }
+
+    /// Entradas de la malla activas para el cuatrimestre de la oferta actual.
+    pub fn active_curriculum_entries(&self) -> Vec<&CurriculumEntry> {
+        self.curriculum
             .iter()
-            .find(|demand| demand.subject_id == subject_id && demand.shift == shift)
+            .filter(|entry| entry.term == self.offer_term)
+            .collect()
+    }
+
+    /// Carreras en las que se dicta una materia en el año y cuatrimestre de la oferta.
+    pub fn programs_for(&self, subject_id: &str, year: u32) -> Vec<&Program> {
+        let program_ids: std::collections::BTreeSet<&str> = self
+            .curriculum
+            .iter()
+            .filter(|entry| {
+                entry.subject_id == subject_id
+                    && entry.year == year
+                    && entry.term == self.offer_term
+            })
+            .map(|entry| entry.program_id.as_str())
+            .collect();
+        self.programs
+            .iter()
+            .filter(|program| program_ids.contains(program.id.as_str()))
+            .collect()
     }
 }

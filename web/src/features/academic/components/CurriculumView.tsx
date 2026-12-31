@@ -3,7 +3,6 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "../../../ui/Button";
 import { ConfirmButton } from "../../../ui/ConfirmButton";
 import { Field, inputClass, selectClass } from "../../../ui/Field";
-import { NumberInput } from "../../../ui/NumberInput";
 import { panelClass } from "../../../ui/Panel";
 import { Subnav } from "../../../shared/Subnav";
 import { cx } from "../../../ui/cx";
@@ -19,28 +18,33 @@ import {
   entriesForProgram,
   entryFor,
   makeArea,
-  termTitle,
+  termsForYear,
 } from "../curriculum";
 import { AddSubjectPanel } from "./AddSubjectPanel";
 import { CurriculumDag } from "./CurriculumDag";
 import { EntryEditor } from "./EntryEditor";
 import { TermsBoard } from "./TermsBoard";
+import { DatasetImportCard } from "../../offer/components/DatasetImportCard";
 
 type CurriculumMode = "terms" | "dag";
 
 const MODE_ITEMS: { id: CurriculumMode; label: string }[] = [
-  { id: "terms", label: "Cuatrimestral" },
+  { id: "terms", label: "Por año y cuatrimestre" },
   { id: "dag", label: "DAG" },
 ];
 
-const TERM_LABELS = ["Cuatrimestre", "Semestre"];
+interface Placement {
+  year: number;
+  term: number;
+}
 
 export function CurriculumView() {
   const { workspace, updateInstitution } = useWorkspace();
   const [selectedProgramId, setSelectedProgramId] = useState<string | null>(null);
   const [mode, setMode] = useState<CurriculumMode>("terms");
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
-  const [addingLevel, setAddingLevel] = useState<number | null>(null);
+  const [addingPlacement, setAddingPlacement] = useState<Placement | null>(null);
+  const [showImport, setShowImport] = useState(false);
 
   const institution = workspace?.parameters.institution;
   const programs = institution?.programs ?? [];
@@ -54,7 +58,7 @@ export function CurriculumView() {
     if (!selectedProgramId || !programs.some((program) => program.id === selectedProgramId)) {
       setSelectedProgramId(programs[0].id);
       setSelectedSubjectId(null);
-      setAddingLevel(null);
+      setAddingPlacement(null);
     }
   }, [institution, programs, selectedProgramId]);
 
@@ -75,7 +79,6 @@ export function CurriculumView() {
     institution && program && selectedSubjectId
       ? entryFor(institution, program.id, selectedSubjectId)
       : null;
-  const maxUsedLevel = entries.reduce((max, entry) => Math.max(max, entry.level), 0);
 
   if (!workspace || !institution) return null;
 
@@ -95,13 +98,11 @@ export function CurriculumView() {
       id,
       name: "Nueva carrera",
       planName: "Plan vigente",
-      termLabel: "Cuatrimestre",
-      termCount: 10,
     };
     updateInstitution({ ...institution, programs: [...institution.programs, created] });
     setSelectedProgramId(id);
     setSelectedSubjectId(null);
-    setAddingLevel(null);
+    setAddingPlacement(null);
   };
 
   const removeProgram = () => {
@@ -113,18 +114,18 @@ export function CurriculumView() {
     });
     setSelectedProgramId(null);
     setSelectedSubjectId(null);
-    setAddingLevel(null);
+    setAddingPlacement(null);
   };
 
   const selectProgram = (programId: string) => {
     setSelectedProgramId(programId);
     setSelectedSubjectId(null);
-    setAddingLevel(null);
+    setAddingPlacement(null);
   };
 
   const patchEntry = (
     subjectId: string,
-    patch: Partial<Pick<CurriculumEntryDto, "level" | "prerequisites">>,
+    patch: Partial<Pick<CurriculumEntryDto, "year" | "term" | "prerequisites">>,
   ) => {
     if (!program) return;
     updateInstitution({
@@ -184,28 +185,34 @@ export function CurriculumView() {
   };
 
   const addExistingSubject = (subjectId: string) => {
-    if (!program || addingLevel === null) return;
-    if (institution.curriculum.some((entry) => entry.programId === program.id && entry.subjectId === subjectId)) {
+    if (!program || !addingPlacement) return;
+    if (
+      institution.curriculum.some(
+        (entry) => entry.programId === program.id && entry.subjectId === subjectId,
+      )
+    ) {
       return;
     }
     const entry: CurriculumEntryDto = {
       programId: program.id,
       subjectId,
-      level: addingLevel,
+      year: addingPlacement.year,
+      term: addingPlacement.term,
       prerequisites: [],
     };
     updateInstitution({ ...institution, curriculum: [...institution.curriculum, entry] });
     setSelectedSubjectId(subjectId);
-    setAddingLevel(null);
+    setAddingPlacement(null);
   };
 
   const createSubjectInPlan = (subject: SubjectDto) => {
-    if (!program || addingLevel === null) return;
+    if (!program || !addingPlacement) return;
     if (institution.subjects.some((item) => item.id === subject.id)) return;
     const entry: CurriculumEntryDto = {
       programId: program.id,
       subjectId: subject.id,
-      level: addingLevel,
+      year: addingPlacement.year,
+      term: addingPlacement.term,
       prerequisites: [],
     };
     updateInstitution({
@@ -214,24 +221,19 @@ export function CurriculumView() {
       curriculum: [...institution.curriculum, entry],
     });
     setSelectedSubjectId(subject.id);
-    setAddingLevel(null);
+    setAddingPlacement(null);
   };
 
   const selectEntry = (subjectId: string) => {
-    setAddingLevel(null);
+    setAddingPlacement(null);
     setSelectedSubjectId(subjectId);
   };
 
-  const addAtLevel = (level: number) => {
+  const addAtPlacement = (year: number, term: number) => {
+    if (!termsForYear(year).includes(term)) return;
     setSelectedSubjectId(null);
-    setAddingLevel(level);
+    setAddingPlacement({ year, term });
   };
-
-  const termLabelOptions = TERM_LABELS.includes(program?.termLabel ?? "")
-    ? TERM_LABELS
-    : program
-      ? [program.termLabel, ...TERM_LABELS]
-      : TERM_LABELS;
 
   return (
     <div className="grid gap-4">
@@ -245,20 +247,26 @@ export function CurriculumView() {
               Carreras y planes de estudio
             </h2>
             <p className="max-w-2xl text-xs leading-relaxed text-ink-muted">
-              Ubicá las materias del catálogo por nivel, definí sus prerrequisitos y revisá el
-              plan como cuatrimestres o como grafo. Las materias y áreas son compartidas entre
-              carreras.
+              ULSA es cuatrimestral: 4 años con 3 cuatrimestres y un cuatrimestre final en 5º año.
+              Ubicá cada materia en su año y cuatrimestre y definí sus prerrequisitos.
             </p>
           </div>
-          <Button variant="primary" size="sm" onClick={createProgram}>
-            <Plus className="size-3.5" aria-hidden="true" />
-            Nueva carrera
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setShowImport((value) => !value)}>
+              {showImport ? "Ocultar importación" : "Importar malla"}
+            </Button>
+            <Button variant="primary" size="sm" onClick={createProgram}>
+              <Plus className="size-3.5" aria-hidden="true" />
+              Nueva carrera
+            </Button>
+          </div>
         </div>
+
+        {showImport ? <DatasetImportCard datasetId="curriculum" /> : null}
 
         {programs.length > 0 ? (
           <div className="grid gap-3 border-t border-line pt-4">
-            <div className="grid gap-3 sm:grid-cols-[minmax(220px,1.4fr)_minmax(160px,1fr)]">
+            <div className="grid gap-3 sm:grid-cols-[minmax(220px,1.4fr)_minmax(160px,1fr)_minmax(160px,1fr)]">
               <Field label="Carrera">
                 <select
                   className={selectClass}
@@ -273,19 +281,14 @@ export function CurriculumView() {
                 </select>
               </Field>
               {program ? (
-                <Field label="Nombre de la carrera">
-                  <input
-                    className={inputClass}
-                    value={program.name}
-                    onChange={(event) => patchProgram({ name: event.target.value })}
-                  />
-                </Field>
-              ) : null}
-            </div>
-
-            {program ? (
-              <>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <>
+                  <Field label="Nombre de la carrera">
+                    <input
+                      className={inputClass}
+                      value={program.name}
+                      onChange={(event) => patchProgram({ name: event.target.value })}
+                    />
+                  </Field>
                   <Field label="Plan activo">
                     <input
                       className={inputClass}
@@ -293,52 +296,23 @@ export function CurriculumView() {
                       onChange={(event) => patchProgram({ planName: event.target.value })}
                     />
                   </Field>
-                  <Field label="Tipo de período">
-                    <select
-                      className={selectClass}
-                      value={program.termLabel}
-                      onChange={(event) => patchProgram({ termLabel: event.target.value })}
-                    >
-                      {termLabelOptions.map((label) => (
-                        <option key={label} value={label}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field
-                    label="Cantidad de niveles"
-                    className="max-w-40"
-                  >
-                    <NumberInput
-                      className={inputClass}
-                      min={Math.max(1, maxUsedLevel)}
-                      max={40}
-                      value={program.termCount}
-                      onValueChange={(termCount) => patchProgram({ termCount })}
-                    />
-                  </Field>
-                  <div className="flex items-end justify-end">
-                    <ConfirmButton
-                      variant="danger"
-                      size="sm"
-                      onConfirm={removeProgram}
-                      confirmTitle="Eliminar carrera"
-                      confirmMessage={`Se eliminará la carrera «${program.name}» y su malla curricular. Las materias, áreas y demás carreras se conservan.`}
-                      confirmLabel="Eliminar carrera"
-                    >
-                      <Trash2 className="size-3.5" aria-hidden="true" />
-                      Eliminar carrera
-                    </ConfirmButton>
-                  </div>
-                </div>
-                {maxUsedLevel > 0 ? (
-                  <p className="text-[11px] text-ink-faint">
-                    Los niveles se muestran hasta «{termTitle(program.termLabel, maxUsedLevel)}»;
-                    no podés reducir la cantidad por debajo del nivel máximo usado.
-                  </p>
-                ) : null}
-              </>
+                </>
+              ) : null}
+            </div>
+            {program ? (
+              <div className="flex justify-end">
+                <ConfirmButton
+                  variant="danger"
+                  size="sm"
+                  onConfirm={removeProgram}
+                  confirmTitle="Eliminar carrera"
+                  confirmMessage={`Se eliminará la carrera «${program.name}» y su malla curricular. Las materias, áreas y demás carreras se conservan.`}
+                  confirmLabel="Eliminar carrera"
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                  Eliminar carrera
+                </ConfirmButton>
+              </div>
             ) : null}
           </div>
         ) : null}
@@ -348,8 +322,8 @@ export function CurriculumView() {
         <section className={cx(panelClass, "grid gap-3 p-6 text-center")}>
           <p className="text-sm font-semibold text-ink">Todavía no hay carreras</p>
           <p className="mx-auto max-w-lg text-xs leading-relaxed text-ink-muted">
-            Creá una carrera para empezar a armar su malla curricular por cuatrimestres. También
-            podés cargar una malla completa desde la importación de datos.
+            Creá una carrera para empezar a armar su malla curricular por año y cuatrimestre.
+            También podés importar una malla completa desde la planilla.
           </p>
           <div className="flex justify-center">
             <Button variant="primary" size="md" onClick={createProgram}>
@@ -376,11 +350,10 @@ export function CurriculumView() {
             {mode === "terms" ? (
               <TermsBoard
                 institution={institution}
-                program={program}
                 entries={entries}
                 selectedSubjectId={selectedSubjectId}
                 onSelect={selectEntry}
-                onAdd={addAtLevel}
+                onAdd={addAtPlacement}
               />
             ) : (
               <CurriculumDag
@@ -406,14 +379,14 @@ export function CurriculumView() {
                 onRemoveEntry={removeEntry}
                 onCreateAreaForSubject={createAreaForSubject}
               />
-            ) : addingLevel !== null ? (
+            ) : addingPlacement ? (
               <AddSubjectPanel
-                key={`${program.id}:${addingLevel}`}
+                key={`${program.id}:${addingPlacement.year}:${addingPlacement.term}`}
                 institution={institution}
-                program={program}
-                level={addingLevel}
+                year={addingPlacement.year}
+                term={addingPlacement.term}
                 entries={entries}
-                onCancel={() => setAddingLevel(null)}
+                onCancel={() => setAddingPlacement(null)}
                 onAddExisting={addExistingSubject}
                 onCreateSubject={createSubjectInPlan}
                 onCreateArea={createAreaOnly}
@@ -423,8 +396,9 @@ export function CurriculumView() {
                 <div className="grid gap-0.5">
                   <h3 className="text-sm font-semibold text-ink">Resumen del plan</h3>
                   <p className="text-[11px] leading-relaxed text-ink-muted">
-                    Seleccioná una materia en la malla para editar sus datos, cambiar de nivel o
-                    marcar prerrequisitos; usá + en una columna para agregar materias.
+                    Seleccioná una materia en la malla para editar sus datos, cambiar de año o
+                    cuatrimestre, o marcar prerrequisitos; usá + en un cuatrimestre para agregar
+                    materias.
                   </p>
                 </div>
                 <dl className="grid grid-cols-2 gap-2 text-xs">
@@ -442,9 +416,11 @@ export function CurriculumView() {
                   </div>
                   <div className="rounded-lg border border-line bg-surface-soft px-3 py-2">
                     <dt className="text-[10px] uppercase tracking-wide text-ink-faint">
-                      Niveles usados
+                      Años con materias
                     </dt>
-                    <dd className="text-base font-semibold text-ink">{maxUsedLevel}</dd>
+                    <dd className="text-base font-semibold text-ink">
+                      {new Set(entries.map((entry) => entry.year)).size}
+                    </dd>
                   </div>
                   <div className="rounded-lg border border-line bg-surface-soft px-3 py-2">
                     <dt className="text-[10px] uppercase tracking-wide text-ink-faint">

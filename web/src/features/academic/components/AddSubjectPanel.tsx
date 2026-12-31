@@ -8,7 +8,6 @@ import { SPACE_KINDS, type SpaceKind } from "../../../workspace/spaceKinds";
 import type {
   CurriculumEntryDto,
   InstitutionDto,
-  ProgramDto,
   SubjectDto,
 } from "../../../workspace/types";
 import { areaColor, termTitle } from "../curriculum";
@@ -16,8 +15,8 @@ import { AreaPicker } from "./AreaPicker";
 
 interface AddSubjectPanelProps {
   institution: InstitutionDto;
-  program: ProgramDto;
-  level: number;
+  year: number;
+  term: number;
   entries: CurriculumEntryDto[];
   onCancel: () => void;
   onAddExisting: (subjectId: string) => void;
@@ -27,8 +26,8 @@ interface AddSubjectPanelProps {
 
 export function AddSubjectPanel({
   institution,
-  program,
-  level,
+  year,
+  term,
   entries,
   onCancel,
   onAddExisting,
@@ -87,7 +86,7 @@ export function AddSubjectPanel({
       <div className="flex items-start justify-between gap-2">
         <div className="grid gap-0.5">
           <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-600">
-            Agregar a {termTitle(program.termLabel, level)}
+            Agregar a {termTitle(year, term)}
           </span>
           <h3 className="text-sm font-semibold text-ink">Agregar materia</h3>
           <p className="text-[11px] leading-relaxed text-ink-muted">

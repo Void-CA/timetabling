@@ -14,11 +14,13 @@ pub(crate) fn apply_curriculum_entry(
     columns: &BTreeMap<String, usize>,
     record: &ProvenanceRecord,
 ) -> Result<Vec<ProjectedChange>, ImportIssue> {
-    let level = parse_u32(cell(columns, fields, "level"), "level")?;
+    let year = parse_u32(cell(columns, fields, "year"), "year")?;
+    let term = parse_u32(cell(columns, fields, "term"), "term")?;
     let entry = CurriculumEntry::new(
         cell(columns, fields, "program_id"),
         cell(columns, fields, "subject_id"),
-        level,
+        year,
+        term,
         parse_list(cell(columns, fields, "prerequisites")),
     );
     let key = format!("{}:{}", entry.program_id, entry.subject_id);
@@ -35,8 +37,8 @@ pub(crate) fn apply_curriculum_entry(
                 entity: "curriculum",
                 id: key.clone(),
                 detail: format!(
-                    "{} en {} (nivel {})",
-                    entry.subject_id, entry.program_id, entry.level
+                    "{} en {} (año {} · cuatrimestre {})",
+                    entry.subject_id, entry.program_id, entry.year, entry.term
                 ),
             });
             collection[index] = entry.clone();
@@ -47,8 +49,8 @@ pub(crate) fn apply_curriculum_entry(
             entity: "curriculum",
             id: key.clone(),
             detail: format!(
-                "{} en {} (nivel {})",
-                entry.subject_id, entry.program_id, entry.level
+                "{} en {} (año {} · cuatrimestre {})",
+                entry.subject_id, entry.program_id, entry.year, entry.term
             ),
         });
         collection.push(entry);

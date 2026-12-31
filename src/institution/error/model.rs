@@ -25,13 +25,7 @@ pub enum ModelError {
     EmptyProgramPlan {
         program_id: String,
     },
-    EmptyProgramTermLabel {
-        program_id: String,
-    },
-    InvalidProgramTermCount {
-        program_id: String,
-        term_count: u32,
-    },
+
     UnknownCurriculumProgram {
         program_id: String,
         subject_id: String,
@@ -44,11 +38,16 @@ pub enum ModelError {
         program_id: String,
         subject_id: String,
     },
-    InvalidCurriculumLevel {
+    InvalidCurriculumYear {
         program_id: String,
         subject_id: String,
-        level: u32,
-        term_count: u32,
+        year: u32,
+    },
+    InvalidCurriculumTerm {
+        program_id: String,
+        subject_id: String,
+        year: u32,
+        term: u32,
     },
     UnknownPrerequisite {
         program_id: String,
@@ -71,6 +70,9 @@ pub enum ModelError {
     ZeroSpaceCapacity {
         space_id: String,
     },
+    InvalidOfferTerm {
+        offer_term: u32,
+    },
     InvalidMaxGroupSize,
     InvalidSubjectPeriods {
         subject_id: String,
@@ -82,8 +84,14 @@ pub enum ModelError {
     EmptyDemandShift {
         subject_id: String,
     },
+    InvalidDemandYear {
+        subject_id: String,
+        year: u32,
+        shift: String,
+    },
     DuplicateDemand {
         subject_id: String,
+        year: u32,
         shift: String,
     },
     InvalidDemandStudents {
@@ -97,6 +105,10 @@ pub enum ModelError {
     UnknownTeacher {
         group_id: String,
         teacher_id: String,
+    },
+    InvalidGroupYear {
+        group_id: String,
+        year: u32,
     },
     EmptyGroupShift {
         group_id: String,

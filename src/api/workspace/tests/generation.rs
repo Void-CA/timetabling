@@ -53,13 +53,13 @@ async fn genera_grupos_desde_la_demanda_con_preview_y_aplicacion() {
         .unwrap();
     let g2 = groups
         .iter()
-        .find(|group| group["id"] == "mate-1-G2")
+        .find(|group| group["id"] == "mate-1-A1-G2")
         .unwrap();
     assert_eq!(g2["shift"], "Sabatino");
     assert_eq!(g2["students"], 23);
     let g3 = groups
         .iter()
-        .find(|group| group["id"] == "mate-1-G3")
+        .find(|group| group["id"] == "mate-1-A1-G3")
         .unwrap();
     assert_eq!(g3["students"], 22);
 

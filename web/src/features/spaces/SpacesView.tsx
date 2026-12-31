@@ -29,6 +29,7 @@ import type {
   SpatialLayoutDto,
 } from "../../workspace/types";
 import { useWorkspace } from "../../workspace/WorkspaceContext";
+import { DatasetImportCard } from "../offer/components/DatasetImportCard";
 import { SpaceGrid, type GridRect } from "./components/SpaceGrid";
 
 const DEFAULT_GRID: SpatialGridDto = { columns: 12, rows: 8 };
@@ -73,6 +74,7 @@ export function SpacesView() {
   } = useWorkspace();
   const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(null);
   const [showAssignments, setShowAssignments] = useState(true);
+  const [showImport, setShowImport] = useState(false);
   const [placementRevision, setPlacementRevision] = useState(0);
 
   if (!workspace) return null;
@@ -318,14 +320,26 @@ export function SpacesView() {
               title="Espacios"
               meta={`${institution.spaces.length} en total`}
             />
-            <Button variant="soft" size="sm" className="w-full" onClick={addUnplacedSpace}>
-              <Plus className="size-3.5" aria-hidden="true" />
-              Nuevo espacio
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="soft" size="sm" className="w-full" onClick={addUnplacedSpace}>
+                <Plus className="size-3.5" aria-hidden="true" />
+                Nuevo espacio
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() => setShowImport((value) => !value)}
+              >
+                {showImport ? "Ocultar importación" : "Importar"}
+              </Button>
+            </div>
+
+            {showImport ? <DatasetImportCard datasetId="spaces" /> : null}
 
             {institution.spaces.length === 0 ? (
               <p className="px-1 text-xs text-ink-faint">
-                Sin espacios cargados. También podés importarlos desde Datos.
+                Sin espacios cargados. Usá «Nuevo espacio» o importá una planilla.
               </p>
             ) : (
               <div className="grid max-h-56 gap-1 overflow-y-auto pr-1">

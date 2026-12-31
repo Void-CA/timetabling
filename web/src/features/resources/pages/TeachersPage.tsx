@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { areaName, nextId } from "../../../workspace/format";
 import { MasterDetail } from "../../../shared/MasterDetail";
@@ -5,6 +6,8 @@ import type { TeacherDto } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
 import { AvailabilityEditor } from "../components/AvailabilityEditor";
 import { ConfirmButton } from "../../../ui/ConfirmButton";
+import { Button } from "../../../ui/Button";
+import { DatasetImportCard } from "../../offer/components/DatasetImportCard";
 import {
   Field,
   checkboxChipClass,
@@ -14,6 +17,7 @@ import {
 
 export function TeachersPage() {
   const { workspace, updateInstitution } = useWorkspace();
+  const [showImport, setShowImport] = useState(false);
   if (!workspace) return null;
   const { institution } = workspace.parameters;
 
@@ -23,8 +27,30 @@ export function TeachersPage() {
       : teacher.areas.filter((area) => area !== areaId);
 
   return (
-    <MasterDetail<TeacherDto>
-      items={institution.teachers}
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="max-w-2xl text-xs leading-relaxed text-ink-muted">
+          Docentes con sus áreas habilitadas, tope semanal y disponibilidad. La disponibilidad es
+          opcional: sin datos, el docente está disponible en toda la semana.
+        </p>
+        <Button variant="outline" size="sm" onClick={() => setShowImport((value) => !value)}>
+          {showImport ? "Ocultar importación" : "Importar planilla"}
+        </Button>
+      </div>
+
+      {showImport ? <DatasetImportCard datasetId="teachers" /> : null}
+
+      <details className="rounded-xl border border-line bg-surface-soft p-3">
+        <summary className="cursor-pointer text-xs font-semibold text-ink-muted">
+          Importar disponibilidad de docentes y espacios (opcional)
+        </summary>
+        <div className="mt-3">
+          <DatasetImportCard datasetId="availability" />
+        </div>
+      </details>
+
+      <MasterDetail<TeacherDto>
+        items={institution.teachers}
       onChange={(teachers) => updateInstitution({ ...institution, teachers })}
       getId={(teacher) => teacher.id}
       getTitle={(teacher) => teacher.name || "Docente sin nombre"}
@@ -112,6 +138,7 @@ export function TeachersPage() {
           />
         </div>
       )}
-    />
+      />
+    </div>
   );
 }

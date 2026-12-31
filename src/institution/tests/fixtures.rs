@@ -45,6 +45,7 @@ pub(super) fn base_institution() -> Institution {
             Group::new(
                 "mates-1",
                 "mate",
+                1,
                 "Diurno",
                 30,
                 4,
@@ -57,6 +58,7 @@ pub(super) fn base_institution() -> Institution {
             Group::new(
                 "prog-1",
                 "prog",
+                1,
                 "Diurno",
                 32,
                 3,

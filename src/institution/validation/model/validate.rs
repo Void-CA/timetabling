@@ -10,6 +10,12 @@ pub(crate) fn validate_model(institution: &Institution) -> Vec<ModelError> {
         errors.push(ModelError::EmptyCalendar);
     }
 
+    if !(1..=3).contains(&institution.offer_term) {
+        errors.push(ModelError::InvalidOfferTerm {
+            offer_term: institution.offer_term,
+        });
+    }
+
     if institution.max_group_size == 0 {
         errors.push(ModelError::InvalidMaxGroupSize);
     }

@@ -1,14 +1,18 @@
-# Modelo ULSA — generador de oferta (v0.6)
+# Modelo ULSA — generador de oferta (v0.7)
 
 Especificación de dominio del generador de **oferta horaria inscribible** de
 ULSA. El modelo está adaptado a ULSA y ya no pretende representar cualquier
-institución: las reglas de sesión son fijas y la estructura académica (planes,
-cohortes, requisitos, inscripción) vive en el sistema de la universidad.
+institución: las reglas de sesión y la estructura académica de la malla son
+fijas; la elegibilidad, el avance y la inscripción viven en el sistema de la
+universidad.
 
 ## 1. Propósito y flujo
 
 ```text
-demanda esperada por materia + turno
+malla curricular + cuatrimestre de la oferta
+        │
+        ▼
+demanda esperada por materia + año + turno
         │
         ▼
 grupos ofertados (cupo, docente, sesiones)
@@ -21,13 +25,14 @@ exportación XLSX de la oferta para inscripción
 ```
 
 La universidad resuelve elegibilidad, prerrequisitos e inscripción. Nosotros
-recibimos cuántos estudiantes se esperan por materia y turno, generamos los
-grupos y asignamos docente, aula y horario. El sistema de inscripción publica
-después la oferta: código de materia, grupo, turno, docente, día, inicio, fin,
-aula y cupo.
+recibimos la malla curricular y cuántos estudiantes se esperan por materia, año
+y turno en el cuatrimestre de la oferta, generamos los grupos y asignamos
+docente, aula y horario. El sistema de inscripción publica después la oferta:
+código de materia, carrera(s), año, cuatrimestre, grupo, turno, docente, día,
+inicio, fin, aula y cupo.
 
-Un workspace representa un período de planificación (por ejemplo un
-cuatrimestre). Múltiples períodos simultáneos quedan fuera de esta etapa.
+Un workspace representa una oferta de un cuatrimestre (`offer_term` 1–3).
+Múltiples períodos simultáneos quedan fuera de esta etapa.
 
 ## 2. Entidades
 
@@ -38,13 +43,14 @@ cuatrimestre). Múltiples períodos simultáneos quedan fuera de esta etapa.
 - `Subject`: `id`, `name`, `area_id`, `weekly_periods` (carga semanal) y
   `required_kind` (tipo de espacio requerido por defecto al generar grupos).
   Es un catálogo único compartido entre carreras.
-- `Program`: carrera con su plan activo: `id`, `name`, `plan_name`,
-  `term_label` (`Cuatrimestre` o `Semestre`) y `term_count` (cantidad de
-  niveles de la malla).
+- `Program`: carrera con su plan activo: `id`, `name` y `plan_name`. La
+  estructura ULSA es fija: 4 años con 3 cuatrimestres cada uno y un único
+  cuatrimestre (el 1º) en 5º año; son 13 posiciones en total. No hay
+  `term_label`, `term_count` ni nivel genérico.
 - `CurriculumEntry`: ubicación de una materia en la malla de una carrera:
-  `program_id`, `subject_id`, `level` (nivel base 1) y `prerequisites`
-  (materias del mismo plan que deben aprobarse antes). El conjunto de
-  prerrequisitos por carrera forma un DAG sin ciclos.
+  `program_id`, `subject_id`, `year` (1–5), `term` (1–3; año 5 solo `term = 1`)
+  y `prerequisites` (materias del mismo plan que deben aprobarse antes). El
+  conjunto de prerrequisitos por carrera forma un DAG sin ciclos.
 - `SpaceKind`: enum cerrado de tipo de espacio: `aula`,
   `taller-electromecanica`, `salon-computo`, `laboratorio-robotica`,
   `laboratorio-electronica` y `taller-dibujo`.
@@ -57,12 +63,16 @@ cuatrimestre). Múltiples períodos simultáneos quedan fuera de esta etapa.
 
 ### 2.2 Planificación
 
-- `Demand`: `subject_id`, `shift`, `students`. Clave única por materia y turno.
-  La carrera y la malla curricular viven en el catálogo como capa de captura y
-  referencia; la demanda y la generación de grupos siguen siendo por materia y
-  turno, sin derivar estudiantes de cohortes ni validar elegibilidad.
-- `Group`: grupo ofertado de una materia. Campos: `id`, `subject_id`, `shift`,
-  `students` (cupo), `weekly_periods`, `teacher_id` opcional,
+- La oferta tiene un único `offer_term` (1–3). Las materias activas se derivan
+  de la malla: entradas con `entry.term == offer_term`. El 5º año solo tiene
+  `term = 1`, por lo que solo se activa cuando `offer_term = 1`.
+- `Demand`: `subject_id`, `year`, `shift`, `students`. Clave única por materia,
+  año y turno dentro del cuatrimestre activo. Una misma materia en el mismo año
+  y cuatrimestre compartida por varias carreras genera una única demanda; si
+  cambia el año, es una demanda separada. No se derivan estudiantes de cohortes
+  ni se valida elegibilidad.
+- `Group`: grupo ofertado de una materia. Campos: `id`, `subject_id`, `year`,
+  `shift`, `students` (cupo), `weekly_periods`, `teacher_id` opcional,
   `required_kind`, `enrolled_students` opcional (inscriptos reales),
   `session_layout_override` opcional, `allow_same_day_sessions` y
   `exception_reason`.
@@ -71,8 +81,8 @@ cuatrimestre). Múltiples períodos simultáneos quedan fuera de esta etapa.
 
 ### 2.3 Grupos
 
-- La numeración es `{subject_id}-G{n}`, secuencial por materia dentro del
-  período y a través de todos sus turnos; el turno es un atributo del grupo.
+- La numeración es `{subject_id}-A{year}-G{n}`, secuencial por materia y año a
+  través de todos sus turnos; el turno es un atributo del grupo.
 - `n = ceil(students / max_group_size)` por demanda, con reparto balanceado: los
   primeros grupos reciben un estudiante más. Cada grupo tiene cupo = su tamaño
   objetivo.
@@ -165,13 +175,14 @@ identidad de estudiantes ni inscripción nominal en el modelo.
 
 ## 6. Adquisición de datos
 
-- Conjuntos XLSX/CSV del catálogo de esquemas: **Materias y demanda** (planilla
-  combinada), **Malla curricular**, **Docentes**, **Espacios**, **Materias**,
-  **Demanda**, **Disponibilidad** e **Inscripción real**. La
-  plantilla de Docentes crea áreas faltantes y la de Materias también; **Malla
-  curricular** crea carreras, áreas y materias faltantes, ubica cada materia en
-  un nivel del plan activo e importa prerrequisitos por código (la malla
-  resultante debe ser acíclica). El tipo de espacio se valida contra
+- Conjuntos XLSX/CSV del catálogo de esquemas: **Malla curricular**,
+  **Docentes**, **Espacios**, **Materias**, **Demanda**, **Disponibilidad** e
+  **Inscripción real**. La plantilla de Docentes crea áreas faltantes y la de
+  Materias también; **Malla curricular** crea carreras, áreas y materias
+  faltantes, ubica cada materia por `Año` (1–5) y `Cuatrimestre` (1–3; año 5
+  solo 1) en el plan activo e importa prerrequisitos por código (la malla
+  resultante debe ser acíclica). **Demanda** incluye `Materia`, `Año` opcional
+  (por defecto 1), `Turno` y `Estudiantes`. El tipo de espacio se valida contra
   `SpaceKind`.
 - **Disponibilidad** reemplaza las ventanas de un docente o espacio con formato
   `Día HH:MM-HH:MM` separadas por `;` (vacío = sin restricción).
@@ -185,7 +196,7 @@ identidad de estudiantes ni inscripción nominal en el modelo.
 
 ## 7. Persistencia y migración
 
-- `CURRENT_SCHEMA_VERSION = 5`.
+- `CURRENT_SCHEMA_VERSION = 6`.
 - El plano espacial (`spatialLayout`) es una capa visual opcional: una
   cuadrícula `{ columns, rows }` y ubicaciones `{ spaceId, col, row, colSpan,
   rowSpan }` en celdas, sin medida física ni solapamientos. No interviene en
@@ -208,6 +219,11 @@ identidad de estudiantes ni inscripción nominal en el modelo.
   se usa `aula`.
 - Decodificar un documento v4 agrega `programs` y `curriculum` vacíos: las
   materias existentes siguen válidas y pueden asignarse luego a una malla.
+- Decodificar un documento v5 (o anterior) migra a la estructura fija ULSA:
+  agrega `offer_term = 1`, elimina `term_label`/`term_count` de las carreras,
+  convierte `level` en `year`/`term` (3 cuatrimestres por año, año 5 solo
+  cuatrimestre 1) y agrega `year` a demandas y grupos existentes. Los
+  documentos anteriores a v5 reciben primero una malla vacía.
 - Versiones futuras desconocidas se rechazan.
 - `PUT /workspace` exige `expectedRevision`; conflicto `409 workspace_conflict`.
 - `POST /workspace/new-period` conserva catálogo, disponibilidad y demanda,
@@ -216,10 +232,10 @@ identidad de estudiantes ni inscripción nominal en el modelo.
 
 ## 8. Fuera de alcance
 
-- Cohortes, inscripción, avance de estudiantes, elegibilidad y cálculo de
-  demanda a partir de la malla. La malla curricular y los prerrequisitos son
-  una capa de captura y referencia: el DAG debe ser acíclico, pero no restringe
-  la generación de grupos ni la asignación de horarios.
+- Cohortes, inscripción, avance de estudiantes y elegibilidad. La malla sí
+  deriva las materias activas y la demanda del cuatrimestre de la oferta; el DAG
+  de prerrequisitos debe ser acíclico, pero no restringe la generación de
+  grupos ni la asignación de horarios.
 - Identidad de estudiantes, cupos por alumno y conflictos de horario entre
   materias.
 - Calendarios distintos por turno (el turno es solo atributo).

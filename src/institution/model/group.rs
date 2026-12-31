@@ -12,6 +12,8 @@ use super::space_kind::SpaceKind;
 pub struct Group {
     pub id: String,
     pub subject_id: String,
+    #[serde(default = "default_group_year")]
+    pub year: u32,
     #[serde(default)]
     pub shift: String,
     pub students: u32,
@@ -29,10 +31,15 @@ pub struct Group {
     pub exception_reason: Option<String>,
 }
 
+fn default_group_year() -> u32 {
+    1
+}
+
 impl Group {
     pub fn new(
         id: impl Into<String>,
         subject_id: impl Into<String>,
+        year: u32,
         shift: impl Into<String>,
         students: u32,
         weekly_periods: u32,
@@ -44,6 +51,7 @@ impl Group {
         Ok(Self {
             id,
             subject_id: subject_id.into(),
+            year,
             shift: shift.into().trim().to_string(),
             students,
             weekly_periods,

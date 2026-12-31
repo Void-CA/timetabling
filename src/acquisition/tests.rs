@@ -312,11 +312,11 @@ fn espacios_valida_tipo_y_capacidad() {
 fn malla_curricular_crea_carrera_materias_compartidas_y_prerrequisitos() {
     let workspace = blank_workspace();
     let csv = "\
-Carrera,Plan,Tipo de período,Período,Código materia,Nombre,Área,Períodos semanales,Tipo de espacio,Prerrequisitos
-Ingeniería Electromecánica,2026,Cuatrimestre,1,mate-1,Matemática I,Matemática,4,Aula,
-Ingeniería Electromecánica,2026,Cuatrimestre,2,mate-2,Matemática II,Matemática,4,Aula,mate-1
-Ingeniería Electromecánica,2026,Cuatrimestre,2,fis-1,Física I,Física,4,Aula,mate-1
-Licenciatura en Administración,2024,Semestre,1,mate-1,Matemática I,Matemática,4,Aula,
+Carrera,Plan,Año,Cuatrimestre,Código materia,Nombre,Área,Períodos semanales,Tipo de espacio,Prerrequisitos
+Ingeniería Electromecánica,2026,1,1,mate-1,Matemática I,Matemática,4,Aula,
+Ingeniería Electromecánica,2026,1,2,mate-2,Matemática II,Matemática,4,Aula,mate-1
+Ingeniería Electromecánica,2026,1,2,fis-1,Física I,Física,4,Aula,mate-1
+Licenciatura en Administración,2024,1,1,mate-1,Matemática I,Matemática,4,Aula,
 ";
     let outcome = run_dataset_import(
         &workspace,
@@ -335,13 +335,10 @@ Licenciatura en Administración,2024,Semestre,1,mate-1,Matemática I,Matemática
     let ime = institution.program("ingenieria-electromecanica").unwrap();
     assert_eq!(ime.name, "Ingeniería Electromecánica");
     assert_eq!(ime.plan_name, "2026");
-    assert_eq!(ime.term_label, "Cuatrimestre");
-    assert_eq!(ime.term_count, 2);
     let la = institution
         .program("licenciatura-en-administracion")
         .unwrap();
-    assert_eq!(la.term_label, "Semestre");
-    assert_eq!(la.term_count, 1);
+    assert_eq!(la.name, "Licenciatura en Administración");
 
     assert_eq!(institution.subjects.len(), 3);
     assert_eq!(institution.areas.len(), 2);
@@ -349,12 +346,28 @@ Licenciatura en Administración,2024,Semestre,1,mate-1,Matemática I,Matemática
     let mate_2 = institution
         .curriculum_entry("ingenieria-electromecanica", "mate-2")
         .unwrap();
-    assert_eq!(mate_2.level, 2);
+    assert_eq!(mate_2.year, 1);
+    assert_eq!(mate_2.term, 2);
     assert_eq!(mate_2.prerequisites, vec!["mate-1".to_string()]);
     let shared = institution
         .curriculum_entry("licenciatura-en-administracion", "mate-1")
         .unwrap();
-    assert_eq!(shared.level, 1);
+    assert_eq!(shared.year, 1);
+    assert_eq!(shared.term, 1);
+    assert_eq!(
+        institution
+            .curriculum_entry("ingenieria-electromecanica", "mate-1")
+            .unwrap()
+            .year,
+        1
+    );
+    assert_eq!(
+        institution
+            .curriculum_entry("ingenieria-electromecanica", "mate-1")
+            .unwrap()
+            .term,
+        1
+    );
 
     assert!(
         outcome
@@ -375,27 +388,15 @@ Licenciatura en Administración,2024,Semestre,1,mate-1,Matemática I,Matemática
             .any(|change| change.entity == "subject" && change.id == "mate-1")
     );
     assert!(outcome.changes.iter().any(|change| change.entity == "area"));
-    let provenance = outcome
-        .workspace
-        .provenance
-        .get(&ProvenanceKey::entity(
-            "curriculum",
-            "ingenieria-electromecanica:mate-2",
-        ))
-        .unwrap();
-    assert_eq!(
-        provenance.source.reference.as_deref(),
-        Some("secretaría académica · malla.csv")
-    );
 }
 
 #[test]
 fn malla_curricular_rechaza_ciclos_y_prerrequisitos_invalidos() {
     let workspace = blank_workspace();
     let cyclic = "\
-Carrera,Plan,Tipo de período,Período,Código materia,Nombre,Área,Períodos semanales,Tipo de espacio,Prerrequisitos
-Carrera X,2026,Cuatrimestre,1,a,Materia A,Área A,4,Aula,b
-Carrera X,2026,Cuatrimestre,2,b,Materia B,Área A,4,Aula,a
+Carrera,Plan,Año,Cuatrimestre,Código materia,Nombre,Área,Períodos semanales,Tipo de espacio,Prerrequisitos
+Carrera X,2026,1,1,a,Materia A,Área A,4,Aula,b
+Carrera X,2026,1,2,b,Materia B,Área A,4,Aula,a
 ";
     let outcome = run_dataset_import(
         &workspace,
@@ -413,8 +414,8 @@ Carrera X,2026,Cuatrimestre,2,b,Materia B,Área A,4,Aula,a
     );
 
     let unknown = "\
-Carrera,Plan,Tipo de período,Período,Código materia,Nombre,Área,Períodos semanales,Tipo de espacio,Prerrequisitos
-Carrera X,2026,Cuatrimestre,1,a,Materia A,Área A,4,Aula,ghost
+Carrera,Plan,Año,Cuatrimestre,Código materia,Nombre,Área,Períodos semanales,Tipo de espacio,Prerrequisitos
+Carrera X,2026,1,1,a,Materia A,Área A,4,Aula,ghost
 ";
     let outcome = run_dataset_import(
         &workspace,

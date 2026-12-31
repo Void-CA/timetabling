@@ -1,9 +1,3 @@
-export type OfferStep = "demand" | "resources" | "groups" | "schedule" | "export";
+export type OfferStep = "demand" | "groups" | "schedule" | "export";
 
-export const OFFER_STEP_IDS: OfferStep[] = [
-  "demand",
-  "resources",
-  "groups",
-  "schedule",
-  "export",
-];
+export const OFFER_STEP_IDS: OfferStep[] = ["demand", "groups", "schedule", "export"];

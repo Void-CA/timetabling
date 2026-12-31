@@ -34,7 +34,7 @@ fn reporta_errores_de_integridad_del_modelo() {
 #[test]
 fn builder_valida_los_parametros_del_modelo() {
     let result = Institution::builder(calendar())
-        .group(Group::new("ghost", "nope", "Diurno", 20, 2, None, SpaceKind::Aula).unwrap())
+        .group(Group::new("ghost", "nope", 1, "Diurno", 20, 2, None, SpaceKind::Aula).unwrap())
         .build();
 
     let errors = result.unwrap_err();
@@ -67,6 +67,7 @@ fn construye_institucion_operativamente_inviable_pero_estructuralmente_valida() 
             Group::new(
                 "g1",
                 "mate",
+                1,
                 "Diurno",
                 50,
                 2,

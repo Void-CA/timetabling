@@ -13,8 +13,9 @@ pub const GENERATED_GROUP_REFERENCE: &str = "generación automática de oferta";
 /// Genera o actualiza la oferta de grupos a partir de la demanda por materia y turno.
 ///
 /// La cantidad de grupos por demanda es `ceil(estudiantes / max_group_size)` con
-/// reparto balanceado; los IDs son `{materia}-G{n}` secuenciales por materia.
-/// Conserva docente y excepciones de los grupos existentes con el mismo ID.
+/// reparto balanceado; los IDs son `{materia}-A{año}-G{n}` secuenciales por
+/// materia y año. Conserva docente y excepciones de los grupos existentes con el
+/// mismo ID.
 /// Los grupos generados que dejan de corresponder se eliminan salvo que estén
 /// referenciados por el plan semanal; los grupos manuales nunca se eliminan.
 pub fn generate_groups(workspace: &Workspace) -> Result<(Workspace, GenerationPreview), String> {
@@ -37,13 +38,18 @@ pub fn generate_groups(workspace: &Workspace) -> Result<(Workspace, GenerationPr
     let mut desired: Vec<(Group, &Demand)> = Vec::new();
 
     for (subject_id, mut demands) in demands_by_subject {
-        demands.sort_by(|left, right| left.shift.cmp(&right.shift));
+        demands.sort_by(|left, right| {
+            left.year
+                .cmp(&right.year)
+                .then_with(|| left.shift.cmp(&right.shift))
+        });
         let Some(subject) = institution.subject(subject_id) else {
             return Err(format!(
                 "la demanda referencia una materia desconocida '{subject_id}'"
             ));
         };
 
+        let mut current_year: Option<u32> = None;
         let mut number = 0u32;
         let mut effective_max = max_group_size;
         let max_compatible_capacity = institution
@@ -67,9 +73,14 @@ pub fn generate_groups(workspace: &Workspace) -> Result<(Workspace, GenerationPr
         for demand in demands {
             if demand.students == 0 {
                 return Err(format!(
-                    "la demanda de '{}' en turno '{}' tiene cero estudiantes",
-                    demand.subject_id, demand.shift
+                    "la demanda de '{}' en año {} y turno '{}' tiene cero estudiantes",
+                    demand.subject_id, demand.year, demand.shift
                 ));
+            }
+
+            if current_year != Some(demand.year) {
+                current_year = Some(demand.year);
+                number = 0;
             }
 
             let group_count = demand.students.div_ceil(effective_max).max(1);
@@ -78,11 +89,12 @@ pub fn generate_groups(workspace: &Workspace) -> Result<(Workspace, GenerationPr
 
             for index in 0..group_count {
                 number += 1;
-                let id = format!("{subject_id}-G{number}");
+                let id = format!("{subject_id}-A{}-G{number}", demand.year);
                 let size = base + u32::from(index < remainder);
                 let mut group = Group::new(
                     &id,
                     subject_id,
+                    demand.year,
                     &demand.shift,
                     size,
                     subject.weekly_periods,
@@ -131,8 +143,8 @@ pub fn generate_groups(workspace: &Workspace) -> Result<(Workspace, GenerationPr
                     entity: "group",
                     id: merged.id.clone(),
                     detail: format!(
-                        "{} estudiantes · turno '{}' (demanda de {} estudiantes)",
-                        merged.students, merged.shift, demand.students
+                        "{} estudiantes · año {} · turno '{}' (demanda de {} estudiantes)",
+                        merged.students, merged.year, merged.shift, demand.students
                     ),
                 });
                 *existing = merged.clone();
@@ -141,8 +153,8 @@ pub fn generate_groups(workspace: &Workspace) -> Result<(Workspace, GenerationPr
                     generated_record(
                         GENERATED_GROUP_REFERENCE,
                         format!(
-                            "Derivado de la demanda de {} estudiantes de '{}' en turno '{}'.",
-                            demand.students, demand.subject_id, demand.shift
+                            "Derivado de la demanda de {} estudiantes de '{}' en año {} y turno '{}'.",
+                            demand.students, demand.subject_id, demand.year, demand.shift
                         ),
                     ),
                 ));
@@ -153,8 +165,11 @@ pub fn generate_groups(workspace: &Workspace) -> Result<(Workspace, GenerationPr
                 entity: "group",
                 id: desired_group.id.clone(),
                 detail: format!(
-                    "{} estudiantes · turno '{}' (demanda de {} estudiantes)",
-                    desired_group.students, desired_group.shift, demand.students
+                    "{} estudiantes · año {} · turno '{}' (demanda de {} estudiantes)",
+                    desired_group.students,
+                    desired_group.year,
+                    desired_group.shift,
+                    demand.students
                 ),
             });
             next_groups.push(desired_group.clone());
@@ -163,8 +178,8 @@ pub fn generate_groups(workspace: &Workspace) -> Result<(Workspace, GenerationPr
                 generated_record(
                     GENERATED_GROUP_REFERENCE,
                     format!(
-                        "Derivado de la demanda de {} estudiantes de '{}' en turno '{}'.",
-                        demand.students, demand.subject_id, demand.shift
+                        "Derivado de la demanda de {} estudiantes de '{}' en año {} y turno '{}'.",
+                        demand.students, demand.subject_id, demand.year, demand.shift
                     ),
                 ),
             ));

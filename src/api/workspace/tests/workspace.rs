@@ -184,20 +184,20 @@ async fn guarda_carrera_y_malla_y_rechaza_ciclos() {
         "id": "ime",
         "name": "Ingeniería Electromecánica",
         "planName": "2026",
-        "termLabel": "Cuatrimestre",
-        "termCount": 2,
     }]);
     institution["curriculum"] = json!([
         {
             "programId": "ime",
             "subjectId": "mate-1",
-            "level": 1,
+            "year": 1,
+            "term": 1,
             "prerequisites": [],
         },
         {
             "programId": "ime",
             "subjectId": "prog-1",
-            "level": 2,
+            "year": 1,
+            "term": 2,
             "prerequisites": ["mate-1"],
         },
     ]);
@@ -211,8 +211,12 @@ async fn guarda_carrera_y_malla_y_rechaza_ciclos() {
     let (status, updated) = request(&app, Method::PUT, "/workspace", Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{updated}");
     assert_eq!(
-        updated["parameters"]["institution"]["programs"][0]["termLabel"],
-        "Cuatrimestre"
+        updated["parameters"]["institution"]["programs"][0]["planName"],
+        "2026"
+    );
+    assert_eq!(
+        updated["parameters"]["institution"]["curriculum"][1]["term"],
+        2
     );
     assert_eq!(
         updated["parameters"]["institution"]["curriculum"][1]["prerequisites"],

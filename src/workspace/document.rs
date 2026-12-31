@@ -16,7 +16,9 @@ use super::model::Workspace;
 /// v4: tipo de espacio cerrado (`SpaceKind`) en lugar de tags libres.
 /// v5: carreras (`Program`) y malla curricular con prerrequisitos
 ///     (`CurriculumEntry`); los documentos v4 migran con ambas colecciones vacías.
-pub const CURRENT_SCHEMA_VERSION: u32 = 5;
+/// v6: estructura fija ULSA (4 años × 3 cuatrimestres + 5º año solo 1º),
+///     `offer_term` del período, demanda y grupo con año.
+pub const CURRENT_SCHEMA_VERSION: u32 = 6;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -80,6 +82,9 @@ pub fn decode_workspace_document(
     }
     if schema_version < 4 {
         migrate_space_kinds(&mut workspace_value)?;
+    }
+    if schema_version < 6 {
+        migrate_offer_structure(&mut workspace_value)?;
     }
     serde_json::from_value(workspace_value)
         .map_err(|error| WorkspaceError::Storage(format!("migración inválida: {error}")))
@@ -246,6 +251,126 @@ fn migrate_legacy_workspace(mut workspace: Value) -> Result<Value, WorkspaceErro
     }
 
     Ok(workspace)
+}
+
+/// Migración v<6 → v6: estructura fija ULSA (años/cuatrimestres, año 5 solo 1º),
+/// `offer_term` en la institución y `year` en demandas/grupos.
+fn migrate_offer_structure(workspace: &mut Value) -> Result<(), WorkspaceError> {
+    let Some(institution) = workspace
+        .get_mut("institution")
+        .and_then(Value::as_object_mut)
+    else {
+        return Err(WorkspaceError::Storage(
+            "el workspace legacy no contiene institution".to_string(),
+        ));
+    };
+
+    let offer_term = institution
+        .get("offer_term")
+        .and_then(Value::as_u64)
+        .filter(|value| (1..=3).contains(value))
+        .unwrap_or(1);
+    institution.insert("offer_term".to_string(), json!(offer_term));
+
+    if let Some(programs) = institution
+        .get_mut("programs")
+        .and_then(Value::as_array_mut)
+    {
+        for program in programs {
+            if let Some(object) = program.as_object_mut() {
+                object.remove("term_label");
+                object.remove("term_count");
+            }
+        }
+    }
+
+    let mut subject_year: std::collections::BTreeMap<String, u32> =
+        std::collections::BTreeMap::new();
+
+    if let Some(curriculum) = institution
+        .get_mut("curriculum")
+        .and_then(Value::as_array_mut)
+    {
+        for entry in curriculum {
+            let Some(object) = entry.as_object_mut() else {
+                continue;
+            };
+            let (mut year, mut term) = match (
+                object.get("year").and_then(Value::as_u64),
+                object.get("term").and_then(Value::as_u64),
+            ) {
+                (Some(year), Some(term)) => (year as u32, term as u32),
+                _ => {
+                    let level = object
+                        .remove("level")
+                        .and_then(|value| value.as_u64())
+                        .unwrap_or(1)
+                        .max(1) as u32;
+                    (((level - 1) / 3) + 1, ((level - 1) % 3) + 1)
+                }
+            };
+            if year == 0 || year > 5 {
+                year = 5;
+                term = 1;
+            }
+            if year == 5 && term != 1 {
+                term = 1;
+            }
+            if !(1..=3).contains(&term) {
+                term = 1;
+            }
+            object.remove("level");
+            object.insert("year".to_string(), json!(year));
+            object.insert("term".to_string(), json!(term));
+            if let Some(subject_id) = object.get("subject_id").and_then(Value::as_str) {
+                subject_year.entry(subject_id.to_string()).or_insert(year);
+            }
+        }
+    }
+
+    if let Some(demands) = institution.get_mut("demands").and_then(Value::as_array_mut) {
+        for demand in demands {
+            let Some(object) = demand.as_object_mut() else {
+                continue;
+            };
+            let year = object
+                .get("year")
+                .and_then(Value::as_u64)
+                .map(|value| value as u32)
+                .filter(|value| (1..=5).contains(value))
+                .or_else(|| {
+                    object
+                        .get("subject_id")
+                        .and_then(Value::as_str)
+                        .and_then(|subject_id| subject_year.get(subject_id).copied())
+                })
+                .unwrap_or(1);
+            object.insert("year".to_string(), json!(year));
+        }
+    }
+
+    if let Some(groups) = institution.get_mut("groups").and_then(Value::as_array_mut) {
+        for group in groups {
+            let Some(object) = group.as_object_mut() else {
+                continue;
+            };
+            let year = object
+                .get("year")
+                .and_then(Value::as_u64)
+                .map(|value| value as u32)
+                .filter(|value| (1..=5).contains(value))
+                .or_else(|| {
+                    object
+                        .get("subject_id")
+                        .and_then(Value::as_str)
+                        .and_then(|subject_id| subject_year.get(subject_id).copied())
+                })
+                .unwrap_or(1);
+            object.insert("year".to_string(), json!(year));
+        }
+    }
+
+    Ok(())
 }
 
 /// Migración v<4 → v4: convierte los tags libres en un único `SpaceKind`.

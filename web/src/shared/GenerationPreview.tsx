@@ -22,6 +22,8 @@ const ENTITY_LABEL: Record<string, string> = {
   subject: "Materia",
   space: "Espacio",
   teacher: "Docente",
+  program: "Carrera",
+  curriculum: "Malla curricular",
 };
 
 export function entityLabel(entity: string): string {

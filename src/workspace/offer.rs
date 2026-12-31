@@ -8,6 +8,9 @@ use crate::workspace::Workspace;
 struct OfferRow {
     subject_id: String,
     subject_name: String,
+    programs: String,
+    year: u32,
+    term: u32,
     group_id: String,
     shift: String,
     teacher: String,
@@ -68,9 +71,18 @@ pub fn offer_workbook(workspace: &Workspace) -> Result<Vec<u8>, String> {
             .map(|space| space.name.clone())
             .unwrap_or_else(|| assignment.space_id.clone());
 
+        let programs = institution
+            .programs_for(&group.subject_id, group.year)
+            .into_iter()
+            .map(|program| program.name.clone())
+            .collect::<Vec<_>>()
+            .join(", ");
         records.push(OfferRow {
             subject_id: subject.id.clone(),
             subject_name: subject.name.clone(),
+            programs,
+            year: group.year,
+            term: institution.offer_term,
             group_id: group.id.clone(),
             shift: group.shift.clone(),
             teacher,
@@ -85,6 +97,7 @@ pub fn offer_workbook(workspace: &Workspace) -> Result<Vec<u8>, String> {
     records.sort_by(|left, right| {
         left.subject_id
             .cmp(&right.subject_id)
+            .then_with(|| left.year.cmp(&right.year))
             .then_with(|| left.group_id.cmp(&right.group_id))
             .then_with(|| left.weekday.cmp(&right.weekday))
             .then_with(|| left.space.cmp(&right.space))
@@ -100,6 +113,9 @@ pub fn offer_workbook(workspace: &Workspace) -> Result<Vec<u8>, String> {
     let headers = [
         "Código materia",
         "Materia",
+        "Carrera(s)",
+        "Año",
+        "Cuatrimestre",
         "Grupo",
         "Turno",
         "Docente",
@@ -114,33 +130,35 @@ pub fn offer_workbook(workspace: &Workspace) -> Result<Vec<u8>, String> {
             .write_string_with_format(0, column as u16, *header, &bold)
             .map_err(|error| error.to_string())?;
     }
-    sheet
-        .set_column_width(0, 16)
-        .map_err(|error| error.to_string())?;
-    sheet
-        .set_column_width(1, 32)
-        .map_err(|error| error.to_string())?;
-    sheet
-        .set_column_width(2, 14)
-        .map_err(|error| error.to_string())?;
-    sheet
-        .set_column_width(3, 12)
-        .map_err(|error| error.to_string())?;
-    sheet
-        .set_column_width(4, 34)
-        .map_err(|error| error.to_string())?;
-    sheet
-        .set_column_width(5, 12)
-        .map_err(|error| error.to_string())?;
-    sheet
-        .set_column_width(8, 24)
-        .map_err(|error| error.to_string())?;
+    let widths: [(u16, f64); 13] = [
+        (0, 16.0),
+        (1, 32.0),
+        (2, 34.0),
+        (3, 8.0),
+        (4, 13.0),
+        (5, 18.0),
+        (6, 12.0),
+        (7, 34.0),
+        (8, 12.0),
+        (9, 12.0),
+        (10, 12.0),
+        (11, 24.0),
+        (12, 8.0),
+    ];
+    for (column, width) in widths {
+        sheet
+            .set_column_width(column, width)
+            .map_err(|error| error.to_string())?;
+    }
 
     for (index, record) in records.iter().enumerate() {
         let row = index as u32 + 1;
-        let cells: [String; 10] = [
+        let cells: [String; 13] = [
             record.subject_id.clone(),
             record.subject_name.clone(),
+            record.programs.clone(),
+            record.year.to_string(),
+            record.term.to_string(),
             record.group_id.clone(),
             record.shift.clone(),
             record.teacher.clone(),
@@ -195,6 +213,9 @@ mod tests {
             vec![
                 "Código materia",
                 "Materia",
+                "Carrera(s)",
+                "Año",
+                "Cuatrimestre",
                 "Grupo",
                 "Turno",
                 "Docente",
@@ -210,7 +231,10 @@ mod tests {
             vec![
                 "dibujo-1",
                 "Dibujo Técnico",
-                "dibujo-1-G1",
+                "Ingeniería en Gestión Industrial",
+                "1",
+                "1",
+                "dibujo-1-A1-G1",
                 "Diurno",
                 "Docente de Dibujo",
                 "Jueves",
@@ -221,7 +245,7 @@ mod tests {
             ]
         );
         assert_eq!(rows[8 - 1][0], "prog-1");
-        assert_eq!(rows[8 - 1][2], "prog-1-G1");
-        assert!(rows.iter().all(|row| row.len() == 10));
+        assert_eq!(rows[8 - 1][5], "prog-1-A1-G1");
+        assert!(rows.iter().all(|row| row.len() == 13));
     }
 }

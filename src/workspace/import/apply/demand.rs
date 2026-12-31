@@ -14,17 +14,21 @@ pub(crate) fn apply_demand(
     columns: &BTreeMap<String, usize>,
     record: &ProvenanceRecord,
 ) -> Result<Vec<ProjectedChange>, ImportIssue> {
+    let year = parse_u32(cell(columns, fields, "year"), "year")?;
     let students = parse_u32(cell(columns, fields, "students"), "students")?;
     let demand = Demand::new(
         cell(columns, fields, "subject_id"),
+        year,
         cell(columns, fields, "shift"),
         students,
     );
-    let key = format!("{}:{}", demand.subject_id, demand.shift);
+    let key = format!("{}:{}:{}", demand.subject_id, demand.year, demand.shift);
     let collection = &mut workspace.institution.demands;
-    let position = collection
-        .iter()
-        .position(|item| item.subject_id == demand.subject_id && item.shift == demand.shift);
+    let position = collection.iter().position(|item| {
+        item.subject_id == demand.subject_id
+            && item.year == demand.year
+            && item.shift == demand.shift
+    });
     let mut changes = Vec::new();
     if let Some(index) = position {
         if collection[index] != demand {
@@ -32,7 +36,10 @@ pub(crate) fn apply_demand(
                 action: ChangeAction::Update,
                 entity: "demand",
                 id: key.clone(),
-                detail: format!("{} estudiantes · turno '{}'", demand.students, demand.shift),
+                detail: format!(
+                    "{} estudiantes · año {} · turno '{}'",
+                    demand.students, demand.year, demand.shift
+                ),
             });
             collection[index] = demand.clone();
         }
@@ -41,7 +48,10 @@ pub(crate) fn apply_demand(
             action: ChangeAction::Create,
             entity: "demand",
             id: key.clone(),
-            detail: format!("{} estudiantes · turno '{}'", demand.students, demand.shift),
+            detail: format!(
+                "{} estudiantes · año {} · turno '{}'",
+                demand.students, demand.year, demand.shift
+            ),
         });
         collection.push(demand.clone());
     }

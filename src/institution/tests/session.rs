@@ -22,6 +22,7 @@ fn las_reglas_de_sesion_son_fijas_ulsa() {
     let extra = Group::new(
         "ingles-1",
         "mate",
+        1,
         "Diurno",
         20,
         6,

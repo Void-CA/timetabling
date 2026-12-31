@@ -11,7 +11,9 @@ use crate::api::workspace::dto::InstitutionDto;
 
 pub(crate) fn institution_from_dto(dto: InstitutionDto) -> Result<Institution, ApiError> {
     let calendar = calendar_from_dto(dto.calendar)?;
-    let mut builder = Institution::builder(calendar).max_group_size(dto.max_group_size);
+    let mut builder = Institution::builder(calendar)
+        .offer_term(dto.offer_term)
+        .max_group_size(dto.max_group_size);
 
     for area in dto.areas {
         builder = builder.area(area_from_dto(area)?);

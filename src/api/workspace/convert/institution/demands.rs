@@ -5,12 +5,13 @@ use super::error::model_error_to_api;
 use crate::api::workspace::dto::{DemandDto, GroupDto};
 
 pub(crate) fn demand_from_dto(dto: DemandDto) -> Demand {
-    Demand::new(dto.subject_id, dto.shift, dto.students)
+    Demand::new(dto.subject_id, dto.year, dto.shift, dto.students)
 }
 
 pub(crate) fn demand_to_dto(demand: &Demand) -> DemandDto {
     DemandDto {
         subject_id: demand.subject_id.clone(),
+        year: demand.year,
         shift: demand.shift.clone(),
         students: demand.students,
     }
@@ -20,6 +21,7 @@ pub(crate) fn group_from_dto(dto: GroupDto) -> Result<Group, ApiError> {
     let mut built = Group::new(
         dto.id,
         dto.subject_id,
+        dto.year,
         dto.shift,
         dto.students,
         dto.weekly_periods,
@@ -49,6 +51,7 @@ pub(crate) fn group_to_dto(group: &Group) -> GroupDto {
     GroupDto {
         id: group.id.clone(),
         subject_id: group.subject_id.clone(),
+        year: group.year,
         shift: group.shift.clone(),
         students: group.students,
         weekly_periods: group.weekly_periods,

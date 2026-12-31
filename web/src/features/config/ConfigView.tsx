@@ -5,8 +5,8 @@ import { AcademicPage } from "../academic/AcademicPage";
 import { CalendarView } from "../calendar/CalendarView";
 import { TeachersPage } from "../resources/pages/TeachersPage";
 import { SpacesView } from "../spaces/SpacesView";
-import { DataView } from "../data/DataView";
 import { Subnav } from "../../shared/Subnav";
+import { ConfigTools } from "./ConfigTools";
 import { CONFIG_TABS, type ConfigTab } from "./tabs";
 
 interface ConfigViewProps {
@@ -18,9 +18,9 @@ export function ConfigView({ tab, onTabChange }: ConfigViewProps) {
   return (
     <section className="grid gap-5">
       <PageHeading
-        eyebrow="07 · Configuración"
+        eyebrow="Configuración"
         title="Configuración"
-        description="Catálogo académico, docentes, espacios, calendario e importación de datos de la oferta."
+        description="Datos de configuración institucional: malla curricular y catálogo académico, docentes, espacios y calendario."
       />
 
       <Subnav items={CONFIG_TABS} active={tab} onChange={onTabChange} label="Configuración" />
@@ -31,13 +31,13 @@ export function ConfigView({ tab, onTabChange }: ConfigViewProps) {
         <SpacesView />
       ) : tab === "calendar" ? (
         <CalendarView />
-      ) : tab === "data" ? (
-        <DataView embedded />
       ) : (
         <div className={cx(panelClass, "min-w-0 p-5 sm:p-6")}>
           {tab === "teachers" ? <TeachersPage /> : null}
         </div>
       )}
+
+      <ConfigTools />
     </section>
   );
 }

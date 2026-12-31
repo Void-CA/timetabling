@@ -4,7 +4,13 @@ import type {
   InstitutionDto,
   ProgramDto,
 } from "../../../workspace/types";
-import { areaColor, termTitle, truncateLabel } from "../curriculum";
+import {
+  areaColor,
+  isLatePrerequisite,
+  placementIndex,
+  termTitle,
+  truncateLabel,
+} from "../curriculum";
 
 const PAD_X = 20;
 const TOP = 34;
@@ -43,14 +49,14 @@ export function CurriculumDag({
   }
 
   const subjectById = new Map(institution.subjects.map((subject) => [subject.id, subject]));
-  const maxLevel = Math.max(...entries.map((entry) => entry.level), 1);
+  const maxLevel = Math.max(...entries.map((entry) => placementIndex(entry.year, entry.term)), 1);
   const levelCount = Math.max(maxLevel, 1);
   const byLevel = new Map<number, CurriculumEntryDto[]>();
   for (let level = 1; level <= levelCount; level += 1) {
     byLevel.set(
       level,
       entries
-        .filter((entry) => entry.level === level)
+        .filter((entry) => placementIndex(entry.year, entry.term) === level)
         .sort((left, right) => {
           const leftName = subjectById.get(left.subjectId)?.name ?? left.subjectId;
           const rightName = subjectById.get(right.subjectId)?.name ?? right.subjectId;
@@ -92,7 +98,7 @@ export function CurriculumDag({
         key: `${prerequisiteId}->${entry.subjectId}`,
         from,
         to,
-        warning: from.entry.level >= to.entry.level,
+        warning: isLatePrerequisite(from.entry, to.entry),
       });
     }
   }
@@ -139,7 +145,7 @@ export function CurriculumDag({
             y={16}
             className="fill-ink-faint text-[10px] font-semibold uppercase tracking-[0.08em]"
           >
-            {termTitle(program.termLabel, level)}
+            {termTitle(Math.floor((level - 1) / 3) + 1, ((level - 1) % 3) + 1)}
           </text>
         ))}
 
@@ -227,7 +233,7 @@ export function CurriculumDag({
       </svg>
       <p className="px-1 pb-1 text-[11px] text-ink-faint">
         Las flechas van de la materia prerrequisito a la materia que la requiere. Las flechas
-        ámbar indican un prerrequisito en el mismo nivel o en uno posterior.
+        ámbar indican un prerrequisito en el mismo cuatrimestre o en uno posterior.
       </p>
     </div>
   );
