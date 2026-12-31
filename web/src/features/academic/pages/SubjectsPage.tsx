@@ -1,9 +1,10 @@
 import { Trash2 } from "lucide-react";
-import { areaName, nextId } from "../../../workspace/format";
+import { areaName, nextId, splitList } from "../../../workspace/format";
 import { MasterDetail } from "../../../shared/MasterDetail";
 import type { SubjectDto } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
-import { Button } from "../../../ui/Button";
+import { ConfirmButton } from "../../../ui/ConfirmButton";
+import { NumberInput } from "../../../ui/NumberInput";
 import { Field, fieldGridClass, inputClass, selectClass } from "../../../ui/Field";
 
 export function SubjectsPage() {
@@ -17,11 +18,15 @@ export function SubjectsPage() {
       onChange={(subjects) => updateInstitution({ ...institution, subjects })}
       getId={(subject) => subject.id}
       getTitle={(subject) => subject.name || "Materia sin nombre"}
-      getMeta={(subject) => areaName(institution, subject.areaId)}
+      getMeta={(subject) =>
+        `${areaName(institution, subject.areaId)} · ${subject.weeklyPeriods} períodos`
+      }
       createItem={() => ({
         id: nextId(institution.subjects, "materia"),
         name: "Nueva materia",
         areaId: institution.areas[0]?.id ?? "",
+        weeklyPeriods: 4,
+        requiredTags: ["aula"],
       })}
       addLabel="Materia"
       renderDetail={(subject, _index, update, remove) => (
@@ -30,10 +35,17 @@ export function SubjectsPage() {
             <h3 className="text-base font-semibold tracking-tight text-ink">
               {subject.name || "Materia sin nombre"}
             </h3>
-            <Button variant="danger" size="sm" onClick={remove}>
+            <ConfirmButton
+              variant="danger"
+              size="sm"
+              onConfirm={remove}
+              confirmTitle="Eliminar materia"
+              confirmMessage={`Se eliminará la materia "${subject.name}". Los grupos y demandas que la referencian quedarán inconsistentes hasta que se corrija.`}
+              confirmLabel="Eliminar materia"
+            >
               <Trash2 className="size-3.5" aria-hidden="true" />
               Eliminar materia
-            </Button>
+            </ConfirmButton>
           </div>
           <div className={fieldGridClass}>
             <Field label="Nombre">
@@ -56,9 +68,28 @@ export function SubjectsPage() {
                 ))}
               </select>
             </Field>
+            <Field label="Períodos semanales">
+              <NumberInput
+                className={inputClass}
+                min={1}
+                value={subject.weeklyPeriods}
+                onValueChange={(weeklyPeriods) => update({ weeklyPeriods })}
+              />
+            </Field>
+            <Field label="Tags de espacio requeridos">
+              <input
+                className={inputClass}
+                placeholder="aula, proyector"
+                value={subject.requiredTags.join(", ")}
+                onChange={(event) =>
+                  update({ requiredTags: splitList(event.target.value) })
+                }
+              />
+            </Field>
           </div>
           <p className="text-xs leading-relaxed text-ink-faint">
-            La habilitación docente se valida por esta área principal.
+            La habilitación docente se valida por esta área principal. La carga y los tags son
+            los valores por defecto al generar grupos desde la demanda.
           </p>
         </div>
       )}

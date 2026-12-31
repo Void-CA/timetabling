@@ -4,7 +4,7 @@ import { MasterDetail } from "../../../shared/MasterDetail";
 import type { TeacherDto } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
 import { AvailabilityEditor } from "../components/AvailabilityEditor";
-import { Button } from "../../../ui/Button";
+import { ConfirmButton } from "../../../ui/ConfirmButton";
 import {
   Field,
   checkboxChipClass,
@@ -47,10 +47,17 @@ export function TeachersPage() {
             <h3 className="text-base font-semibold tracking-tight text-ink">
               {teacher.name || "Docente sin nombre"}
             </h3>
-            <Button variant="danger" size="sm" onClick={remove}>
+            <ConfirmButton
+              variant="danger"
+              size="sm"
+              onConfirm={remove}
+              confirmTitle="Eliminar docente"
+              confirmMessage={`Se eliminará el docente "${teacher.name}". Las secciones y asignaciones que lo referencian quedarán inconsistentes hasta que se corrijan.`}
+              confirmLabel="Eliminar docente"
+            >
               <Trash2 className="size-3.5" aria-hidden="true" />
               Eliminar docente
-            </Button>
+            </ConfirmButton>
           </div>
 
           <div className={fieldGridClass}>

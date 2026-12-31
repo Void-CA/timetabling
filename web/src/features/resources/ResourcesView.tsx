@@ -1,7 +1,6 @@
 import { cx } from "../../ui/cx";
 import { PageHeading } from "../../ui/PageHeading";
 import { panelClass } from "../../ui/Panel";
-import { SpacesPage } from "./pages/SpacesPage";
 import { TeachersPage } from "./pages/TeachersPage";
 import { RESOURCE_TABS, type ResourceTab } from "./tabs";
 import { Subnav } from "../../shared/Subnav";
@@ -15,9 +14,9 @@ export function ResourcesView({ tab, onTabChange }: ResourcesViewProps) {
   return (
     <section className="grid gap-5">
       <PageHeading
-        eyebrow="03 · Recursos"
+        eyebrow="04 · Recursos"
         title="Recursos"
-        description="Infraestructura física y personal académico."
+        description="Personal académico, áreas habilitadas y disponibilidad docente."
       />
 
       <Subnav
@@ -28,7 +27,6 @@ export function ResourcesView({ tab, onTabChange }: ResourcesViewProps) {
       />
 
       <div className={cx(panelClass, "min-w-0 p-5 sm:p-6")}>
-        {tab === "spaces" ? <SpacesPage /> : null}
         {tab === "teachers" ? <TeachersPage /> : null}
       </div>
     </section>

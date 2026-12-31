@@ -26,6 +26,25 @@ export interface WorkspaceUpdateRequest {
 export interface WorkspaceParametersDto {
   institution: InstitutionDto;
   plan: WeeklyPlanDto;
+  spatialLayout?: SpatialLayoutDto | null;
+}
+
+export interface SpatialCanvasDto {
+  width: number;
+  height: number;
+}
+
+export interface SpacePlacementDto {
+  spaceId: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface SpatialLayoutDto {
+  canvas: SpatialCanvasDto;
+  placements: SpacePlacementDto[];
 }
 
 export type DataSourceKind =
@@ -101,53 +120,13 @@ export interface TemporalDayViewDto {
 
 export interface InstitutionDto {
   calendar: CalendarDto;
+  maxGroupSize: number;
   areas: AreaDto[];
   subjects: SubjectDto[];
-  programs: ProgramDto[];
-  studyPlans: StudyPlanDto[];
-  curriculum: CurriculumEntryDto[];
-  cohorts: CohortDto[];
-  studentGroups: StudentGroupDto[];
   spaces: SpaceDto[];
   teachers: TeacherDto[];
-  sections: SectionDto[];
-  sessionPolicy: SessionPolicyDto;
-  loadPolicy: TeacherLoadPolicyDto;
-}
-
-export interface ProgramDto {
-  id: string;
-  name: string;
-}
-
-export interface StudyPlanDto {
-  id: string;
-  programId: string;
-  name: string;
-  levels: string[];
-}
-
-export interface CurriculumEntryDto {
-  studyPlanId: string;
-  level: number;
-  subjectId: string;
-  weeklyPeriods: number;
-  requiredTags: string[];
-  splitByGroup: boolean;
-}
-
-export interface SessionLayoutRuleDto {
-  weeklyPeriods: number;
-  layout: number[];
-}
-
-export interface SessionPolicyDto {
-  layoutRules: SessionLayoutRuleDto[];
-  maxSessionPeriods: number;
-  alignedStartPeriods: number[];
-  allowBreakCrossing: boolean;
-  allowEatingBreakCrossing: boolean;
-  distinctDaysThreshold: number | null;
+  demands: DemandDto[];
+  groups: GroupDto[];
 }
 
 export interface CalendarDto {
@@ -192,20 +171,27 @@ export interface SubjectDto {
   id: string;
   name: string;
   areaId: string;
+  weeklyPeriods: number;
+  requiredTags: string[];
 }
 
-export interface CohortDto {
-  id: string;
-  name: string;
-  studyPlanId: string | null;
-  level: number | null;
-  students: number | null;
+export interface DemandDto {
+  subjectId: string;
+  shift: string;
+  students: number;
 }
 
-export interface StudentGroupDto {
+export interface GroupDto {
   id: string;
-  cohortId: string;
-  size: number;
+  subjectId: string;
+  shift: string;
+  students: number;
+  weeklyPeriods: number;
+  teacherId: string | null;
+  requiredTags: string[];
+  sessionLayoutOverride: number[] | null;
+  allowSameDaySessions: boolean;
+  exceptionReason: string | null;
 }
 
 export interface AvailabilityWindowDto {
@@ -230,30 +216,12 @@ export interface TeacherDto {
   maxWeeklyPeriods: number | null;
 }
 
-export interface SectionDto {
-  id: string;
-  subjectId: string;
-  studentGroupIds: string[];
-  irregularStudents: number;
-  weeklyPeriods: number;
-  teacherId: string | null;
-  requiredTags: string[];
-  sessionLayoutOverride: number[] | null;
-  allowSameDaySessions: boolean;
-  exceptionReason: string | null;
-}
-
-export interface TeacherLoadPolicyDto {
-  recommendedWeeklyPeriods: number;
-  alertAfterWeeklyPeriods: number;
-}
-
 export interface WeeklyPlanDto {
   assignments: SessionAssignmentDto[];
 }
 
 export interface SessionAssignmentDto {
-  sectionId: string;
+  groupId: string;
   sessionIndex: number;
   weekday: Weekday;
   start: string;
@@ -269,13 +237,13 @@ export interface ValidationDto {
 }
 
 export interface UnplacedSessionDto {
-  sectionId: string;
+  groupId: string;
   sessionIndex: number;
   periods: number;
 }
 
 export interface ScheduleEntryDto {
-  sectionId: string;
+  groupId: string;
   subjectId: string | null;
   sessionIndex: number;
   weekday: Weekday;
@@ -284,21 +252,19 @@ export interface ScheduleEntryDto {
   periods: number | null;
   spaceId: string;
   teacherId: string;
-  groupIds: string[];
 }
 
 export interface EvaluationDto {
-  demand: DemandDto;
+  demand: DemandSummaryDto;
   teacherLoads: TeacherLoadDto[];
-  teacherGroupPreferences: TeacherGroupPreferenceDto[];
-  coverage: SectionCoverageDto[];
+  coverage: GroupCoverageDto[];
   spaceUtilization: SpaceUtilizationDto[];
   teacherUtilization: TeacherUtilizationDto[];
   slotUsage: SlotUsageDto[];
   availabilityBounds: AvailabilityBoundsDto;
 }
 
-export interface DemandDto {
+export interface DemandSummaryDto {
   requiredSessions: number;
   scheduledSessions: number;
   unplacedSessions: number;
@@ -314,14 +280,8 @@ export interface TeacherLoadDto {
   status: "withinRecommended" | "aboveRecommended" | "alert";
 }
 
-export interface TeacherGroupPreferenceDto {
-  teacherId: string;
-  studentGroupId: string;
-  subjectIds: string[];
-}
-
-export interface SectionCoverageDto {
-  sectionId: string;
+export interface GroupCoverageDto {
+  groupId: string;
   subjectId: string;
   requiredSessions: number;
   scheduledSessions: number;
@@ -387,6 +347,35 @@ export interface ImportIssueDto {
 export interface ImportResponse {
   applied: boolean;
   target: string;
+  changes: ProjectedChangeDto[];
+  warnings: string[];
+  errors: ImportIssueDto[];
+  workspace: WorkspaceResponse;
+}
+
+export interface DatasetFieldDto {
+  label: string;
+  required: boolean;
+  help: string;
+}
+
+export interface DatasetSchemaDto {
+  id: string;
+  title: string;
+  description: string;
+  entity: string;
+  templateFile: string;
+  fields: DatasetFieldDto[];
+  notes: string[];
+}
+
+export interface DatasetCatalogDto {
+  datasets: DatasetSchemaDto[];
+}
+
+export interface DatasetImportResponse {
+  applied: boolean;
+  dataset: string;
   changes: ProjectedChangeDto[];
   warnings: string[];
   errors: ImportIssueDto[];

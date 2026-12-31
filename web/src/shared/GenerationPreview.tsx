@@ -16,16 +16,12 @@ const ACTION_TONE: Record<string, BadgeTone> = {
 };
 
 const ENTITY_LABEL: Record<string, string> = {
-  student_group: "Grupo",
-  section: "Sección",
+  group: "Grupo",
+  demand: "Demanda",
   area: "Área",
   subject: "Materia",
   space: "Espacio",
   teacher: "Docente",
-  program: "Programa",
-  study_plan: "Plan de estudios",
-  curriculum_entry: "Entrada curricular",
-  cohort: "Cohorte",
 };
 
 export function entityLabel(entity: string): string {

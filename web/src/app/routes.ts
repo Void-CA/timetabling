@@ -10,17 +10,32 @@ import {
   type AnalysisTab,
 } from "../features/analysis/tabs";
 import {
+  CALENDAR_TAB_IDS,
+  DEFAULT_CALENDAR_TAB,
+  type CalendarTab,
+} from "../features/calendar/tabs";
+import {
   DEFAULT_RESOURCE_TAB,
   RESOURCE_TAB_IDS,
   type ResourceTab,
 } from "../features/resources/tabs";
 
-export type Page = "overview" | "calendar" | "academic" | "resources" | "plan" | "analysis";
+export type Page =
+  | "overview"
+  | "data"
+  | "calendar"
+  | "academic"
+  | "spaces"
+  | "resources"
+  | "plan"
+  | "analysis";
 
 export type Route =
   | { page: "overview" }
-  | { page: "calendar" }
+  | { page: "data" }
+  | { page: "calendar"; tab: CalendarTab }
   | { page: "academic"; tab: AcademicTab }
+  | { page: "spaces" }
   | { page: "resources"; tab: ResourceTab }
   | { page: "plan" }
   | { page: "analysis"; tab: AnalysisTab };
@@ -34,8 +49,15 @@ export function parseRoute(hash: string): Route {
     .filter(Boolean);
   const page = parts[0] ?? "overview";
 
+  if (page === "data") {
+    return { page: "data" };
+  }
+
   if (page === "calendar") {
-    return { page: "calendar" };
+    const tab = CALENDAR_TAB_IDS.includes(parts[1] as CalendarTab)
+      ? (parts[1] as CalendarTab)
+      : DEFAULT_CALENDAR_TAB;
+    return { page: "calendar", tab };
   }
 
   if (page === "academic") {
@@ -43,6 +65,10 @@ export function parseRoute(hash: string): Route {
       ? (parts[1] as AcademicTab)
       : DEFAULT_ACADEMIC_TAB;
     return { page: "academic", tab };
+  }
+
+  if (page === "spaces") {
+    return { page: "spaces" };
   }
 
   if (page === "resources") {
@@ -71,8 +97,11 @@ export function routeToHash(route: Route): string {
   switch (route.page) {
     case "overview":
       return "#/overview";
+    case "data":
+      return "#/data";
+    case "spaces":
+      return "#/spaces";
     case "calendar":
-      return "#/calendar";
     case "academic":
     case "resources":
     case "analysis":

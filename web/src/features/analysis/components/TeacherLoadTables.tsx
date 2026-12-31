@@ -1,4 +1,4 @@
-import { groupLabel, subjectName, teacherName } from "../../../workspace/format";
+import { teacherName } from "../../../workspace/format";
 import type { EvaluationDto, InstitutionDto } from "../../../workspace/types";
 import { Badge, type BadgeTone } from "../../../ui/Badge";
 import { DataTable } from "../../../ui/DataTable";
@@ -41,28 +41,6 @@ export function TeacherLoadTables({
         />
       </section>
 
-      <section className="grid content-start gap-3">
-        <h4 className="text-sm font-semibold text-ink">
-          Preferencias blandas: docente con varias materias en un grupo
-        </h4>
-        {evaluation.teacherGroupPreferences.length === 0 ? (
-          <p className="text-sm text-ink-faint">Sin coincidencias.</p>
-        ) : (
-          <DataTable
-            headers={["Docente", "Grupo", "Materias"]}
-            rows={evaluation.teacherGroupPreferences.map((preference, index) => ({
-              key: index,
-              cells: [
-                teacherName(institution, preference.teacherId),
-                groupLabel(institution, preference.studentGroupId),
-                preference.subjectIds
-                  .map((id) => subjectName(institution, id))
-                  .join(", "),
-              ],
-            }))}
-          />
-        )}
-      </section>
     </div>
   );
 }

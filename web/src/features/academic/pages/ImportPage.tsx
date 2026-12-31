@@ -5,6 +5,7 @@ import { ChangeList, PreviewNotice } from "../../../shared/GenerationPreview";
 import type { ImportResponse } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
 import { Button } from "../../../ui/Button";
+import { navigate } from "../../../app/routes";
 import { Field, inputClass, selectClass } from "../../../ui/Field";
 
 interface ImportTargetSpec {
@@ -24,15 +25,10 @@ const TARGETS: ImportTargetSpec[] = [
   {
     id: "subjects",
     label: "Materias",
-    description: "Catálogo de materias; requiere que el área exista (id, name, area_id).",
-    sample: "id,name,area_id\nmate-1,Matemática I,mat\nprog-1,Programación I,comp",
-  },
-  {
-    id: "spaces",
-    label: "Espacios",
     description:
-      "Aulas y espacios: capacidad y tags separados por | (id, name, capacity, tags). La disponibilidad se conserva si el espacio ya existe.",
-    sample: "id,name,capacity,tags\na101,A101,40,aula|proyector\nlab,Lab de cómputo,35,lab|computo",
+      "Catálogo de materias con carga semanal y tags de espacio (id, name, area_id, weekly_periods, required_tags).",
+    sample:
+      "id,name,area_id,weekly_periods,required_tags\nmate-1,Matemática I,mat,4,aula\nprog-1,Programación I,comp,3,lab|computo",
   },
   {
     id: "teachers",
@@ -43,34 +39,18 @@ const TARGETS: ImportTargetSpec[] = [
       "id,name,areas,max_weekly_periods\nt-mate,Ana Pérez,mat|comp,20\nt-dibujo,Luis Gómez,dis,",
   },
   {
-    id: "programs",
-    label: "Programas",
-    description: "Programas o agrupaciones superiores (id, name).",
-    sample: "id,name\nigi,Ingeniería en Gestión Industrial\ndis,Diseño",
+    id: "spaces",
+    label: "Espacios",
+    description:
+      "Aulas y espacios: capacidad y tags separados por | (id, name, capacity, tags). La disponibilidad se conserva si el espacio ya existe.",
+    sample: "id,name,capacity,tags\na101,A101,40,aula|proyector\nlab,Lab de cómputo,35,lab|computo",
   },
   {
-    id: "study_plans",
-    label: "Planes de estudio",
+    id: "demands",
+    label: "Demanda",
     description:
-      "Planes con niveles ordenados separados por | (id, program_id, name, levels).",
-    sample:
-      "id,program_id,name,levels\nigi-plan,igi,Plan IGI,1º año|2º año|3º año|4º año|5º año",
-  },
-  {
-    id: "curriculum",
-    label: "Entradas curriculares",
-    description:
-      "Materias por plan y nivel: tags separados por | y split_by_group true/false (study_plan_id, level, subject_id, weekly_periods, required_tags, split_by_group).",
-    sample:
-      "study_plan_id,level,subject_id,weekly_periods,required_tags,split_by_group\nigi-plan,1,mate-1,4,aula,false\nigi-plan,1,prog-1,3,lab|computo,true",
-  },
-  {
-    id: "cohorts",
-    label: "Cohortes y matrícula",
-    description:
-      "Cohortes con plan, nivel y estudiantes totales (id, name, study_plan_id, level, students). Con estudiantes cargados podés generar grupos automáticamente.",
-    sample:
-      "id,name,study_plan_id,level,students\nigi-1,IGI 2027 · 1º año,igi-plan,1,120\nigi-2,IGI 2026 · 2º año,igi-plan,2,95",
+      "Estudiantes esperados por materia y turno (subject_id, shift, students). Después generá la oferta de grupos.",
+    sample: "subject_id,shift,students\nmate-1,Diurno,58\nmate-1,Sabatino,24",
   },
 ];
 
@@ -201,6 +181,10 @@ export function ImportPage() {
         </div>
 
         <p className="text-xs leading-relaxed text-ink-muted">{target.description}</p>
+        <p className="rounded-lg border border-line bg-surface px-3 py-2 text-[11px] leading-relaxed text-ink-faint">
+          Orden sugerido de carga: Áreas → Materias → Docentes → Espacios → Demanda. Las filas se insertan
+          o actualizan por clave; no se borran elementos ausentes.
+        </p>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="soft" size="sm" onClick={loadTemplate}>
@@ -260,6 +244,17 @@ export function ImportPage() {
         </div>
 
         {notice ? <PreviewNotice tone={notice.tone}>{notice.text}</PreviewNotice> : null}
+        {notice?.tone === "success" ? (
+          <div className="flex justify-end">
+            <Button
+              variant="soft"
+              size="sm"
+              onClick={() => navigate({ page: "academic", tab: "offer" })}
+            >
+              Ir a Grupos para generar la oferta
+            </Button>
+          </div>
+        ) : null}
       </section>
 
       {result ? (

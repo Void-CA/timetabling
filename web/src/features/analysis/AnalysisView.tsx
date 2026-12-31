@@ -11,6 +11,7 @@ import { ValidationPanel } from "../../shared/ValidationPanel";
 import { ANALYSIS_TABS, type AnalysisTab } from "./tabs";
 import { Subnav } from "../../shared/Subnav";
 import { useWorkspace } from "../../workspace/WorkspaceContext";
+import { navigate } from "../../app/routes";
 
 interface AnalysisViewProps {
   tab: AnalysisTab;
@@ -18,7 +19,7 @@ interface AnalysisViewProps {
 }
 
 export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
-  const { workspace } = useWorkspace();
+  const { workspace, focusGroup } = useWorkspace();
   if (!workspace) return null;
 
   const { institution } = workspace.parameters;
@@ -27,7 +28,7 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
   return (
     <section className="grid gap-5">
       <PageHeading
-        eyebrow="05 · Evaluación"
+        eyebrow="06 · Evaluación"
         title="Análisis"
         description="Diagnóstico de cobertura, carga docente, uso de recursos y disponibilidad."
       />
@@ -51,8 +52,7 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
                 <h4 className="text-sm font-semibold text-ink">Alertas blandas</h4>
                 <p className="text-[13px] leading-relaxed text-ink-muted">
                   {evaluation.teacherLoads.filter((load) => load.status !== "withinRecommended").length}{" "}
-                  docentes fuera de la carga recomendada ·{" "}
-                  {evaluation.teacherGroupPreferences.length} preferencias docente-grupo.
+                  docentes fuera de la carga recomendada.
                 </p>
               </div>
             </div>
@@ -60,7 +60,14 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
         ) : null}
 
         {tab === "validation" ? (
-          <ValidationPanel validation={validation} institution={institution} />
+          <ValidationPanel
+            validation={validation}
+            institution={institution}
+            onFocusSection={(groupId) => {
+              focusGroup(groupId);
+              navigate({ page: "plan" });
+            }}
+          />
         ) : null}
 
         {tab === "coverage" ? (

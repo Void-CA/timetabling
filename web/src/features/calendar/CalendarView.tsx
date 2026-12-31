@@ -6,21 +6,22 @@ import { MetricCard } from "../../ui/MetricCard";
 import { PageHeading } from "../../ui/PageHeading";
 import { panelClass } from "../../ui/Panel";
 import { SectionHeading } from "../../ui/SectionHeading";
+import { Subnav } from "../../shared/Subnav";
 import { BasePatternEditor } from "./components/BasePatternEditor";
 import { ExcludedDaysEditor } from "./components/ExcludedDaysEditor";
 import { GeneralReservationsEditor } from "./components/GeneralReservationsEditor";
-import { SessionPolicyEditor } from "./components/SessionPolicyEditor";
 import { WeeklyTemplateGrid } from "./components/WeeklyTemplateGrid";
-import type {
-  DayPatternDto,
-  ReservedWindowDto,
-  SessionPolicyDto,
-  Weekday,
-} from "../../workspace/types";
+import { CALENDAR_TABS, type CalendarTab } from "./tabs";
+import type { DayPatternDto, ReservedWindowDto, Weekday } from "../../workspace/types";
 import { useWorkspace } from "../../workspace/WorkspaceContext";
 
-export function CalendarView() {
-  const { workspace, updateCalendar, updateInstitution } = useWorkspace();
+interface CalendarViewProps {
+  tab: CalendarTab;
+  onTabChange: (tab: CalendarTab) => void;
+}
+
+export function CalendarView({ tab, onTabChange }: CalendarViewProps) {
+  const { workspace, updateCalendar } = useWorkspace();
   if (!workspace) return null;
 
   const institution = workspace.parameters.institution;
@@ -43,10 +44,6 @@ export function CalendarView() {
     updateCalendar({ ...calendar, reserved });
   };
 
-  const updateSessionPolicy = (sessionPolicy: SessionPolicyDto) => {
-    updateInstitution({ ...institution, sessionPolicy });
-  };
-
   return (
     <section className="grid gap-5">
       <PageHeading
@@ -55,32 +52,41 @@ export function CalendarView() {
         description="Una jornada base, días excluidos y reservas generales reconstruyen toda la semana."
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(380px,450px)_minmax(0,1fr)]">
-        <aside className={cx(panelClass, "divide-y divide-line overflow-hidden")}>
-          <section className="grid gap-3 p-5">
-            <SectionHeading title="Jornada base" meta="se repite en días activos" />
-            <BasePatternEditor pattern={calendar.pattern} onChange={updatePattern} />
-          </section>
+      <Subnav
+        items={CALENDAR_TABS}
+        active={tab}
+        onChange={onTabChange}
+        label="Configuración del calendario"
+      />
 
-          <section className="grid gap-3 p-5">
-            <SectionHeading title="Días excluidos" meta={activeDaysLabel} />
-            <ExcludedDaysEditor
-              excluded={calendar.excludedWeekdays}
-              onChange={updateExcluded}
-            />
-          </section>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(360px,420px)_minmax(0,1fr)]">
+        <aside className={cx(panelClass, "min-w-0 p-5")}>
+          {tab === "base" ? (
+            <section className="grid gap-3">
+              <SectionHeading title="Jornada base" meta="se repite en días activos" />
+              <BasePatternEditor pattern={calendar.pattern} onChange={updatePattern} />
+            </section>
+          ) : null}
 
-          <GeneralReservationsEditor reserved={calendar.reserved} onChange={updateReserved} />
+          {tab === "week" ? (
+            <div className="grid gap-5">
+              <section className="grid gap-3">
+                <SectionHeading title="Días excluidos" meta={activeDaysLabel} />
+                <ExcludedDaysEditor
+                  excluded={calendar.excludedWeekdays}
+                  onChange={updateExcluded}
+                />
+              </section>
 
-          <section className="grid gap-3 p-5">
-            <SessionPolicyEditor
-              policy={institution.sessionPolicy}
-              onChange={updateSessionPolicy}
-            />
-          </section>
+              <GeneralReservationsEditor reserved={calendar.reserved} onChange={updateReserved} />
+            </div>
+          ) : null}
+
         </aside>
 
-        <section className={cx(panelClass, "grid min-w-0 gap-4 p-5")}>
+        <section
+          className={cx(panelClass, "grid min-w-0 gap-4 p-5 xl:sticky xl:top-6")}
+        >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="grid gap-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-600">

@@ -1,6 +1,7 @@
 import { Plus, X } from "lucide-react";
 import type { DayPatternDto, PauseDto } from "../../../workspace/types";
 import { Button } from "../../../ui/Button";
+import { NumberInput } from "../../../ui/NumberInput";
 import { cx } from "../../../ui/cx";
 import {
   Field,
@@ -45,28 +46,22 @@ export function BasePatternEditor({ pattern, onChange }: BasePatternEditorProps)
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <Field label="Período">
           <div className="flex h-9 w-full min-w-0 items-center rounded-lg border border-line bg-surface transition-colors hover:border-line-strong focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-600/15">
-            <input
-              type="number"
+            <NumberInput
               min={1}
-              className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-ink tabular-nums focus:outline-none"
+              className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm tabular-nums text-ink focus:outline-none"
               value={pattern.periodMinutes}
-              onChange={(event) =>
-                onChange({ ...pattern, periodMinutes: Number(event.target.value) })
-              }
+              onValueChange={(periodMinutes) => onChange({ ...pattern, periodMinutes })}
             />
             <span className="pr-3 text-xs font-medium text-ink-faint">min</span>
           </div>
         </Field>
         <Field label="Períodos/grupo">
-          <input
-            type="number"
+          <NumberInput
             min={1}
             title="Períodos por grupo"
             className={inputClass}
             value={pattern.groupSize}
-            onChange={(event) =>
-              onChange({ ...pattern, groupSize: Number(event.target.value) })
-            }
+            onValueChange={(groupSize) => onChange({ ...pattern, groupSize })}
           />
         </Field>
         <Field label="Almuerzo" className="col-span-2 sm:col-span-1">
@@ -176,15 +171,12 @@ function PatternPauses({
                     Almuerzo
                   </option>
                 </select>
-                <input
+                <NumberInput
                   aria-label={`Duración de pausa ${index + 1} en minutos`}
-                  type="number"
                   min={1}
                   className={cx(compactNumberClass, "col-start-2 row-start-1")}
                   value={pause.minutes}
-                  onChange={(event) =>
-                    update(index, { minutes: Number(event.target.value) })
-                  }
+                  onValueChange={(minutes) => update(index, { minutes })}
                 />
                 {isLunch ? (
                   <div className="col-span-3 col-start-1 row-start-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 sm:col-span-1 sm:col-start-3 sm:row-start-1">

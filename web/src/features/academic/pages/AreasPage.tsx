@@ -3,7 +3,7 @@ import { nextId } from "../../../workspace/format";
 import { MasterDetail } from "../../../shared/MasterDetail";
 import type { AreaDto } from "../../../workspace/types";
 import { useWorkspace } from "../../../workspace/WorkspaceContext";
-import { Button } from "../../../ui/Button";
+import { ConfirmButton } from "../../../ui/ConfirmButton";
 import { Field, inputClass } from "../../../ui/Field";
 
 export function AreasPage() {
@@ -29,10 +29,17 @@ export function AreasPage() {
             <h3 className="text-base font-semibold tracking-tight text-ink">
               {area.name || "Área sin nombre"}
             </h3>
-            <Button variant="danger" size="sm" onClick={remove}>
+            <ConfirmButton
+              variant="danger"
+              size="sm"
+              onConfirm={remove}
+              confirmTitle="Eliminar área"
+              confirmMessage={`Se eliminará el área "${area.name}". Las materias que la referencian quedarán con un área inexistente hasta que se corrija.`}
+              confirmLabel="Eliminar área"
+            >
               <Trash2 className="size-3.5" aria-hidden="true" />
               Eliminar área
-            </Button>
+            </ConfirmButton>
           </div>
           <Field label="Nombre">
             <input

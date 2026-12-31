@@ -1,5 +1,7 @@
 import type {
   ApiErrorResponse,
+  DatasetCatalogDto,
+  DatasetImportResponse,
   GenerationResponse,
   ImportResponse,
   WorkspaceResponse,
@@ -13,11 +15,7 @@ async function parseError(response: Response, fallback: string): Promise<Error> 
 
 export async function fetchWorkspace(signal?: AbortSignal): Promise<WorkspaceResponse> {
   const response = await fetch("/api/v1/workspace", { signal });
-
-  if (!response.ok) {
-    throw await parseError(response, "No se pudo cargar el workspace");
-  }
-
+  if (!response.ok) throw await parseError(response, "No se pudo cargar el workspace");
   return (await response.json()) as WorkspaceResponse;
 }
 
@@ -31,31 +29,55 @@ export async function saveWorkspace(
     body: JSON.stringify(request),
     signal,
   });
-
-  if (!response.ok) {
-    throw await parseError(response, "No se pudo guardar el workspace");
-  }
-
+  if (!response.ok) throw await parseError(response, "No se pudo guardar el workspace");
   return (await response.json()) as WorkspaceResponse;
 }
 
 export async function resetWorkspace(signal?: AbortSignal): Promise<WorkspaceResponse> {
-  const response = await fetch("/api/v1/workspace/reset", {
-    method: "POST",
-    signal,
-  });
-
-  if (!response.ok) {
-    throw await parseError(response, "No se pudo reiniciar el workspace");
-  }
-
+  const response = await fetch("/api/v1/workspace/reset", { method: "POST", signal });
+  if (!response.ok) throw await parseError(response, "No se pudo reiniciar el workspace");
   return (await response.json()) as WorkspaceResponse;
+}
+
+export async function blankWorkspace(signal?: AbortSignal): Promise<WorkspaceResponse> {
+  const response = await fetch("/api/v1/workspace/blank", { method: "POST", signal });
+  if (!response.ok) throw await parseError(response, "No se pudo crear la institución vacía");
+  return (await response.json()) as WorkspaceResponse;
+}
+
+export async function fetchDatasets(signal?: AbortSignal): Promise<DatasetCatalogDto> {
+  const response = await fetch("/api/v1/import/datasets", { signal });
+  if (!response.ok) throw await parseError(response, "No se pudieron cargar los conjuntos de datos");
+  return (await response.json()) as DatasetCatalogDto;
+}
+
+export async function importDataset(request: {
+  datasetId: string;
+  file: File;
+  expectedRevision: number;
+  dryRun: boolean;
+  sourceReference: string | null;
+}): Promise<DatasetImportResponse> {
+  const params = new URLSearchParams({
+    expectedRevision: String(request.expectedRevision),
+    dryRun: String(request.dryRun),
+  });
+  if (request.file.name.trim()) params.set("fileName", request.file.name);
+  if (request.sourceReference) params.set("sourceReference", request.sourceReference);
+  const response = await fetch(
+    `/api/v1/workspace/dataset-imports/${request.datasetId}?${params.toString()}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": request.file.type || "application/octet-stream" },
+      body: request.file,
+    },
+  );
+  if (!response.ok) throw await parseError(response, "No se pudo importar el archivo");
+  return (await response.json()) as DatasetImportResponse;
 }
 
 export async function generateGroups(request: {
   expectedRevision: number;
-  maxGroupSize: number;
-  groupCounts: Record<string, number>;
   dryRun: boolean;
 }): Promise<GenerationResponse> {
   const response = await fetch("/api/v1/workspace/generate/groups", {
@@ -63,29 +85,14 @@ export async function generateGroups(request: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),
   });
-
-  if (!response.ok) {
-    throw await parseError(response, "No se pudieron generar los grupos");
-  }
-
+  if (!response.ok) throw await parseError(response, "No se pudieron generar los grupos");
   return (await response.json()) as GenerationResponse;
 }
 
-export async function generateSections(request: {
-  expectedRevision: number;
-  dryRun: boolean;
-}): Promise<GenerationResponse> {
-  const response = await fetch("/api/v1/workspace/generate/sections", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
-  });
-
-  if (!response.ok) {
-    throw await parseError(response, "No se pudieron generar las secciones");
-  }
-
-  return (await response.json()) as GenerationResponse;
+export async function downloadOffer(): Promise<Blob> {
+  const response = await fetch("/api/v1/workspace/offer.xlsx");
+  if (!response.ok) throw await parseError(response, "No se pudo exportar la oferta");
+  return await response.blob();
 }
 
 export async function importTable(request: {
@@ -101,10 +108,6 @@ export async function importTable(request: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),
   });
-
-  if (!response.ok) {
-    throw await parseError(response, "No se pudo importar la tabla");
-  }
-
+  if (!response.ok) throw await parseError(response, "No se pudo importar la tabla");
   return (await response.json()) as ImportResponse;
 }

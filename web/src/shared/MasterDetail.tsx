@@ -1,7 +1,8 @@
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "../ui/Button";
 import { cx } from "../ui/cx";
+import { inputClass } from "../ui/Field";
 
 interface MasterDetailProps<T> {
   items: T[];
@@ -9,6 +10,7 @@ interface MasterDetailProps<T> {
   getId: (item: T) => string;
   getTitle: (item: T, index: number) => ReactNode;
   getMeta?: (item: T, index: number) => ReactNode;
+  getSearchText?: (item: T, index: number) => string;
   createItem: () => T;
   addLabel: string;
   renderDetail: (
@@ -20,18 +22,24 @@ interface MasterDetailProps<T> {
   emptyListText?: string;
 }
 
+function nodeText(node: ReactNode): string {
+  return typeof node === "string" || typeof node === "number" ? String(node) : "";
+}
+
 export function MasterDetail<T>({
   items,
   onChange,
   getId,
   getTitle,
   getMeta,
+  getSearchText,
   createItem,
   addLabel,
   renderDetail,
   emptyListText = "Todavía no hay elementos.",
 }: MasterDetailProps<T>) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     if (items.length === 0) {
@@ -43,11 +51,23 @@ export function MasterDetail<T>({
     }
   }, [items, selectedId, getId]);
 
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleItems = items
+    .map((item, index) => ({ item, index }))
+    .filter(({ item, index }) => {
+      if (!normalizedQuery) return true;
+      const haystack = getSearchText
+        ? getSearchText(item, index)
+        : `${nodeText(getTitle(item, index))} ${getMeta ? nodeText(getMeta(item, index)) : ""}`;
+      return haystack.toLowerCase().includes(normalizedQuery);
+    });
+
   const selectedIndex = items.findIndex((item) => getId(item) === selectedId);
   const selected = selectedIndex >= 0 ? items[selectedIndex] : null;
 
   const add = () => {
     const item = createItem();
+    setQuery("");
     onChange([...items, item]);
     setSelectedId(getId(item));
   };
@@ -70,11 +90,30 @@ export function MasterDetail<T>({
           {addLabel}
         </Button>
 
+        {items.length > 0 ? (
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-faint"
+              aria-hidden="true"
+            />
+            <input
+              className={cx(inputClass, "h-8 pl-8 text-xs")}
+              type="search"
+              value={query}
+              placeholder={`Buscar ${addLabel.toLowerCase()}…`}
+              aria-label={`Buscar ${addLabel.toLowerCase()}`}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+        ) : null}
+
         {items.length === 0 ? (
           <p className="px-1 text-xs text-ink-faint">{emptyListText}</p>
+        ) : visibleItems.length === 0 ? (
+          <p className="px-1 text-xs text-ink-faint">Sin resultados para “{query}”.</p>
         ) : (
           <div className="grid max-h-[560px] gap-1 overflow-y-auto pr-1">
-            {items.map((item, index) => {
+            {visibleItems.map(({ item, index }) => {
               const id = getId(item);
               const active = id === selectedId;
               return (
@@ -112,6 +151,11 @@ export function MasterDetail<T>({
             })}
           </div>
         )}
+        {normalizedQuery && visibleItems.length > 0 ? (
+          <p className="px-1 text-[11px] text-ink-faint">
+            {visibleItems.length} de {items.length}
+          </p>
+        ) : null}
       </aside>
 
       <div className="min-w-0 border-t border-line pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">

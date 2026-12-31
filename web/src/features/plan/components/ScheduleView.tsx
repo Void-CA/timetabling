@@ -1,6 +1,5 @@
 import {
   groupLabel,
-  sectionLabel,
   spaceName,
   subjectName,
   teacherName,
@@ -21,9 +20,9 @@ export function ScheduleView({ institution, schedule }: ScheduleViewProps) {
 
   return (
     <DataTable
-      headers={["Día", "Horario", "Materia", "Sección", "Grupos", "Docente", "Espacio"]}
+      headers={["Día", "Horario", "Materia", "Grupo", "Docente", "Espacio"]}
       rows={schedule.map((entry, index) => ({
-        key: `${entry.sectionId}-${entry.sessionIndex}-${index}`,
+        key: `${entry.groupId}-${entry.sessionIndex}-${index}`,
         className: entry.end ? undefined : tableDangerRowClass,
         cells: [
           weekdayLabel(entry.weekday),
@@ -32,8 +31,7 @@ export function ScheduleView({ institution, schedule }: ScheduleViewProps) {
             {entry.end ? `–${entry.end}` : " → ?"}
           </span>,
           subjectName(institution, entry.subjectId),
-          sectionLabel(institution, entry.sectionId),
-          entry.groupIds.map((id) => groupLabel(institution, id)).join(", ") || "—",
+          groupLabel(institution, entry.groupId),
           teacherName(institution, entry.teacherId),
           spaceName(institution, entry.spaceId),
         ],

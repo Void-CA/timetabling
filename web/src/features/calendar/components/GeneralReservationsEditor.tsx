@@ -43,7 +43,7 @@ export function GeneralReservationsEditor({
   };
 
   return (
-    <section className="grid gap-3 p-5">
+    <section className="grid gap-3">
       <SectionHeading
         title="Reservas generales"
         action={
