@@ -2,7 +2,6 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use crate::institution::model::SpaceKind;
-
 use crate::workspace::import::{TableRow, import_rows};
 use crate::workspace::Workspace;
 use crate::workspace::{
@@ -105,7 +104,10 @@ pub fn run_dataset_import(
     let (commands, resolve_errors) = match schema.id {
         "teachers" => resolve_teachers(workspace, schema, &records),
         "spaces" => resolve_spaces(&records),
+        "subjects" => resolve_subjects(workspace, schema, &records),
         "demands" => resolve_demands(&records),
+        "enrollments" => resolve_enrollments(&records),
+        "availability" => resolve_availability(&records),
         _ => (Vec::new(), Vec::new()),
     };
     if !resolve_errors.is_empty() {
@@ -512,6 +514,136 @@ fn schema_field_label(schema_id: &str, key: &str) -> Option<String> {
 }
 
 
+
+fn resolve_subjects(
+    workspace: &Workspace,
+    schema: &DatasetSchema,
+    records: &[RawRecord],
+) -> (Vec<ResolvedCommand>, Vec<ImportIssue>) {
+    let mut errors = Vec::new();
+    let area_label = schema
+        .fields
+        .iter()
+        .find(|field| field.key == "area")
+        .map(|field| field.label.to_string())
+        .unwrap_or_else(|| "Área".to_string());
+
+    let mut existing_by_id: BTreeMap<String, String> = BTreeMap::new();
+    let mut existing_by_name: BTreeMap<String, String> = BTreeMap::new();
+    for area in &workspace.institution.areas {
+        existing_by_id.insert(normalize_key(&area.id), area.id.clone());
+        existing_by_name
+            .entry(normalize_key(&area.name))
+            .or_insert_with(|| area.id.clone());
+    }
+
+    let mut new_by_norm: BTreeMap<String, String> = BTreeMap::new();
+    let mut new_areas: Vec<NewArea> = Vec::new();
+    let mut subject_rows: Vec<TableRow> = Vec::new();
+    let mut subject_provenance: Vec<(&'static str, String, usize)> = Vec::new();
+
+    for record in records {
+        let raw_area = record.values.get("area").map(String::as_str).unwrap_or("");
+        let normalized = normalize_key(raw_area);
+        let area_id = if let Some(id) = existing_by_id
+            .get(&normalized)
+            .or_else(|| existing_by_name.get(&normalized))
+            .or_else(|| new_by_norm.get(&normalized))
+            .cloned()
+        {
+            id
+        } else {
+            let slug = slugify(raw_area);
+            if slug.is_empty() {
+                errors.push(ImportIssue {
+                    row: Some(record.line),
+                    column: Some(area_label.clone()),
+                    message: format!("No se pudo derivar un área válida de «{raw_area}»."),
+                });
+                continue;
+            }
+            new_by_norm.insert(normalized, slug.clone());
+            new_areas.push(NewArea {
+                id: slug.clone(),
+                name: raw_area.trim().to_string(),
+                row: record.line,
+            });
+            slug
+        };
+
+        let code = record.values.get("codigo").cloned().unwrap_or_default();
+        let name = record.values.get("nombre").cloned().unwrap_or_default();
+        let periods = record.values.get("periodos").cloned().unwrap_or_default();
+        let raw_kind = record
+            .values
+            .get("tipo_espacio")
+            .map(String::as_str)
+            .unwrap_or("");
+        let required_kind = if raw_kind.trim().is_empty() {
+            SpaceKind::default()
+        } else {
+            match SpaceKind::parse(raw_kind) {
+                Ok(kind) => kind,
+                Err(error) => {
+                    let column = schema
+                        .fields
+                        .iter()
+                        .find(|field| field.key == "tipo_espacio")
+                        .map(|field| field.label.to_string())
+                        .unwrap_or_else(|| "Tipo de espacio".to_string());
+                    errors.push(ImportIssue {
+                        row: Some(record.line),
+                        column: Some(column),
+                        message: error.to_string(),
+                    });
+                    continue;
+                }
+            }
+        };
+
+        subject_rows.push(TableRow {
+            line: record.line,
+            fields: vec![
+                code.clone(),
+                name,
+                area_id,
+                periods,
+                required_kind.slug().to_string(),
+            ],
+        });
+        subject_provenance.push(("subject", code, record.line));
+    }
+
+    let mut commands = Vec::new();
+    if !new_areas.is_empty() {
+        commands.push(ResolvedCommand {
+            target: ImportTarget::Areas,
+            headers: vec!["id", "name"],
+            rows: new_areas
+                .iter()
+                .map(|area| TableRow {
+                    line: area.row,
+                    fields: vec![area.id.clone(), area.name.clone()],
+                })
+                .collect(),
+            provenance: new_areas
+                .iter()
+                .map(|area| ("area", area.id.clone(), area.row))
+                .collect(),
+        });
+    }
+    if !subject_rows.is_empty() {
+        commands.push(ResolvedCommand {
+            target: ImportTarget::Subjects,
+            headers: vec!["id", "name", "area_id", "weekly_periods", "required_kind"],
+            rows: subject_rows,
+            provenance: subject_provenance,
+        });
+    }
+
+    (commands, errors)
+}
+
 fn resolve_demands(records: &[RawRecord]) -> (Vec<ResolvedCommand>, Vec<ImportIssue>) {
     let mut rows = Vec::new();
     let mut provenance = Vec::new();
@@ -536,6 +668,64 @@ fn resolve_demands(records: &[RawRecord]) -> (Vec<ResolvedCommand>, Vec<ImportIs
         vec![ResolvedCommand {
             target: ImportTarget::Demands,
             headers: vec!["subject_id", "shift", "students"],
+            rows,
+            provenance,
+        }],
+        Vec::new(),
+    )
+}
+
+
+fn resolve_enrollments(records: &[RawRecord]) -> (Vec<ResolvedCommand>, Vec<ImportIssue>) {
+    let mut rows = Vec::new();
+    let mut provenance = Vec::new();
+
+    for record in records {
+        let group = record.values.get("grupo").cloned().unwrap_or_default();
+        let enrolled = record
+            .values
+            .get("inscriptos")
+            .cloned()
+            .unwrap_or_default();
+        rows.push(TableRow {
+            line: record.line,
+            fields: vec![group.clone(), enrolled],
+        });
+        provenance.push(("group", group, record.line));
+    }
+
+    (
+        vec![ResolvedCommand {
+            target: ImportTarget::Enrollments,
+            headers: vec!["group_id", "enrolled_students"],
+            rows,
+            provenance,
+        }],
+        Vec::new(),
+    )
+}
+
+
+fn resolve_availability(records: &[RawRecord]) -> (Vec<ResolvedCommand>, Vec<ImportIssue>) {
+    let mut rows = Vec::new();
+    let mut provenance = Vec::new();
+
+    for record in records {
+        let resource = record.values.get("recurso").cloned().unwrap_or_default();
+        let code = record.values.get("codigo").cloned().unwrap_or_default();
+        let windows = record.values.get("ventanas").cloned().unwrap_or_default();
+        rows.push(TableRow {
+            line: record.line,
+            fields: vec![resource, code.clone(), windows],
+        });
+        provenance.push(("teacher", code.clone(), record.line));
+        provenance.push(("space", code, record.line));
+    }
+
+    (
+        vec![ResolvedCommand {
+            target: ImportTarget::Availability,
+            headers: vec!["resource_type", "code", "windows"],
             rows,
             provenance,
         }],

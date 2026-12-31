@@ -15,8 +15,9 @@ pub use self::builder::InstitutionBuilder;
 pub use self::display::WeeklyTableView;
 pub use self::error::ModelError;
 pub use self::evaluation::{
-    AvailabilityBoundSummary, DemandSummary, EvaluationReport, GroupCoverage, SlotUsage,
-    SpaceUtilization, TeacherLoad, TeacherLoadStatus, TeacherUtilization, evaluate_plan,
+    AvailabilityBoundSummary, DemandSummary, EvaluationReport, GroupCoverage, GroupOccupancy,
+    OccupancyStatus, SlotUsage, SpaceUtilization, TeacherLoad, TeacherLoadStatus,
+    TeacherUtilization, evaluate_plan,
 };
 pub use self::model::{
     Area, AvailabilityWindow, Demand, Group, Institution, InvalidSpaceKind, SessionPolicy,

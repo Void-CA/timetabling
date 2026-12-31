@@ -16,6 +16,12 @@ pub struct WorkspaceUpdateRequest {
     pub parameters: WorkspaceParametersDto,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewPeriodRequest {
+    pub expected_revision: u64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceParametersDto {

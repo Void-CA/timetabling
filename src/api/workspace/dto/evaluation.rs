@@ -6,6 +6,7 @@ pub struct EvaluationResponse {
     pub demand: DemandResponse,
     pub teacher_loads: Vec<TeacherLoadResponse>,
     pub coverage: Vec<GroupCoverageResponse>,
+    pub occupancy: Vec<GroupOccupancyResponse>,
     pub space_utilization: Vec<SpaceUtilizationResponse>,
     pub teacher_utilization: Vec<TeacherUtilizationResponse>,
     pub slot_usage: Vec<SlotUsageResponse>,
@@ -44,6 +45,16 @@ pub struct GroupCoverageResponse {
     pub scheduled_periods: u32,
     pub unplaced_periods: u32,
     pub completion_ratio: f32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupOccupancyResponse {
+    pub group_id: String,
+    pub subject_id: String,
+    pub planned_students: u32,
+    pub enrolled_students: Option<u32>,
+    pub status: String,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -228,3 +228,34 @@ fn evaluacion_con_modelo_invalido_no_produce_metricas() {
         AvailabilityBoundSummary::default()
     );
 }
+
+#[test]
+fn detecta_sobrecupo_y_subocupacion_por_inscripcion_real() {
+    let mut institution = base_institution();
+    institution
+        .groups
+        .iter_mut()
+        .find(|group| group.id == "mates-1")
+        .unwrap()
+        .enrolled_students = Some(35);
+    institution
+        .groups
+        .iter_mut()
+        .find(|group| group.id == "prog-1")
+        .unwrap()
+        .enrolled_students = Some(10);
+
+    let report = evaluate_plan(&institution, &valid_plan());
+    let mates = report
+        .occupancy
+        .iter()
+        .find(|item| item.group_id == "mates-1")
+        .unwrap();
+    assert_eq!(mates.status, crate::institution::OccupancyStatus::OverCapacity);
+    let prog = report
+        .occupancy
+        .iter()
+        .find(|item| item.group_id == "prog-1")
+        .unwrap();
+    assert_eq!(prog.status, crate::institution::OccupancyStatus::UnderCapacity);
+}

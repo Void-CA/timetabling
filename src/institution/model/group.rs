@@ -19,6 +19,9 @@ pub struct Group {
     pub teacher_id: Option<String>,
     #[serde(default)]
     pub required_kind: SpaceKind,
+    /// Inscritos reales por grupo luego de la inscripción (fase de retorno).
+    #[serde(default)]
+    pub enrolled_students: Option<u32>,
     /// Excepción explícita al patrón institucional de sesiones.
     pub session_layout_override: Option<Vec<u32>>,
     /// Excepción explícita a la regla de días distintos para cargas > 3.
@@ -46,6 +49,7 @@ impl Group {
             weekly_periods,
             teacher_id,
             required_kind,
+            enrolled_students: None,
             session_layout_override: None,
             allow_same_day_sessions: false,
             exception_reason: None,

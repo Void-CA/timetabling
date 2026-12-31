@@ -1,6 +1,7 @@
 mod availability_bounds;
 mod coverage;
 mod demand;
+mod occupancy;
 mod plan;
 mod ratio;
 mod report;
@@ -13,6 +14,7 @@ mod teacher_utilization;
 pub use self::availability_bounds::AvailabilityBoundSummary;
 pub use self::coverage::GroupCoverage;
 pub use self::demand::DemandSummary;
+pub use self::occupancy::{GroupOccupancy, OccupancyStatus};
 pub use self::plan::evaluate_plan;
 pub use self::report::EvaluationReport;
 pub use self::slot_usage::SlotUsage;

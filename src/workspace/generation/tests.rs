@@ -146,3 +146,26 @@ fn rechaza_tamano_maximo_cero() {
     workspace.institution.max_group_size = 0;
     assert!(generate_groups(&workspace).is_err());
 }
+
+#[test]
+fn ajusta_el_tamano_de_grupo_a_la_capacidad_de_aulas_compatibles() {
+    use crate::institution::model::{Space, SpaceKind};
+    let mut workspace = flow_workspace();
+    workspace
+        .institution
+        .spaces
+        .push(Space::new("lab-chico", "Lab chico", 8, SpaceKind::SalonComputo, None).unwrap());
+    let (next, preview) = generate_groups(&workspace).unwrap();
+    let prog_sizes: Vec<u32> = next
+        .institution
+        .groups
+        .iter()
+        .filter(|group| group.subject_id == "prog")
+        .map(|group| group.students)
+        .collect();
+    assert_eq!(prog_sizes, vec![7, 6, 6, 6]);
+    assert!(preview
+        .warnings
+        .iter()
+        .any(|warning| warning.contains("capacidad máxima de aulas compatibles")));
+}

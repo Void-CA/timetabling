@@ -223,7 +223,7 @@ fn legacy_v1_workspace_value() -> serde_json::Value {
         "load_policy".to_string(),
         serde_json::json!({ "recommended_weekly_periods": 20, "alert_after_weekly_periods": 30 }),
     );
-    let mut plan_value = serde_json::to_value(&seed.plan).unwrap();
+    let plan_value = serde_json::to_value(&seed.plan).unwrap();
     let mut assignment = plan_value["assignments"][0].clone();
     {
         let object = assignment.as_object_mut().unwrap();

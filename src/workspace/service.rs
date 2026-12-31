@@ -100,6 +100,23 @@ impl WorkspaceService {
         self.repository.save(workspace, Some(expected_revision))
     }
 
+    /// Prepara el workspace para un nuevo período: conserva catálogo,
+    /// disponibilidad y demanda; limpia grupos y plan semanal.
+    pub fn new_period(
+        &self,
+        id: &str,
+        expected_revision: u64,
+    ) -> Result<WorkspaceRecord, WorkspaceError> {
+        let existing = self.get(id)?;
+        let mut workspace = existing.workspace;
+        workspace.institution.groups.clear();
+        workspace.plan = WeeklyPlan::default();
+        workspace.provenance.retain(|key| {
+            !key.starts_with("group:") && key != "parameter:plan"
+        });
+        self.repository.save(workspace, Some(expected_revision))
+    }
+
     pub fn reset_default(&self) -> Result<WorkspaceRecord, WorkspaceError> {
         self.repository.save(ulsa_default_workspace(), None)
     }

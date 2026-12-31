@@ -45,6 +45,24 @@ pub fn generate_groups(workspace: &Workspace) -> Result<(Workspace, GenerationPr
         };
 
         let mut number = 0u32;
+        let mut effective_max = max_group_size;
+        let max_compatible_capacity = institution
+            .spaces
+            .iter()
+            .filter(|space| space.kind == subject.required_kind)
+            .map(|space| space.capacity)
+            .max();
+
+        if let Some(capacity) = max_compatible_capacity
+            && capacity > 0
+            && capacity < effective_max
+        {
+            effective_max = capacity;
+            preview.warnings.push(format!(
+                "Se ajustó el tamaño máximo de grupo de '{}' a {} por la capacidad máxima de aulas compatibles.",
+                subject.id, capacity
+            ));
+        }
 
         for demand in demands {
             if demand.students == 0 {
@@ -54,7 +72,7 @@ pub fn generate_groups(workspace: &Workspace) -> Result<(Workspace, GenerationPr
                 ));
             }
 
-            let group_count = demand.students.div_ceil(max_group_size).max(1);
+            let group_count = demand.students.div_ceil(effective_max).max(1);
             let base = demand.students / group_count;
             let remainder = demand.students % group_count;
 

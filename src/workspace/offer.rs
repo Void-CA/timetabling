@@ -173,3 +173,69 @@ pub fn offer_workbook(workspace: &Workspace) -> Result<Vec<u8>, String> {
 
     workbook.save_to_buffer().map_err(|error| error.to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    use std::io::Cursor;
+
+    use calamine::{Data, Reader, open_workbook_auto_from_rs};
+
+    use crate::workspace::ulsa_default_workspace;
+
+    use super::offer_workbook;
+
+    fn cell_text(cell: &Data) -> String {
+        match cell {
+            Data::String(value) => value.clone(),
+            Data::Empty => String::new(),
+            other => other.to_string(),
+        }
+    }
+
+    #[test]
+    fn exporta_las_sesiones_de_la_oferta_con_sus_columnas() {
+        let workspace = ulsa_default_workspace();
+        let bytes = offer_workbook(&workspace).unwrap();
+        let mut workbook = open_workbook_auto_from_rs(Cursor::new(bytes)).unwrap();
+        let range = workbook.worksheet_range("Oferta").unwrap();
+        let rows: Vec<Vec<String>> = range
+            .rows()
+            .map(|row| row.iter().map(cell_text).collect())
+            .collect();
+
+        assert_eq!(rows.len(), 8);
+        assert_eq!(
+            rows[0],
+            vec![
+                "Código materia",
+                "Materia",
+                "Grupo",
+                "Turno",
+                "Docente",
+                "Día",
+                "Hora inicio",
+                "Hora fin",
+                "Aula",
+                "Cupo",
+            ]
+        );
+        assert_eq!(
+            rows[1],
+            vec![
+                "dibujo-1",
+                "Dibujo Técnico",
+                "dibujo-1-G1",
+                "Diurno",
+                "Docente de Dibujo",
+                "Jueves",
+                "08:00",
+                "09:40",
+                "Taller de dibujo",
+                "24",
+            ]
+        );
+        assert_eq!(rows[8 - 1][0], "prog-1");
+        assert_eq!(rows[8 - 1][2], "prog-1-G1");
+        assert!(rows.iter().all(|row| row.len() == 10));
+    }
+}

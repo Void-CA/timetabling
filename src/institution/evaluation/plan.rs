@@ -6,6 +6,7 @@ use super::AvailabilityBoundSummary;
 use super::availability_bounds::availability_bounds;
 use super::coverage::group_coverage;
 use super::demand::{DemandSummary, demand_summary};
+use super::occupancy::group_occupancy;
 use super::report::EvaluationReport;
 use super::slot_usage::slot_usage;
 use super::slots::usable_academic_slots;
@@ -35,6 +36,7 @@ pub fn evaluate_plan(institution: &Institution, plan: &WeeklyPlan) -> Evaluation
             teacher_utilization: Vec::new(),
             slot_usage: Vec::new(),
             coverage: Vec::new(),
+            occupancy: Vec::new(),
             demand: DemandSummary::default(),
             availability_bounds: AvailabilityBoundSummary::default(),
         };
@@ -46,6 +48,7 @@ pub fn evaluate_plan(institution: &Institution, plan: &WeeklyPlan) -> Evaluation
     let teacher_utilization = teacher_utilization(institution, &resolved_assignments, &slots);
     let slot_usage = slot_usage(&slots, &resolved_assignments);
     let coverage = group_coverage(institution, &resolved_assignments, &unplaced);
+    let occupancy = group_occupancy(institution);
     let demand = demand_summary(&coverage);
     let availability_bounds = availability_bounds(institution, &slots);
 
@@ -56,6 +59,7 @@ pub fn evaluate_plan(institution: &Institution, plan: &WeeklyPlan) -> Evaluation
         teacher_utilization,
         slot_usage,
         coverage,
+        occupancy,
         demand,
         availability_bounds,
     }

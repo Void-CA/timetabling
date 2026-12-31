@@ -216,6 +216,155 @@ const DEMAND_EXAMPLES: &[&[&str]] = &[
     &["mate-1", "Sabatino", "24"],
 ];
 
+
+const SUBJECT_FIELDS: &[DatasetField] = &[
+    DatasetField {
+        key: "codigo",
+        label: "Código",
+        aliases: &[
+            "id",
+            "clave",
+            "identificador",
+            "codigo materia",
+            "código materia",
+            "codigo de materia",
+            "código de materia",
+        ],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Identificador único de la materia (por ejemplo mate-1). Si el código ya existe, se actualiza.",
+    },
+    DatasetField {
+        key: "nombre",
+        label: "Nombre",
+        aliases: &["name", "materia", "nombre de la materia", "asignatura"],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Nombre de la materia tal como se muestra en la oferta.",
+    },
+    DatasetField {
+        key: "area",
+        label: "Área",
+        aliases: &["area_id", "área", "area", "área de conocimiento", "area de conocimiento"],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Área principal de la materia. Si no existe, se crea en la misma operación.",
+    },
+    DatasetField {
+        key: "periodos",
+        label: "Períodos semanales",
+        aliases: &[
+            "weekly_periods",
+            "periodos",
+            "períodos",
+            "periodos semanales",
+            "períodos semanales",
+            "carga semanal",
+        ],
+        required: true,
+        kind: FieldKind::PositiveInt,
+        help: "Carga semanal de la materia en períodos (por ejemplo 4).",
+    },
+    DatasetField {
+        key: "tipo_espacio",
+        label: "Tipo de espacio",
+        aliases: &[
+            "required_kind",
+            "kind",
+            "tipo_espacio",
+            "tipo de espacio",
+            "tipo",
+            "espacio",
+        ],
+        required: false,
+        kind: FieldKind::Text,
+        help: "Tipo de espacio requerido por la materia: Aula, Taller de Electromecánica, Salón de Cómputo, Laboratorio de Robótica, Laboratorio de Electrónica o Taller de Dibujo. Si se deja vacío, Aula.",
+    },
+];
+
+const SUBJECT_NOTES: &[&str] = &[
+    "Completá la hoja «Datos»: la primera fila ya tiene los encabezados y no debe modificarse.",
+    "Cada fila es una materia; si el código ya existe se actualiza.",
+    "Si el área no existe, se crea automáticamente en la misma importación.",
+    "El tipo de espacio requerido debe ser uno de los valores permitidos: Aula, Taller de Electromecánica, Salón de Cómputo, Laboratorio de Robótica, Laboratorio de Electrónica o Taller de Dibujo. Si se deja vacío, se usa Aula.",
+];
+
+const SUBJECT_EXAMPLES: &[&[&str]] = &[
+    &["mate-1", "Matemática I", "Matemática", "4", "Aula"],
+    &["prog-1", "Programación I", "Computación", "3", "Salón de Cómputo"],
+];
+
+
+const ENROLLMENT_FIELDS: &[DatasetField] = &[
+    DatasetField {
+        key: "grupo",
+        label: "Grupo",
+        aliases: &["group_id", "grupo", "grupo_id", "código grupo", "codigo grupo"],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Código del grupo ofertado, por ejemplo mate-1-G1.",
+    },
+    DatasetField {
+        key: "inscriptos",
+        label: "Inscriptos",
+        aliases: &["enrolled_students", "inscriptos", "estudiantes", "alumnos", "matrícula real"],
+        required: true,
+        kind: FieldKind::PositiveInt,
+        help: "Cantidad real de estudiantes inscritos en el grupo.",
+    },
+];
+
+const ENROLLMENT_NOTES: &[&str] = &[
+    "Completá la hoja «Datos»: la primera fila ya tiene los encabezados y no debe modificarse.",
+    "Cada fila actualiza los inscriptos reales de un grupo existente.",
+    "Sirve para revisar sobrecupo o subocupación después de la inscripción.",
+];
+
+const ENROLLMENT_EXAMPLES: &[&[&str]] = &[
+    &["mate-1-G1", "29"],
+    &["prog-1-G1", "24"],
+];
+
+
+const AVAILABILITY_FIELDS: &[DatasetField] = &[
+    DatasetField {
+        key: "recurso",
+        label: "Tipo de recurso",
+        aliases: &["resource_type", "tipo", "tipo de recurso", "recurso"],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Tipo de recurso: Docente o Espacio.",
+    },
+    DatasetField {
+        key: "codigo",
+        label: "Código",
+        aliases: &["code", "codigo", "código", "id", "código de docente", "código de espacio"],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Código del docente o espacio cuya disponibilidad se declara.",
+    },
+    DatasetField {
+        key: "ventanas",
+        label: "Disponibilidad",
+        aliases: &["windows", "disponibilidad", "ventanas", "horario"],
+        required: false,
+        kind: FieldKind::Text,
+        help: "Ventanas separadas por punto y coma con formato «Día HH:MM-HH:MM», por ejemplo: Lunes 08:00-12:00; Martes 08:00-10:00. Vacío significa sin restricción declarada.",
+    },
+];
+
+const AVAILABILITY_NOTES: &[&str] = &[
+    "Completá la hoja «Datos»: la primera fila ya tiene los encabezados y no debe modificarse.",
+    "Cada fila reemplaza la disponibilidad declarada del recurso.",
+    "Formato de ventana: Día HH:MM-HH:MM separadas por punto y coma (;), por ejemplo «Lunes 08:00-12:00; Jueves 14:00-16:40».",
+    "Si la celda de disponibilidad queda vacía, el recurso queda sin restricción declarada.",
+];
+
+const AVAILABILITY_EXAMPLES: &[&[&str]] = &[
+    &["Docente", "t-comp", "Lunes 13:00-16:40"],
+    &["Espacio", "a101", ""],
+];
+
 const SCHEMAS: &[DatasetSchema] = &[
     DatasetSchema {
         id: "teachers",
@@ -236,6 +385,36 @@ const SCHEMAS: &[DatasetSchema] = &[
         fields: SPACE_FIELDS,
         notes: SPACE_NOTES,
         examples: SPACE_EXAMPLES,
+    },
+    DatasetSchema {
+        id: "subjects",
+        title: "Materias",
+        description: "Catálogo de materias con su área, carga semanal y tipo de espacio requerido.",
+        entity: "subject",
+        template_file: "plantilla-materias.xlsx",
+        fields: SUBJECT_FIELDS,
+        notes: SUBJECT_NOTES,
+        examples: SUBJECT_EXAMPLES,
+    },
+    DatasetSchema {
+        id: "availability",
+        title: "Disponibilidad",
+        description: "Disponibilidad declarada de docentes y espacios por día y horario.",
+        entity: "availability",
+        template_file: "plantilla-disponibilidad.xlsx",
+        fields: AVAILABILITY_FIELDS,
+        notes: AVAILABILITY_NOTES,
+        examples: AVAILABILITY_EXAMPLES,
+    },
+    DatasetSchema {
+        id: "enrollments",
+        title: "Inscripción real",
+        description: "Inscriptos reales por grupo para revisar la oferta después de la inscripción.",
+        entity: "enrollment",
+        template_file: "plantilla-inscripcion.xlsx",
+        fields: ENROLLMENT_FIELDS,
+        notes: ENROLLMENT_NOTES,
+        examples: ENROLLMENT_EXAMPLES,
     },
     DatasetSchema {
         id: "demands",

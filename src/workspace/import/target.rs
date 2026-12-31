@@ -5,6 +5,8 @@ pub enum ImportTarget {
     Spaces,
     Teachers,
     Demands,
+    Enrollments,
+    Availability,
 }
 
 impl ImportTarget {
@@ -15,8 +17,10 @@ impl ImportTarget {
             "spaces" => Ok(Self::Spaces),
             "teachers" => Ok(Self::Teachers),
             "demands" => Ok(Self::Demands),
+            "enrollments" | "inscripciones" => Ok(Self::Enrollments),
+            "availability" | "disponibilidad" => Ok(Self::Availability),
             other => Err(format!(
-                "destino de importación inválido: '{other}' (usá areas, subjects, spaces, teachers o demands)"
+                "destino de importación inválido: '{other}' (usá areas, subjects, spaces, teachers, demands, enrollments o availability)"
             )),
         }
     }
@@ -28,6 +32,8 @@ impl ImportTarget {
             Self::Spaces => "spaces",
             Self::Teachers => "teachers",
             Self::Demands => "demands",
+            Self::Enrollments => "enrollments",
+            Self::Availability => "availability",
         }
     }
 
@@ -38,6 +44,8 @@ impl ImportTarget {
             Self::Spaces => &["id", "name", "capacity", "kind"],
             Self::Teachers => &["id", "name", "areas", "max_weekly_periods"],
             Self::Demands => &["subject_id", "shift", "students"],
+            Self::Enrollments => &["group_id", "enrolled_students"],
+            Self::Availability => &["resource_type", "code", "windows"],
         }
     }
 }

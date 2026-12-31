@@ -105,6 +105,10 @@ impl ProvenanceRegistry {
             .map(|(key, record)| (key.as_str(), record))
     }
 
+    pub fn retain(&mut self, mut predicate: impl FnMut(&str) -> bool) {
+        self.records.retain(|key, _| predicate(key.as_str()));
+    }
+
     pub fn is_empty(&self) -> bool {
         self.records.is_empty()
     }

@@ -1,5 +1,5 @@
 use axum::http::{Method, StatusCode};
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::api::router;
 
@@ -362,4 +362,42 @@ async fn actualiza_el_tamano_maximo_de_grupo() {
     let (status, updated) = request(&app, Method::PUT, "/workspace", Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{updated}");
     assert_eq!(updated["parameters"]["institution"]["maxGroupSize"], 25);
+}
+
+#[tokio::test]
+async fn prepara_un_nuevo_periodo_conservando_catalogo_y_demanda() {
+    let app = router();
+    let original = get_workspace(&app).await;
+    let subjects_before = original["parameters"]["institution"]["subjects"].clone();
+    let teachers_before = original["parameters"]["institution"]["teachers"].clone();
+    let demands_before = original["parameters"]["institution"]["demands"].clone();
+    assert!(!original["parameters"]["institution"]["groups"].as_array().unwrap().is_empty());
+
+    let (status, next_period) = request(
+        &app,
+        Method::POST,
+        "/workspace/new-period",
+        Some(json!({ "expectedRevision": original["revision"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{next_period}");
+    assert_eq!(next_period["revision"], 2);
+    let institution = &next_period["parameters"]["institution"];
+    assert_eq!(institution["groups"].as_array().unwrap().len(), 0);
+    assert_eq!(institution["subjects"], subjects_before);
+    assert_eq!(institution["teachers"], teachers_before);
+    assert_eq!(institution["demands"], demands_before);
+    assert_eq!(next_period["parameters"]["plan"]["assignments"].as_array().unwrap().len(), 0);
+    let provenance = next_period["provenance"].as_object().unwrap();
+    assert!(!provenance.keys().any(|key| key.starts_with("group:")));
+
+    let (status, conflict) = request(
+        &app,
+        Method::POST,
+        "/workspace/new-period",
+        Some(json!({ "expectedRevision": original["revision"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(conflict["error"]["code"], "workspace_conflict");
 }

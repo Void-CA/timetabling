@@ -98,3 +98,53 @@ async fn exporta_la_oferta_en_xlsx_solo_si_es_valida() {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(error["error"]["code"], "offer_not_ready");
 }
+
+#[tokio::test]
+async fn asigna_sesiones_pendientes_con_preview_y_aplicacion() {
+    let app = router();
+    let original = get_workspace(&app).await;
+    let mut parameters = original["parameters"].clone();
+    parameters["plan"]["assignments"] = json!([]);
+    let body = json!({
+        "expectedRevision": original["revision"],
+        "parameters": parameters,
+    });
+    let (status, updated) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+    assert_eq!(updated["revision"], 2);
+    assert_eq!(updated["parameters"]["plan"]["assignments"].as_array().unwrap().len(), 0);
+
+    let (status, preview) = request(
+        &app,
+        Method::POST,
+        "/workspace/assign",
+        Some(json!({ "expectedRevision": 2, "dryRun": true })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{preview}");
+    assert_eq!(preview["workspace"]["revision"], 2);
+    assert!(!preview["preview"]["changes"].as_array().unwrap().is_empty());
+    assert_eq!(preview["workspace"]["parameters"]["plan"]["assignments"].as_array().unwrap().len(), 0);
+
+    let (status, applied) = request(
+        &app,
+        Method::POST,
+        "/workspace/assign",
+        Some(json!({ "expectedRevision": 2, "dryRun": false })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{applied}");
+    assert_eq!(applied["workspace"]["revision"], 3);
+    assert_eq!(applied["workspace"]["parameters"]["plan"]["assignments"].as_array().unwrap().len(), 7);
+    assert_eq!(applied["workspace"]["results"]["validation"]["valid"], true);
+
+    let (status, conflict) = request(
+        &app,
+        Method::POST,
+        "/workspace/assign",
+        Some(json!({ "expectedRevision": 2, "dryRun": false })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(conflict["error"]["code"], "workspace_conflict");
+}

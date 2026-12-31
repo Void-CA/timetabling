@@ -13,10 +13,11 @@ mod workspace;
 
 pub(crate) use self::evaluation::{
     AvailabilityBoundsResponse, DemandResponse, EvaluationResponse, GroupCoverageResponse,
-    SlotUsageResponse, SpaceUtilizationResponse, TeacherLoadResponse, TeacherUtilizationResponse,
+    GroupOccupancyResponse, SlotUsageResponse, SpaceUtilizationResponse, TeacherLoadResponse, TeacherUtilizationResponse,
 };
 pub(crate) use self::generation::{
-    GenerateGroupsRequest, GenerationPreviewResponse, GenerationResponse, ProjectedChangeResponse,
+    AssignRequest, GenerateGroupsRequest, GenerationPreviewResponse, GenerationResponse,
+    ProjectedChangeResponse,
 };
 pub(crate) use self::dataset::{
     DatasetCatalogResponse, DatasetFieldResponse, DatasetImportQuery, DatasetImportResponse,
@@ -37,5 +38,6 @@ pub(crate) use self::temporal::{
 };
 pub(crate) use self::validation::{UnplacedSessionResponse, ValidationResponse};
 pub(crate) use self::workspace::{
-    WorkspaceParametersDto, WorkspaceResponse, WorkspaceResultsDto, WorkspaceUpdateRequest,
+    NewPeriodRequest, WorkspaceParametersDto, WorkspaceResponse, WorkspaceResultsDto,
+    WorkspaceUpdateRequest,
 };

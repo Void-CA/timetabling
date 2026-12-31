@@ -1,8 +1,8 @@
 use crate::institution::validation::ValidationReport;
 
 use super::{
-    AvailabilityBoundSummary, DemandSummary, GroupCoverage, SlotUsage, SpaceUtilization,
-    TeacherLoad, TeacherUtilization,
+    AvailabilityBoundSummary, DemandSummary, GroupCoverage, GroupOccupancy, SlotUsage,
+    SpaceUtilization, TeacherLoad, TeacherUtilization,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -13,6 +13,7 @@ pub struct EvaluationReport {
     pub teacher_utilization: Vec<TeacherUtilization>,
     pub slot_usage: Vec<SlotUsage>,
     pub coverage: Vec<GroupCoverage>,
+    pub occupancy: Vec<GroupOccupancy>,
     pub demand: DemandSummary,
     pub availability_bounds: AvailabilityBoundSummary,
 }

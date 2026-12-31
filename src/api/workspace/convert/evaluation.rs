@@ -1,11 +1,12 @@
 use crate::institution::evaluation::{
-    AvailabilityBoundSummary, DemandSummary, EvaluationReport, GroupCoverage, SlotUsage,
-    SpaceUtilization, TeacherLoad, TeacherLoadStatus, TeacherUtilization,
+    AvailabilityBoundSummary, DemandSummary, EvaluationReport, GroupCoverage, GroupOccupancy,
+    OccupancyStatus, SlotUsage, SpaceUtilization, TeacherLoad, TeacherLoadStatus,
+    TeacherUtilization,
 };
 
 use crate::api::workspace::dto::{
     AvailabilityBoundsResponse, DemandResponse, EvaluationResponse, GroupCoverageResponse,
-    SlotUsageResponse, SpaceUtilizationResponse, TeacherLoadResponse,
+    GroupOccupancyResponse, SlotUsageResponse, SpaceUtilizationResponse, TeacherLoadResponse,
     TeacherUtilizationResponse,
 };
 
@@ -18,6 +19,7 @@ pub(crate) fn evaluation_to_dto(report: &EvaluationReport) -> EvaluationResponse
             .map(teacher_load_to_dto)
             .collect(),
         coverage: report.coverage.iter().map(coverage_to_dto).collect(),
+        occupancy: report.occupancy.iter().map(occupancy_to_dto).collect(),
         space_utilization: report
             .space_utilization
             .iter()
@@ -70,6 +72,24 @@ fn coverage_to_dto(coverage: &GroupCoverage) -> GroupCoverageResponse {
         scheduled_periods: coverage.scheduled_periods,
         unplaced_periods: coverage.unplaced_periods,
         completion_ratio: coverage.completion_ratio,
+    }
+}
+
+
+fn occupancy_to_dto(occupancy: &GroupOccupancy) -> GroupOccupancyResponse {
+    let status = match occupancy.status {
+        OccupancyStatus::Pending => "pending",
+        OccupancyStatus::Balanced => "balanced",
+        OccupancyStatus::OverCapacity => "overCapacity",
+        OccupancyStatus::UnderCapacity => "underCapacity",
+    };
+
+    GroupOccupancyResponse {
+        group_id: occupancy.group_id.clone(),
+        subject_id: occupancy.subject_id.clone(),
+        planned_students: occupancy.planned_students,
+        enrolled_students: occupancy.enrolled_students,
+        status: status.to_string(),
     }
 }
 

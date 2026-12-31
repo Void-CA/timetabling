@@ -25,6 +25,8 @@ pub struct GroupDto {
     #[serde(default)]
     pub required_kind: SpaceKind,
     #[serde(default)]
+    pub enrolled_students: Option<u32>,
+    #[serde(default)]
     pub session_layout_override: Option<Vec<u32>>,
     #[serde(default)]
     pub allow_same_day_sessions: bool,

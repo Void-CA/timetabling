@@ -1,3 +1,4 @@
+mod auto_assign;
 mod document;
 mod error;
 mod generation;
@@ -13,6 +14,7 @@ mod spatial;
 #[cfg(test)]
 mod test_support;
 
+pub use self::auto_assign::assign_pending_sessions;
 pub use self::document::CURRENT_SCHEMA_VERSION;
 pub use self::error::WorkspaceError;
 pub use self::generation::{

@@ -28,6 +28,8 @@ pub(crate) fn group_from_dto(dto: GroupDto) -> Result<Group, ApiError> {
     )
     .map_err(model_error_to_api)?;
 
+    built.enrolled_students = dto.enrolled_students;
+
     if let Some(layout) = dto.session_layout_override {
         built = built.with_session_layout_override(layout);
     }
@@ -52,6 +54,7 @@ pub(crate) fn group_to_dto(group: &Group) -> GroupDto {
         weekly_periods: group.weekly_periods,
         teacher_id: group.teacher_id.clone(),
         required_kind: group.required_kind,
+        enrolled_students: group.enrolled_students,
         session_layout_override: group.session_layout_override.clone(),
         allow_same_day_sessions: group.allow_same_day_sessions,
         exception_reason: group.exception_reason.clone(),
