@@ -365,7 +365,110 @@ const AVAILABILITY_EXAMPLES: &[&[&str]] = &[
     &["Espacio", "a101", ""],
 ];
 
+
+const PLANNING_FIELDS: &[DatasetField] = &[
+    DatasetField {
+        key: "codigo",
+        label: "Código materia",
+        aliases: &[
+            "id",
+            "clave",
+            "codigo materia",
+            "código materia",
+            "codigo de materia",
+            "código de materia",
+        ],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Identificador único de la materia (por ejemplo mate-1).",
+    },
+    DatasetField {
+        key: "nombre",
+        label: "Nombre",
+        aliases: &["name", "materia", "nombre de la materia", "asignatura"],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Nombre de la materia tal como se muestra en la oferta.",
+    },
+    DatasetField {
+        key: "area",
+        label: "Área",
+        aliases: &["area_id", "área", "area", "área de conocimiento", "area de conocimiento"],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Área principal de la materia. Si no existe, se crea en la misma operación.",
+    },
+    DatasetField {
+        key: "periodos",
+        label: "Períodos semanales",
+        aliases: &[
+            "weekly_periods",
+            "periodos",
+            "períodos",
+            "periodos semanales",
+            "períodos semanales",
+            "carga semanal",
+        ],
+        required: true,
+        kind: FieldKind::PositiveInt,
+        help: "Carga semanal de la materia en períodos (por ejemplo 4).",
+    },
+    DatasetField {
+        key: "tipo_espacio",
+        label: "Tipo de espacio",
+        aliases: &[
+            "required_kind",
+            "kind",
+            "tipo_espacio",
+            "tipo de espacio",
+            "tipo",
+            "espacio",
+        ],
+        required: false,
+        kind: FieldKind::Text,
+        help: "Tipo de espacio requerido: Aula, Taller de Electromecánica, Salón de Cómputo, Laboratorio de Robótica, Laboratorio de Electrónica o Taller de Dibujo. Si se deja vacío, Aula.",
+    },
+    DatasetField {
+        key: "turno",
+        label: "Turno",
+        aliases: &["shift", "turno", "jornada"],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Turno de la demanda, por ejemplo Diurno o Sabatino.",
+    },
+    DatasetField {
+        key: "estudiantes",
+        label: "Estudiantes",
+        aliases: &["students", "estudiantes", "alumnos", "cantidad", "matricula", "matrícula"],
+        required: true,
+        kind: FieldKind::PositiveInt,
+        help: "Cantidad esperada de estudiantes que cursarán la materia en ese turno.",
+    },
+];
+
+const PLANNING_NOTES: &[&str] = &[
+    "Completá la hoja «Datos»: la primera fila ya tiene los encabezados y no debe modificarse.",
+    "Una misma materia puede repetirse para varios turnos; sus datos de catálogo deben coincidir.",
+    "Si un área no existe, se crea automáticamente en la misma importación.",
+];
+
+const PLANNING_EXAMPLES: &[&[&str]] = &[
+    &["mate-1", "Matemática I", "Matemática", "4", "Aula", "Diurno", "58"],
+    &["mate-1", "Matemática I", "Matemática", "4", "Aula", "Sabatino", "24"],
+    &["prog-1", "Programación I", "Computación", "3", "Salón de Cómputo", "Diurno", "45"],
+];
+
 const SCHEMAS: &[DatasetSchema] = &[
+    DatasetSchema {
+        id: "planning",
+        title: "Materias y demanda",
+        description: "Carga conjunta del catálogo de materias y la demanda esperada por turno.",
+        entity: "planning",
+        template_file: "plantilla-materias-demanda.xlsx",
+        fields: PLANNING_FIELDS,
+        notes: PLANNING_NOTES,
+        examples: PLANNING_EXAMPLES,
+    },
     DatasetSchema {
         id: "teachers",
         title: "Docentes",
