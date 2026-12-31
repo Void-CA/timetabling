@@ -53,8 +53,9 @@ cuatrimestre). Múltiples períodos simultáneos quedan fuera de esta etapa.
   No se modelan carreras ni planes; la carrera queda fuera por el momento.
 - `Group`: grupo ofertado de una materia. Campos: `id`, `subject_id`, `shift`,
   `students` (cupo), `weekly_periods`, `teacher_id` opcional,
-  `required_kind`, `session_layout_override` opcional,
-  `allow_same_day_sessions` y `exception_reason`.
+  `required_kind`, `enrolled_students` opcional (inscriptos reales),
+  `session_layout_override` opcional, `allow_same_day_sessions` y
+  `exception_reason`.
 - `WeeklyPlan`: asignaciones `{ group_id, session_index, weekday, start,
   space_id, teacher_id }`.
 
@@ -65,6 +66,9 @@ cuatrimestre). Múltiples períodos simultáneos quedan fuera de esta etapa.
 - `n = ceil(students / max_group_size)` por demanda, con reparto balanceado: los
   primeros grupos reciben un estudiante más. Cada grupo tiene cupo = su tamaño
   objetivo.
+- El tamaño máximo efectivo por materia se acota a la capacidad máxima de los
+  espacios del tipo requerido, si existe alguno; se emite una advertencia en la
+  previsualización cuando se ajusta.
 - Al regenerar se conservan docente, excepciones y layout manual de los grupos
   existentes con el mismo ID. Los grupos generados que dejan de corresponder se
   eliminan salvo que estén referenciados por el plan semanal (se conservan con
@@ -100,6 +104,23 @@ admiten excepciones explícitas por grupo.
 - `session_layout_override` es una excepción explícita: no vacío, valores entre
   1 y 3, y suma exacta de `weekly_periods`.
 
+### 3.1 Asignación automática de sesiones
+
+`POST /workspace/assign` (preview/aplicar con `expectedRevision`) completa las
+sesiones sin ubicar mediante una heurística constructiva:
+
+- no reemplaza asignaciones existentes;
+- conserva el docente fijo del grupo o el ya usado por sus sesiones;
+- si el grupo no tiene docente, elige uno habilitado con menor carga y dentro
+  del tope `max_weekly_periods`;
+- filtra aulas por capacidad, `required_kind` y disponibilidad;
+- elige bloques que cumplen reglas de sesión, reservas y días distintos;
+- evita solapes de docente, aula y del propio grupo;
+- devuelve cambios propuestos y advertencias para lo que no pudo ubicar.
+
+Las sesiones que no se pueden ubicar quedan pendientes y se reportan en la
+previsualización.
+
 ## 4. Reglas duras de validación
 
 1. Sin solapamiento de docente.
@@ -127,14 +148,23 @@ identidad de estudiantes ni inscripción nominal en el modelo.
 - **Cobertura**: `GroupCoverage` por grupo y `DemandSummary` agregado.
 - **Cota de disponibilidad**: `AvailabilityBoundSummary` (solo disponibilidad de
   recursos; no es capacidad institucional).
+- **Ocupación real**: `GroupOccupancy` por grupo con inscriptos reales
+  (`enrolled_students`): `pending`, `balanced`, `overCapacity` o `underCapacity`
+  (más de la mitad del cupo libre). Se usa para revisar ajustes luego de la
+  inscripción.
 
 ## 6. Adquisición de datos
 
-- Conjuntos XLSX/CSV del catálogo de esquemas: **Docentes**, **Espacios** y
-  **Demanda**. La plantilla de Docentes crea áreas faltantes. La disponibilidad
-  se edita en las vistas, no se importa.
+- Conjuntos XLSX/CSV del catálogo de esquemas: **Docentes**, **Espacios**,
+  **Materias**, **Demanda**, **Disponibilidad** e **Inscripción real**. La
+  plantilla de Docentes crea áreas faltantes y la de Materias también. El tipo de
+  espacio se valida contra `SpaceKind`.
+- **Disponibilidad** reemplaza las ventanas de un docente o espacio con formato
+  `Día HH:MM-HH:MM` separadas por `;` (vacío = sin restricción).
+- **Inscripción real** actualiza `enrolled_students` por grupo para el retorno
+  posterior a la inscripción.
 - Importación heredada por tabla (`POST /workspace/import`): `areas`,
-  `subjects`, `spaces`, `teachers`, `demands`.
+  `subjects`, `spaces`, `teachers`, `demands`, `enrollments`, `availability`.
 - Toda importación es upsert con diagnóstico, preview y aplicación atómica; no
   elimina entidades ausentes; registra procedencia por fila.
 
@@ -163,6 +193,9 @@ identidad de estudiantes ni inscripción nominal en el modelo.
   se usa `aula`.
 - Versiones futuras desconocidas se rechazan.
 - `PUT /workspace` exige `expectedRevision`; conflicto `409 workspace_conflict`.
+- `POST /workspace/new-period` conserva catálogo, disponibilidad y demanda,
+  limpia grupos y plan semanal y elimina la procedencia de grupos/plan para
+  preparar el período siguiente en el mismo workspace.
 
 ## 8. Fuera de alcance
 
@@ -170,6 +203,8 @@ identidad de estudiantes ni inscripción nominal en el modelo.
 - Identidad de estudiantes, cupos por alumno y conflictos de horario entre
   materias.
 - Calendarios distintos por turno (el turno es solo atributo).
-- Múltiples períodos por workspace y comparación histórica.
-- Asignación automática de docente/aula/horario.
+- Múltiples períodos simultáneos con histórico y comparación entre períodos.
+- Optimización de horarios más allá de la asignación constructiva.
+- Propuestas automáticas de fusión/creación de grupos a partir de inscriptos
+  reales (solo se detectan sobrecupo y subocupación).
 - Capacidad institucional integrada.

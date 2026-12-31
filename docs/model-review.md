@@ -21,8 +21,14 @@ La materia aporta `weekly_periods` y `required_kind`; el docente y el aula se
 asignan en el plan.
 
 `Group` es la oferta: `id`, `subject_id`, `shift`, `students` (cupo),
-`weekly_periods`, `teacher_id` opcional, `required_kind`, excepciones de
-sesión. Ya no existen sección, grupo de estudiantes ni solapamiento estudiantil.
+`weekly_periods`, `teacher_id` opcional, `required_kind`, `enrolled_students`
+opcional (inscriptos reales), excepciones de sesión. Ya no existen sección,
+grupo de estudiantes ni solapamiento estudiantil.
+
+La asignación automática (`POST /workspace/assign`) completa sesiones
+pendientes con una heurística constructiva que respeta docente habilitado,
+carga, disponibilidad, tipo/capacidad de espacio, reglas de sesión, reservas y
+solapes; devuelve preview y advertencias para lo no ubicado.
 
 ## 3. Reglas de sesión fijas
 
@@ -45,8 +51,9 @@ se admiten excepciones declaradas por grupo (`session_layout_override`,
 - Un plan es válido solo si no hay errores de modelo, ni violaciones, ni
   sesiones sin ubicar.
 - Evaluación: carga docente (recomendada 20, alerta > 30; constantes),
-  utilización de docentes y espacios, uso por franja, cobertura por grupo y
-  resumen de demanda, cota de disponibilidad.
+  utilización de docentes y espacios, uso por franja, cobertura por grupo,
+  resumen de demanda, cota de disponibilidad y ocupación real por grupo
+  (`pending`, `balanced`, `overCapacity`, `underCapacity`).
 
 ## 5. Procedencia
 
@@ -68,13 +75,16 @@ confianza `low`.
 - El plano espacial es una cuadrícula visual opcional (`grid` + ubicaciones por
   celda) sin geometría métrica; no afecta validación ni evaluación.
 - Concurrencia optimista con `expectedRevision` en `PUT` y operaciones de
-  generación/importación; `409 workspace_conflict` si no coincide.
+  generación/asignación/importación; `409 workspace_conflict` si no coincide.
+- `POST /workspace/new-period` prepara el período siguiente conservando
+  catálogo, disponibilidad y demanda y limpiando grupos y plan.
 
 ## 7. Límites conocidos
 
 - Sin carreras, planes, prerrequisitos ni inscripción.
 - Sin identidad de estudiantes ni validación de choques entre materias.
-- Sin calendario por turno ni múltiples períodos.
-- Sin asignación automática de docente/aula/horario.
+- Sin calendario por turno ni múltiples períodos simultáneos.
+- Sin optimización de horarios más allá de la asignación constructiva.
+- Sin propuestas automáticas de ajuste de grupos por inscripción real.
 - Sin capacidad institucional integrada.
 - El export XLSX exige que la oferta esté completa y sin incidencias.

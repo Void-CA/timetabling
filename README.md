@@ -15,21 +15,27 @@ dirección de producto en
 
 ## Flujo
 
-1. **Datos**: Docentes y Espacios desde plantillas XLSX/CSV (o edición manual).
-   Materias y Áreas desde `Oferta` o importación de tabla.
+1. **Datos**: Docentes, Espacios, Materias, Demanda, Disponibilidad e
+   Inscripción real desde plantillas XLSX/CSV (o edición manual en
+   Configuración).
 2. **Demanda**: estudiantes esperados por materia y turno; máximo recomendado de
    estudiantes por grupo (`maxGroupSize`).
 3. **Grupos**: generar la oferta desde la demanda con previsualización. Los IDs
    son `{materia}-G{n}` por materia y turno; se conservan docente y excepciones.
-4. **Plan semanal**: ubicar sesiones bajo las reglas fijas de ULSA (máximo 3
-   períodos por sesión, inicios alineados, etc.).
-5. **Exportar**: descargar `oferta-ulsa.xlsx` (una fila por sesión) cuando la
-   oferta está completa y válida.
+   La generación acota el tamaño de grupo a la capacidad máxima de aulas del
+   tipo requerido.
+4. **Plan semanal**: ubicar sesiones a mano o con **Asignar automáticamente**
+   (docente, aula y horario para sesiones pendientes), bajo las reglas fijas de
+   ULSA (máximo 3 períodos por sesión, inicios alineados, etc.).
+5. **Exportar**: descargar `oferta-ulsa.xlsx` (una fila por sesión) desde Plan
+   semanal cuando la oferta está completa y válida.
+6. **Nuevo período**: en Datos, conserva catálogo, disponibilidad y demanda y
+   limpia grupos y plan semanal.
 
 La interfaz usa un **navbar superior** y una vista **Resumen tipo bento** como
-landing, con seed paramétrico de ULSA editable. Secciones: `Datos`, `Calendario`,
-`Oferta` (Áreas, Materias, Demanda, Grupos, Importar), `Espacios`, `Recursos`,
-`Plan semanal` y `Análisis`.
+landing, con seed paramétrico de ULSA editable. Secciones: `Resumen`, `Datos`,
+`Demanda`, `Grupos`, `Plan semanal`, `Análisis` y `Configuración` (Materias,
+Áreas, Docentes, Espacios, Calendario).
 
 ## Desarrollo
 
@@ -79,6 +85,8 @@ PUT  /api/v1/workspace
 POST /api/v1/workspace/reset
 POST /api/v1/workspace/blank
 POST /api/v1/workspace/generate/groups
+POST /api/v1/workspace/assign
+POST /api/v1/workspace/new-period
 GET  /api/v1/workspace/offer.xlsx
 POST /api/v1/workspace/import
 POST /api/v1/workspace/dataset-imports/{dataset}
@@ -92,19 +100,28 @@ GET  /api/v1/import/datasets/{dataset}/template
   `subjects` (con `weeklyPeriods` y `requiredKind`), `spaces` (con `kind`),
   `teachers`, `demands` (`subjectId`, `shift`, `students`) y `groups` (`id`,
   `subjectId`, `shift`, `students`, `weeklyPeriods`, `teacherId`,
-  `requiredKind`, excepciones). Los tipos de espacio son `aula`,
+  `requiredKind`, `enrolledStudents`, excepciones). Los tipos de espacio son `aula`,
   `taller-electromecanica`, `salon-computo`, `laboratorio-robotica`,
   `laboratorio-electronica` y `taller-dibujo`.
 - `PUT /api/v1/workspace` recibe `{ name?, expectedRevision, parameters }`.
   Revisión obsoleta → `409 workspace_conflict`.
 - `POST /api/v1/workspace/generate/groups` recibe `{ expectedRevision, dryRun }`
-  y genera grupos desde la demanda usando `maxGroupSize`.
+  y genera grupos desde la demanda usando `maxGroupSize` acotado por la
+  capacidad máxima de aulas del tipo requerido.
+- `POST /api/v1/workspace/assign` recibe `{ expectedRevision, dryRun }` y
+  completa las sesiones sin ubicar con docente, aula y horario; devuelve preview
+  con cambios y advertencias de lo que no pudo ubicar.
+- `POST /api/v1/workspace/new-period` recibe `{ expectedRevision }`, conserva
+  catálogo, disponibilidad y demanda, y limpia grupos y plan semanal.
 - `GET /api/v1/workspace/offer.xlsx` exporta la oferta (una fila por sesión con
   código y nombre de materia, grupo, turno, docente, día, horas, aula y cupo).
   Si hay incidencias responde error `offer_not_ready`.
 - `POST /api/v1/workspace/import` con `target` en `areas`, `subjects`, `spaces`,
-  `teachers`, `demands`.
-- Conjuntos de adquisición: Docentes, Espacios y Demanda.
+  `teachers`, `demands`, `enrollments`, `availability`.
+- Conjuntos de adquisición: Docentes, Espacios, Materias, Demanda,
+  Disponibilidad e Inscripción real.
+- `evaluation.occupancy` reporta ocupación real por grupo (`pending`,
+  `balanced`, `overCapacity`, `underCapacity`).
 - `POST /api/v1/workspace/reset` restaura el seed ULSA; `blank` crea un catálogo
   vacío con calendario predeterminado.
 - El documento persistido usa `schemaVersion = 4` con migración desde

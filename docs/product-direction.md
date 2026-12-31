@@ -18,8 +18,9 @@ cada materia en cada turno** y producimos:
 4. la exportación XLSX de la oferta para que el sistema de inscripción la
    publique.
 
-El valor está **antes** de la inscripción. El resultado de la inscripción (cupos
-reales) queda como retorno opcional para una fase futura de ajuste.
+El valor está **antes** de la inscripción. Como retorno posterior se pueden
+registrar los inscriptos reales por grupo (edición o importación) para detectar
+sobrecupo y subocupación en el diagnóstico.
 
 ## 2. Capas y alcance
 
@@ -30,29 +31,36 @@ reales) queda como retorno opcional para una fase futura de ajuste.
 | Salida | Oferta XLSX: código y nombre de materia, grupo, turno, docente, día, hora inicio, hora fin, aula, cupo |
 
 La carrera no se modela por ahora; el turno es un atributo de demanda y grupo y
-no tiene calendario propio en esta etapa. Múltiples períodos por workspace
-quedan fuera de esta etapa.
+no tiene calendario propio en esta etapa. Un workspace representa un período;
+la acción **Nuevo período** conserva catálogo, disponibilidad y demanda y limpia
+grupos y plan para planificar el siguiente.
 
 ## 3. Flujo de trabajo
 
-1. **Datos**: cargar Docentes y Espacios desde plantillas XLSX/CSV (o editar en
-   sus vistas). Cargar Materias y Áreas desde `Oferta` o importación de tabla.
+1. **Datos**: cargar Docentes, Espacios, Materias, Demanda, Disponibilidad e
+   Inscripción real desde plantillas XLSX/CSV (o editar en Configuración).
 2. **Demanda**: cargar estudiantes esperados por materia y turno; ajustar el
    máximo recomendado de grupo.
 3. **Grupos**: previsualizar y aplicar la generación desde demanda; revisar o
-   ajustar grupos (docente, cupo, tipo de espacio, excepciones).
-4. **Plan semanal**: ubicar las sesiones (día, hora, aula, docente) y validar.
-5. **Exportar**: descargar `oferta-ulsa.xlsx`. Solo se exporta una oferta
-   completa y sin incidencias.
+   ajustar grupos (docente, cupo, tipo de espacio, excepciones) y filtrar por
+   turno.
+4. **Plan semanal**: ubicar las sesiones a mano o con **Asignar automáticamente**
+   (docente, aula y horario para sesiones pendientes), validar y ver incidencias.
+5. **Exportar**: descargar `oferta-ulsa.xlsx` desde Plan semanal. Solo se exporta
+   una oferta completa y sin incidencias.
+6. **Nuevo período**: en Datos, conserva catálogo, disponibilidad y demanda y
+   limpia grupos y plan para el período siguiente.
 
 ## 4. Adquisición de datos
 
-- Catálogo de conjuntos con esquema único: **Docentes**, **Espacios** y
-  **Demanda**. Generación de plantilla XLSX con hojas `Datos`, `Ejemplo` e
-  `Instrucciones`; mismo esquema en CSV/TSV.
-- La plantilla de Docentes crea áreas faltantes en la misma transacción.
-- La importación por tabla mantiene `areas`, `subjects`, `spaces`, `teachers` y
-  `demands` como vía avanzada.
+- Catálogo de conjuntos con esquema único: **Docentes**, **Espacios**,
+  **Materias**, **Demanda**, **Disponibilidad** e **Inscripción real**.
+  Generación de plantilla XLSX con hojas `Datos`, `Ejemplo` e `Instrucciones`;
+  mismo esquema en CSV/TSV.
+- Las plantillas de Docentes y Materias crean áreas faltantes en la misma
+  transacción.
+- La importación por tabla mantiene `areas`, `subjects`, `spaces`, `teachers`,
+  `demands`, `enrollments` y `availability` como vía avanzada, dentro de Datos.
 - Toda importación valida, previsualiza, aplica atómicamente y registra
   procedencia por fila; no borra entidades ausentes.
 - Arranque vacío: catálogo vacío sin materias, demanda ni grupos, conservando el
@@ -61,8 +69,12 @@ quedan fuera de esta etapa.
 ## 5. Principios de UX
 
 - El flujo del producto cabe en una secuencia: **Datos → Demanda → Grupos →
-  Plan semanal → Exportar**.
-- La guía del Resumen refleja esa secuencia.
+  Plan semanal → Exportar**. La navegación es `Resumen · Datos · Demanda ·
+  Grupos · Plan semanal · Análisis · Configuración`.
+- La guía del Resumen refleja esa secuencia y el diagnóstico por inscripción
+  real muestra ajustes en Análisis.
+- La edición de Demanda y Grupos valida en línea duplicados, cupos y layouts
+  antes de disparar el guardado.
 - El diagnóstico de validación habla de grupos, materias, docentes y espacios
   (no de secciones/cohortes).
 - La exportación muestra un error accionable si la oferta todavía tiene
@@ -74,8 +86,9 @@ quedan fuera de esta etapa.
   prerrequisitos y reglas de inscripción.
 - Validación de solapamiento estudiantil entre materias.
 - Calendarios por turno.
-- Múltiples períodos y comparación histórica.
-- Asignación automática de docente/aula/horario y optimización.
+- Múltiples períodos simultáneos e histórico/comparación entre períodos.
+- Optimización de horarios más allá de la asignación automática constructiva.
+- Propuestas automáticas de ajuste de grupos por inscripción real.
 - Capacidad institucional integrada.
 - Plano espacial en cuadrícula: capa visual opcional de los espacios, sin
   geometría métrica ni efecto en validación o asignación.
