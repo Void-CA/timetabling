@@ -1,6 +1,7 @@
-mod catalog;
-mod demands;
 mod availability;
+mod catalog;
+mod curriculum;
+mod demands;
 mod groups;
 mod identity;
 mod reserved;

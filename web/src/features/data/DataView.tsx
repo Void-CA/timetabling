@@ -41,6 +41,8 @@ function entityCount(workspace: WorkspaceResponse, entity: string): number | nul
       return institution.demands.length;
     case "subject":
       return institution.subjects.length;
+    case "program":
+      return institution.programs.length;
     case "enrollment":
       return institution.groups.filter((group) => group.enrolledStudents !== null).length;
     case "availability":
@@ -63,6 +65,8 @@ function entityPlural(entity: string): string {
       return "demandas";
     case "subject":
       return "materias";
+    case "program":
+      return "carreras";
     case "enrollment":
       return "grupos con inscripción";
     case "availability":
@@ -81,7 +85,9 @@ function entityRoute(entity: string): Route | null {
     case "demand":
       return { page: "offer", step: "demand" };
     case "subject":
-      return { page: "config", tab: "subjects" };
+      return { page: "config", tab: "academic" };
+    case "program":
+      return { page: "config", tab: "academic" };
     case "enrollment":
       return { page: "offer", step: "groups" };
     case "planning":
@@ -98,6 +104,7 @@ function DatasetIcon({ entity, className }: { entity: string; className?: string
   if (
     entity === "demand" ||
     entity === "subject" ||
+    entity === "program" ||
     entity === "enrollment" ||
     entity === "availability"
   ) {
@@ -402,8 +409,13 @@ export function DataView({ embedded = false }: { embedded?: boolean } = {}) {
               </div>
               <p className="text-xs leading-relaxed text-ink-muted">
                 El archivo Excel ya trae las columnas con sus nombres visibles. Completá una fila
-                por {selected.entity === "teacher" ? "docente" : "espacio"} en la hoja «Datos»;
-                la hoja «Ejemplo» muestra cómo hacerlo.
+                por{" "}
+                {selected.entity === "teacher"
+                  ? "docente"
+                  : selected.entity === "space"
+                    ? "espacio"
+                    : "registro"}{" "}
+                en la hoja «Datos»; la hoja «Ejemplo» muestra cómo hacerlo.
               </p>
               <div className="flex flex-wrap gap-2">
                 <a

@@ -29,11 +29,13 @@ La interfaz principal es un **flujo guiado de Oferta** con cinco pasos:
 5. **Exportar**: descargar `oferta-ulsa.xlsx` cuando la oferta está completa y
    válida.
 
-La navegación superior queda en `Oferta` y `Configuración` (Materias, Áreas,
-Docentes, Espacios, Calendario, Datos y período). El diagnóstico detallado y la
-inscripción real se consultan desde Horario/Exportar. En Configuración también
-están la importación por conjuntos, la importación avanzada, `Nuevo período` y
-el reset al seed ULSA.
+La navegación superior queda en `Oferta` y `Configuración` (Académico, Docentes,
+Espacios, Calendario, Datos y período). `Académico` reúne la **Malla
+curricular** (carreras, materias por cuatrimestre/semestre y vista DAG de
+prerrequisitos) y el **Catálogo de materias y áreas**. El diagnóstico detallado
+y la inscripción real se consultan desde Horario/Exportar. En Configuración
+también están la importación por conjuntos, la importación avanzada, `Nuevo
+período` y el reset al seed ULSA.
 
 ## Desarrollo
 
@@ -95,10 +97,12 @@ GET  /api/v1/import/datasets/{dataset}/template
 - `GET /api/v1/workspace` devuelve `parameters` (institución + plan) y
   `results` derivados: `temporal`, `validation`, `schedule`, `evaluation`.
   `parameters.institution` incluye `calendar`, `maxGroupSize`, `areas`,
-  `subjects` (con `weeklyPeriods` y `requiredKind`), `spaces` (con `kind`),
-  `teachers`, `demands` (`subjectId`, `shift`, `students`) y `groups` (`id`,
-  `subjectId`, `shift`, `students`, `weeklyPeriods`, `teacherId`,
-  `requiredKind`, `enrolledStudents`, excepciones). Los tipos de espacio son `aula`,
+  `subjects` (con `weeklyPeriods` y `requiredKind`), `programs` (carreras con
+  `planName`, `termLabel` y `termCount`), `curriculum` (materias por `level` y
+  `prerequisites`), `spaces` (con `kind`), `teachers`, `demands` (`subjectId`,
+  `shift`, `students`) y `groups` (`id`, `subjectId`, `shift`, `students`,
+  `weeklyPeriods`, `teacherId`, `requiredKind`, `enrolledStudents`,
+  excepciones). Los tipos de espacio son `aula`,
   `taller-electromecanica`, `salon-computo`, `laboratorio-robotica`,
   `laboratorio-electronica` y `taller-dibujo`.
 - `PUT /api/v1/workspace` recibe `{ name?, expectedRevision, parameters }`.
@@ -114,14 +118,16 @@ GET  /api/v1/import/datasets/{dataset}/template
 - `GET /api/v1/workspace/offer.xlsx` exporta la oferta (una fila por sesión con
   código y nombre de materia, grupo, turno, docente, día, horas, aula y cupo).
   Si hay incidencias responde error `offer_not_ready`.
-- `POST /api/v1/workspace/import` con `target` en `areas`, `subjects`, `spaces`,
-  `teachers`, `demands`, `enrollments`, `availability`.
-- Conjuntos de adquisición: Docentes, Espacios, Materias, Demanda,
-  Disponibilidad e Inscripción real.
+- `POST /api/v1/workspace/import` con `target` en `areas`, `subjects`,
+  `programs`, `curriculum`, `spaces`, `teachers`, `demands`, `enrollments`,
+  `availability`.
+- Conjuntos de adquisición: Materias y demanda, Malla curricular, Docentes,
+  Espacios, Materias, Demanda, Disponibilidad e Inscripción real.
 - `evaluation.occupancy` reporta ocupación real por grupo (`pending`,
   `balanced`, `overCapacity`, `underCapacity`).
 - `POST /api/v1/workspace/reset` restaura el seed ULSA; `blank` crea un catálogo
   vacío con calendario predeterminado.
-- El documento persistido usa `schemaVersion = 4` con migración desde
-  v0/v1/v2/v3 (el plano espacial anterior se reemplaza por una cuadrícula de
-  celdas y los tags libres por el enum de tipo de espacio).
+- El documento persistido usa `schemaVersion = 5` con migración desde
+  v0/v1/v2/v3/v4 (el plano espacial anterior se reemplaza por una cuadrícula de
+  celdas, los tags libres por el enum de tipo de espacio y las carreras/malla
+  se agregan vacías cuando el documento es anterior a v5).

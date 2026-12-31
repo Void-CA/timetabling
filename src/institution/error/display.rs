@@ -29,6 +29,79 @@ impl fmt::Display for ModelError {
                 f,
                 "el docente '{teacher_id}' referencia un área desconocida '{area_id}'"
             ),
+            Self::EmptyProgramPlan { program_id } => write!(
+                f,
+                "la carrera '{program_id}' no indica nombre de plan"
+            ),
+            Self::EmptyProgramTermLabel { program_id } => write!(
+                f,
+                "la carrera '{program_id}' no indica etiqueta de período"
+            ),
+            Self::InvalidProgramTermCount {
+                program_id,
+                term_count,
+            } => write!(
+                f,
+                "la carrera '{program_id}' debe tener al menos un nivel en su plan (actual: {term_count})"
+            ),
+            Self::UnknownCurriculumProgram {
+                program_id,
+                subject_id,
+            } => write!(
+                f,
+                "la malla de la materia '{subject_id}' referencia una carrera desconocida '{program_id}'"
+            ),
+            Self::UnknownCurriculumSubject {
+                program_id,
+                subject_id,
+            } => write!(
+                f,
+                "la malla de la carrera '{program_id}' referencia una materia desconocida '{subject_id}'"
+            ),
+            Self::DuplicateCurriculumEntry {
+                program_id,
+                subject_id,
+            } => write!(
+                f,
+                "la carrera '{program_id}' contiene la materia '{subject_id}' más de una vez"
+            ),
+            Self::InvalidCurriculumLevel {
+                program_id,
+                subject_id,
+                level,
+                term_count,
+            } => write!(
+                f,
+                "la materia '{subject_id}' de la carrera '{program_id}' tiene nivel {level} fuera de 1..={term_count}"
+            ),
+            Self::UnknownPrerequisite {
+                program_id,
+                subject_id,
+                prerequisite_id,
+            } => write!(
+                f,
+                "el prerrequisito '{prerequisite_id}' de '{subject_id}' no pertenece al plan de la carrera '{program_id}'"
+            ),
+            Self::SelfPrerequisite {
+                program_id,
+                subject_id,
+            } => write!(
+                f,
+                "la materia '{subject_id}' de la carrera '{program_id}' se tiene a sí misma como prerrequisito"
+            ),
+            Self::DuplicatePrerequisite {
+                program_id,
+                subject_id,
+                prerequisite_id,
+            } => write!(
+                f,
+                "la materia '{subject_id}' de la carrera '{program_id}' repite el prerrequisito '{prerequisite_id}'"
+            ),
+            Self::PrerequisiteCycle { program_id, path } => write!(
+                f,
+                "los prerrequisitos de la carrera '{program_id}' forman un ciclo: {}",
+                path.join(" → ")
+            ),
             Self::ZeroSpaceCapacity { space_id } => {
                 write!(f, "el espacio '{space_id}' tiene capacidad cero")
             }

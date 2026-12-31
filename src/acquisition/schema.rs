@@ -295,6 +295,159 @@ const SUBJECT_EXAMPLES: &[&[&str]] = &[
 ];
 
 
+const CURRICULUM_FIELDS: &[DatasetField] = &[
+    DatasetField {
+        key: "carrera",
+        label: "Carrera",
+        aliases: &["program", "programa", "career", "carrera"],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Nombre de la carrera o programa. Si no existe, se crea en la misma importación.",
+    },
+    DatasetField {
+        key: "plan",
+        label: "Plan",
+        aliases: &["plan_name", "plan", "nombre del plan", "plan de estudios"],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Nombre del plan activo de la carrera, por ejemplo 2026.",
+    },
+    DatasetField {
+        key: "tipo_periodo",
+        label: "Tipo de período",
+        aliases: &[
+            "term_label",
+            "tipo_periodo",
+            "tipo de periodo",
+            "tipo de período",
+        ],
+        required: false,
+        kind: FieldKind::Text,
+        help: "Etiqueta de los niveles del plan: Cuatrimestre o Semestre. Si se deja vacío, Cuatrimestre.",
+    },
+    DatasetField {
+        key: "periodo",
+        label: "Período",
+        aliases: &["level", "nivel", "cuatrimestre", "semestre", "ciclo", "periodo"],
+        required: true,
+        kind: FieldKind::PositiveInt,
+        help: "Número de nivel dentro del plan (1 = primero). Debe ser mayor que 0.",
+    },
+    DatasetField {
+        key: "materia",
+        label: "Código materia",
+        aliases: &[
+            "subject_id",
+            "codigo",
+            "código",
+            "codigo materia",
+            "código materia",
+            "clave",
+            "id",
+        ],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Código de la materia. Si ya existe en el catálogo, se reutiliza y actualiza; si no, se crea.",
+    },
+    DatasetField {
+        key: "nombre",
+        label: "Nombre",
+        aliases: &["name", "materia", "nombre de la materia", "asignatura"],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Nombre de la materia tal como se muestra en la oferta.",
+    },
+    DatasetField {
+        key: "area",
+        label: "Área",
+        aliases: &["area_id", "área", "area", "área de conocimiento", "area de conocimiento"],
+        required: true,
+        kind: FieldKind::Text,
+        help: "Área principal de la materia. Si no existe, se crea en la misma importación.",
+    },
+    DatasetField {
+        key: "periodos",
+        label: "Períodos semanales",
+        aliases: &[
+            "weekly_periods",
+            "periodos",
+            "períodos",
+            "periodos semanales",
+            "períodos semanales",
+            "carga semanal",
+        ],
+        required: true,
+        kind: FieldKind::PositiveInt,
+        help: "Carga semanal de la materia en períodos (por ejemplo 4).",
+    },
+    DatasetField {
+        key: "tipo_espacio",
+        label: "Tipo de espacio",
+        aliases: &[
+            "required_kind",
+            "kind",
+            "tipo_espacio",
+            "tipo de espacio",
+            "tipo",
+            "espacio",
+        ],
+        required: false,
+        kind: FieldKind::Text,
+        help: "Tipo de espacio requerido: Aula, Taller de Electromecánica, Salón de Cómputo, Laboratorio de Robótica, Laboratorio de Electrónica o Taller de Dibujo. Si se deja vacío, Aula.",
+    },
+    DatasetField {
+        key: "prerrequisitos",
+        label: "Prerrequisitos",
+        aliases: &[
+            "prerequisites",
+            "prerrequisitos",
+            "prerrequisito",
+            "requisitos",
+            "correlativas",
+        ],
+        required: false,
+        kind: FieldKind::List,
+        help: "Códigos de materias prerrequisito del mismo plan, separados por punto y coma (;). Vacío si no tiene.",
+    },
+];
+
+const CURRICULUM_NOTES: &[&str] = &[
+    "Completá la hoja «Datos»: la primera fila ya tiene los encabezados y no debe modificarse.",
+    "Cada fila ubica una materia en un nivel del plan activo de una carrera.",
+    "Las carreras, áreas y materias que no existan se crean; las existentes se actualizan.",
+    "Los prerrequisitos se indican por código de materia y deben pertenecer al mismo plan.",
+    "La malla no puede tener ciclos de prerrequisitos: si los hay, la importación no se aplica.",
+    "Una carrera queda con un solo plan activo; si ya existía, se actualiza su nombre y su cantidad de niveles no se reduce.",
+];
+
+const CURRICULUM_EXAMPLES: &[&[&str]] = &[
+    &[
+        "Ingeniería Electromecánica",
+        "2026",
+        "Cuatrimestre",
+        "1",
+        "mate-1",
+        "Matemática I",
+        "Matemática",
+        "4",
+        "Aula",
+        "",
+    ],
+    &[
+        "Ingeniería Electromecánica",
+        "2026",
+        "Cuatrimestre",
+        "2",
+        "mate-2",
+        "Matemática II",
+        "Matemática",
+        "4",
+        "Aula",
+        "mate-1",
+    ],
+];
+
+
 const ENROLLMENT_FIELDS: &[DatasetField] = &[
     DatasetField {
         key: "grupo",
@@ -498,6 +651,16 @@ const SCHEMAS: &[DatasetSchema] = &[
         fields: SUBJECT_FIELDS,
         notes: SUBJECT_NOTES,
         examples: SUBJECT_EXAMPLES,
+    },
+    DatasetSchema {
+        id: "curriculum",
+        title: "Malla curricular",
+        description: "Carreras, plan activo, materias por cuatrimestre o semestre y prerrequisitos.",
+        entity: "program",
+        template_file: "plantilla-malla-curricular.xlsx",
+        fields: CURRICULUM_FIELDS,
+        notes: CURRICULUM_NOTES,
+        examples: CURRICULUM_EXAMPLES,
     },
     DatasetSchema {
         id: "availability",

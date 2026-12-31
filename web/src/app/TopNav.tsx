@@ -29,7 +29,7 @@ function routeForPage(page: Route["page"]): Route {
     case "offer":
       return { page: "offer" };
     case "config":
-      return { page: "config", tab: "subjects" };
+      return { page: "config", tab: "academic" };
     case "analysis":
       return { page: "analysis", tab: "overview" };
   }

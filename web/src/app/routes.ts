@@ -29,8 +29,10 @@ function analysisRoute(requested: string | undefined): Route {
 }
 
 function configRoute(requested: string | undefined): Route {
-  const tab = CONFIG_TAB_IDS.includes(requested as ConfigTab)
-    ? (requested as ConfigTab)
+  const normalized =
+    requested === "subjects" || requested === "areas" ? "academic" : requested;
+  const tab = CONFIG_TAB_IDS.includes(normalized as ConfigTab)
+    ? (normalized as ConfigTab)
     : DEFAULT_CONFIG_TAB;
   return { page: "config", tab };
 }
@@ -69,8 +71,7 @@ export function parseRoute(hash: string): Route {
       return { page: "offer", step: "schedule" };
     case "academic":
       if (parts[1] === "offer") return { page: "offer", step: "groups" };
-      if (parts[1] === "subjects") return configRoute("subjects");
-      if (parts[1] === "areas") return configRoute("areas");
+      if (parts[1] === "subjects" || parts[1] === "areas") return configRoute("academic");
       if (parts[1] === "import") return configRoute("data");
       return { page: "offer", step: "demand" };
     case "spaces":

@@ -127,6 +127,8 @@ export interface InstitutionDto {
   maxGroupSize: number;
   areas: AreaDto[];
   subjects: SubjectDto[];
+  programs: ProgramDto[];
+  curriculum: CurriculumEntryDto[];
   spaces: SpaceDto[];
   teachers: TeacherDto[];
   demands: DemandDto[];
@@ -177,6 +179,21 @@ export interface SubjectDto {
   areaId: string;
   weeklyPeriods: number;
   requiredKind: SpaceKind;
+}
+
+export interface ProgramDto {
+  id: string;
+  name: string;
+  planName: string;
+  termLabel: string;
+  termCount: number;
+}
+
+export interface CurriculumEntryDto {
+  programId: string;
+  subjectId: string;
+  level: number;
+  prerequisites: string[];
 }
 
 export interface DemandDto {

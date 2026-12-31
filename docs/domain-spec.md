@@ -37,6 +37,14 @@ cuatrimestre). Múltiples períodos simultáneos quedan fuera de esta etapa.
   materias.
 - `Subject`: `id`, `name`, `area_id`, `weekly_periods` (carga semanal) y
   `required_kind` (tipo de espacio requerido por defecto al generar grupos).
+  Es un catálogo único compartido entre carreras.
+- `Program`: carrera con su plan activo: `id`, `name`, `plan_name`,
+  `term_label` (`Cuatrimestre` o `Semestre`) y `term_count` (cantidad de
+  niveles de la malla).
+- `CurriculumEntry`: ubicación de una materia en la malla de una carrera:
+  `program_id`, `subject_id`, `level` (nivel base 1) y `prerequisites`
+  (materias del mismo plan que deben aprobarse antes). El conjunto de
+  prerrequisitos por carrera forma un DAG sin ciclos.
 - `SpaceKind`: enum cerrado de tipo de espacio: `aula`,
   `taller-electromecanica`, `salon-computo`, `laboratorio-robotica`,
   `laboratorio-electronica` y `taller-dibujo`.
@@ -50,7 +58,9 @@ cuatrimestre). Múltiples períodos simultáneos quedan fuera de esta etapa.
 ### 2.2 Planificación
 
 - `Demand`: `subject_id`, `shift`, `students`. Clave única por materia y turno.
-  No se modelan carreras ni planes; la carrera queda fuera por el momento.
+  La carrera y la malla curricular viven en el catálogo como capa de captura y
+  referencia; la demanda y la generación de grupos siguen siendo por materia y
+  turno, sin derivar estudiantes de cohortes ni validar elegibilidad.
 - `Group`: grupo ofertado de una materia. Campos: `id`, `subject_id`, `shift`,
   `students` (cupo), `weekly_periods`, `teacher_id` opcional,
   `required_kind`, `enrolled_students` opcional (inscriptos reales),
@@ -156,22 +166,26 @@ identidad de estudiantes ni inscripción nominal en el modelo.
 ## 6. Adquisición de datos
 
 - Conjuntos XLSX/CSV del catálogo de esquemas: **Materias y demanda** (planilla
-  combinada), **Docentes**, **Espacios**, **Materias**, **Demanda**,
-  **Disponibilidad** e **Inscripción real**. La
-  plantilla de Docentes crea áreas faltantes y la de Materias también. El tipo de
-  espacio se valida contra `SpaceKind`.
+  combinada), **Malla curricular**, **Docentes**, **Espacios**, **Materias**,
+  **Demanda**, **Disponibilidad** e **Inscripción real**. La
+  plantilla de Docentes crea áreas faltantes y la de Materias también; **Malla
+  curricular** crea carreras, áreas y materias faltantes, ubica cada materia en
+  un nivel del plan activo e importa prerrequisitos por código (la malla
+  resultante debe ser acíclica). El tipo de espacio se valida contra
+  `SpaceKind`.
 - **Disponibilidad** reemplaza las ventanas de un docente o espacio con formato
   `Día HH:MM-HH:MM` separadas por `;` (vacío = sin restricción).
 - **Inscripción real** actualiza `enrolled_students` por grupo para el retorno
   posterior a la inscripción.
 - Importación heredada por tabla (`POST /workspace/import`): `areas`,
-  `subjects`, `spaces`, `teachers`, `demands`, `enrollments`, `availability`.
+  `subjects`, `programs`, `curriculum`, `spaces`, `teachers`, `demands`,
+  `enrollments`, `availability`.
 - Toda importación es upsert con diagnóstico, preview y aplicación atómica; no
   elimina entidades ausentes; registra procedencia por fila.
 
 ## 7. Persistencia y migración
 
-- `CURRENT_SCHEMA_VERSION = 4`.
+- `CURRENT_SCHEMA_VERSION = 5`.
 - El plano espacial (`spatialLayout`) es una capa visual opcional: una
   cuadrícula `{ columns, rows }` y ubicaciones `{ spaceId, col, row, colSpan,
   rowSpan }` en celdas, sin medida física ni solapamientos. No interviene en
@@ -192,6 +206,8 @@ identidad de estudiantes ni inscripción nominal en el modelo.
   grupos en un único `SpaceKind`; los tags que no representan un tipo de
   espacio (por ejemplo `proyector`) se descartan y, si no se reconoce ninguno,
   se usa `aula`.
+- Decodificar un documento v4 agrega `programs` y `curriculum` vacíos: las
+  materias existentes siguen válidas y pueden asignarse luego a una malla.
 - Versiones futuras desconocidas se rechazan.
 - `PUT /workspace` exige `expectedRevision`; conflicto `409 workspace_conflict`.
 - `POST /workspace/new-period` conserva catálogo, disponibilidad y demanda,
@@ -200,7 +216,10 @@ identidad de estudiantes ni inscripción nominal en el modelo.
 
 ## 8. Fuera de alcance
 
-- Carreras, planes de estudio, currículo, cohortes, prerrequisitos e inscripción.
+- Cohortes, inscripción, avance de estudiantes, elegibilidad y cálculo de
+  demanda a partir de la malla. La malla curricular y los prerrequisitos son
+  una capa de captura y referencia: el DAG debe ser acíclico, pero no restringe
+  la generación de grupos ni la asignación de horarios.
 - Identidad de estudiantes, cupos por alumno y conflictos de horario entre
   materias.
 - Calendarios distintos por turno (el turno es solo atributo).

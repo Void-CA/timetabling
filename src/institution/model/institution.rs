@@ -1,8 +1,10 @@
 use crate::temporal::WeekCalendar;
 
 use super::area::Area;
+use super::curriculum_entry::CurriculumEntry;
 use super::demand::Demand;
 use super::group::Group;
+use super::program::Program;
 use super::session_policy::SessionPolicy;
 use super::space::Space;
 use super::subject::Subject;
@@ -22,6 +24,10 @@ pub struct Institution {
     pub areas: Vec<Area>,
     #[serde(default)]
     pub subjects: Vec<Subject>,
+    #[serde(default)]
+    pub programs: Vec<Program>,
+    #[serde(default)]
+    pub curriculum: Vec<CurriculumEntry>,
     #[serde(default)]
     pub spaces: Vec<Space>,
     #[serde(default)]
@@ -44,6 +50,20 @@ impl Institution {
 
     pub fn subject(&self, id: &str) -> Option<&Subject> {
         self.subjects.iter().find(|subject| subject.id == id)
+    }
+
+    pub fn program(&self, id: &str) -> Option<&Program> {
+        self.programs.iter().find(|program| program.id == id)
+    }
+
+    pub fn curriculum_entry(
+        &self,
+        program_id: &str,
+        subject_id: &str,
+    ) -> Option<&CurriculumEntry> {
+        self.curriculum
+            .iter()
+            .find(|entry| entry.program_id == program_id && entry.subject_id == subject_id)
     }
 
     pub fn space(&self, id: &str) -> Option<&Space> {

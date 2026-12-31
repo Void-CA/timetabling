@@ -286,7 +286,8 @@ fn sqlite_migra_payload_legacy_de_forma_reproducible() {
     let serialized = serde_json::to_value(&first.workspace.institution).unwrap();
     assert!(serialized.get("sections").is_none());
     assert!(serialized.get("cohorts").is_none());
-    assert!(serialized.get("programs").is_none());
+    assert_eq!(serialized["programs"], serde_json::json!([]));
+    assert_eq!(serialized["curriculum"], serde_json::json!([]));
 
     let second = {
         let service = WorkspaceService::with_sqlite(&path).unwrap();

@@ -176,6 +176,65 @@ async fn reinicia_el_workspace_al_seed_ulsa() {
 }
 
 #[tokio::test]
+async fn guarda_carrera_y_malla_y_rechaza_ciclos() {
+    let app = router();
+    let original = get_workspace(&app).await;
+    let mut institution = original["parameters"]["institution"].clone();
+    institution["programs"] = json!([{
+        "id": "ime",
+        "name": "Ingeniería Electromecánica",
+        "planName": "2026",
+        "termLabel": "Cuatrimestre",
+        "termCount": 2,
+    }]);
+    institution["curriculum"] = json!([
+        {
+            "programId": "ime",
+            "subjectId": "mate-1",
+            "level": 1,
+            "prerequisites": [],
+        },
+        {
+            "programId": "ime",
+            "subjectId": "prog-1",
+            "level": 2,
+            "prerequisites": ["mate-1"],
+        },
+    ]);
+    let body = json!({
+        "expectedRevision": original["revision"],
+        "parameters": {
+            "institution": institution,
+            "plan": original["parameters"]["plan"],
+        },
+    });
+    let (status, updated) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+    assert_eq!(
+        updated["parameters"]["institution"]["programs"][0]["termLabel"],
+        "Cuatrimestre"
+    );
+    assert_eq!(
+        updated["parameters"]["institution"]["curriculum"][1]["prerequisites"],
+        json!(["mate-1"])
+    );
+
+    let mut cyclic = updated["parameters"]["institution"].clone();
+    cyclic["curriculum"][0]["prerequisites"] = json!(["prog-1"]);
+    let body = json!({
+        "expectedRevision": updated["revision"],
+        "parameters": {
+            "institution": cyclic,
+            "plan": updated["parameters"]["plan"],
+        },
+    });
+    let (status, error) = request(&app, Method::PUT, "/workspace", Some(body)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(error["error"]["code"], "invalid_institution");
+    assert!(error["error"]["message"].as_str().unwrap().contains("ciclo"));
+}
+
+#[tokio::test]
 async fn rechaza_parametros_invalidos_en_el_workspace() {
     let app = router();
     let original = get_workspace(&app).await;

@@ -106,6 +106,7 @@ pub fn run_dataset_import(
         "teachers" => resolve_teachers(workspace, schema, &records),
         "spaces" => resolve_spaces(&records),
         "subjects" => resolve_subjects(workspace, schema, &records),
+        "curriculum" => resolve_curriculum(workspace, schema, &records),
         "demands" => resolve_demands(&records),
         "enrollments" => resolve_enrollments(&records),
         "availability" => resolve_availability(&records),
@@ -793,6 +794,434 @@ fn resolve_subjects(
             headers: vec!["id", "name", "area_id", "weekly_periods", "required_kind"],
             rows: subject_rows,
             provenance: subject_provenance,
+        });
+    }
+
+    (commands, errors)
+}
+
+struct PendingCurriculumRecord {
+    line: usize,
+    program_id: String,
+    subject_id: String,
+    level: u32,
+    prerequisites_raw: String,
+}
+
+struct PendingProgram {
+    id: String,
+    name: String,
+    plan_name: String,
+    term_label: String,
+    term_count: u32,
+    row: usize,
+}
+
+fn resolve_curriculum(
+    workspace: &Workspace,
+    schema: &DatasetSchema,
+    records: &[RawRecord],
+) -> (Vec<ResolvedCommand>, Vec<ImportIssue>) {
+    let mut errors = Vec::new();
+    let area_label =
+        schema_field_label("curriculum", "area").unwrap_or_else(|| "Área".to_string());
+    let code_label =
+        schema_field_label("curriculum", "materia").unwrap_or_else(|| "Código materia".to_string());
+    let plan_label =
+        schema_field_label("curriculum", "plan").unwrap_or_else(|| "Plan".to_string());
+    let term_label_column =
+        schema_field_label("curriculum", "tipo_periodo").unwrap_or_else(|| "Tipo de período".to_string());
+    let prerequisite_label =
+        schema_field_label("curriculum", "prerrequisitos").unwrap_or_else(|| "Prerrequisitos".to_string());
+
+    let mut area_by_id: BTreeMap<String, String> = BTreeMap::new();
+    let mut area_by_name: BTreeMap<String, String> = BTreeMap::new();
+    for area in &workspace.institution.areas {
+        area_by_id.insert(normalize_key(&area.id), area.id.clone());
+        area_by_name
+            .entry(normalize_key(&area.name))
+            .or_insert_with(|| area.id.clone());
+    }
+
+    let mut new_areas_by_norm: BTreeMap<String, String> = BTreeMap::new();
+    let mut new_areas: Vec<NewArea> = Vec::new();
+    let mut subject_by_id: BTreeMap<String, String> = BTreeMap::new();
+    let mut subject_by_name: BTreeMap<String, String> = BTreeMap::new();
+    for subject in &workspace.institution.subjects {
+        subject_by_id.insert(normalize_key(&subject.id), subject.id.clone());
+        subject_by_name
+            .entry(normalize_key(&subject.name))
+            .or_insert_with(|| subject.id.clone());
+    }
+    let mut subjects: BTreeMap<String, (usize, Vec<String>)> = BTreeMap::new();
+    let mut subject_provenance: Vec<(&'static str, String, usize)> = Vec::new();
+
+    let mut program_by_id: BTreeMap<String, String> = BTreeMap::new();
+    let mut program_by_name: BTreeMap<String, String> = BTreeMap::new();
+    for program in &workspace.institution.programs {
+        program_by_id.insert(normalize_key(&program.id), program.id.clone());
+        program_by_name
+            .entry(normalize_key(&program.name))
+            .or_insert_with(|| program.id.clone());
+    }
+    let mut programs_in_import: BTreeMap<String, PendingProgram> = BTreeMap::new();
+    let mut pending: Vec<PendingCurriculumRecord> = Vec::new();
+    let mut seen_entries: BTreeMap<(String, String), usize> = BTreeMap::new();
+
+    for record in records {
+        let raw_career = record.values.get("carrera").map(String::as_str).unwrap_or("");
+        let normalized_career = normalize_key(raw_career);
+        let program_id = if let Some(id) = program_by_id
+            .get(&normalized_career)
+            .or_else(|| program_by_name.get(&normalized_career))
+            .cloned()
+        {
+            id
+        } else {
+            let slug = slugify(raw_career);
+            if slug.is_empty() {
+                errors.push(ImportIssue {
+                    row: Some(record.line),
+                    column: Some(schema_field_label("curriculum", "carrera").unwrap_or_else(|| "Carrera".to_string())),
+                    message: format!("No se pudo derivar una carrera válida de «{raw_career}»."),
+                });
+                continue;
+            }
+            program_by_id.insert(normalized_career.clone(), slug.clone());
+            program_by_name.insert(normalized_career.clone(), slug.clone());
+            slug
+        };
+
+        let plan_name = record.values.get("plan").cloned().unwrap_or_default();
+        let raw_term_label = record
+            .values
+            .get("tipo_periodo")
+            .map(String::as_str)
+            .unwrap_or("")
+            .trim();
+        let term_label = if raw_term_label.is_empty() {
+            "Cuatrimestre"
+        } else {
+            raw_term_label
+        };
+        let level = record
+            .values
+            .get("periodo")
+            .and_then(|value| value.parse::<u32>().ok())
+            .unwrap_or(0);
+
+        match programs_in_import.get_mut(&program_id) {
+            Some(existing) => {
+                if normalize_key(&existing.plan_name) != normalize_key(&plan_name) {
+                    errors.push(ImportIssue {
+                        row: Some(record.line),
+                        column: Some(plan_label.clone()),
+                        message: format!(
+                            "El plan «{plan_name}» no coincide con el de la fila {} para la carrera «{raw_career}».",
+                            existing.row
+                        ),
+                    });
+                }
+                if normalize_key(&existing.term_label) != normalize_key(term_label) {
+                    errors.push(ImportIssue {
+                        row: Some(record.line),
+                        column: Some(term_label_column.clone()),
+                        message: format!(
+                            "El tipo de período «{term_label}» no coincide con el de la fila {} para la carrera «{raw_career}».",
+                            existing.row
+                        ),
+                    });
+                }
+                existing.term_count = existing.term_count.max(level);
+            }
+            None => {
+                let existing_term_count = workspace
+                    .institution
+                    .program(&program_id)
+                    .map(|program| program.term_count)
+                    .unwrap_or(1);
+                programs_in_import.insert(
+                    program_id.clone(),
+                    PendingProgram {
+                        id: program_id.clone(),
+                        name: raw_career.trim().to_string(),
+                        plan_name,
+                        term_label: term_label.to_string(),
+                        term_count: existing_term_count.max(level),
+                        row: record.line,
+                    },
+                );
+            }
+        }
+
+        let raw_area = record.values.get("area").map(String::as_str).unwrap_or("");
+        let normalized_area = normalize_key(raw_area);
+        let area_id = if let Some(id) = area_by_id
+            .get(&normalized_area)
+            .or_else(|| area_by_name.get(&normalized_area))
+            .or_else(|| new_areas_by_norm.get(&normalized_area))
+            .cloned()
+        {
+            id
+        } else {
+            let slug = slugify(raw_area);
+            if slug.is_empty() {
+                errors.push(ImportIssue {
+                    row: Some(record.line),
+                    column: Some(area_label.clone()),
+                    message: format!("No se pudo derivar un área válida de «{raw_area}»."),
+                });
+                continue;
+            }
+            let id = if let Some(existing_id) = area_by_id.get(&slug) {
+                existing_id.clone()
+            } else if let Some(existing) = new_areas.iter().find(|area| area.id == slug) {
+                existing.id.clone()
+            } else {
+                new_areas.push(NewArea {
+                    id: slug.clone(),
+                    name: raw_area.trim().to_string(),
+                    row: record.line,
+                });
+                slug
+            };
+            new_areas_by_norm.insert(normalized_area, id.clone());
+            id
+        };
+
+        let code = record.values.get("materia").cloned().unwrap_or_default();
+        let name = record.values.get("nombre").cloned().unwrap_or_default();
+        let periods = record.values.get("periodos").cloned().unwrap_or_default();
+        let raw_kind = record
+            .values
+            .get("tipo_espacio")
+            .map(String::as_str)
+            .unwrap_or("");
+        let required_kind = if raw_kind.trim().is_empty() {
+            SpaceKind::default()
+        } else {
+            match SpaceKind::parse(raw_kind) {
+                Ok(kind) => kind,
+                Err(error) => {
+                    let column = schema
+                        .fields
+                        .iter()
+                        .find(|field| field.key == "tipo_espacio")
+                        .map(|field| field.label.to_string())
+                        .unwrap_or_else(|| "Tipo de espacio".to_string());
+                    errors.push(ImportIssue {
+                        row: Some(record.line),
+                        column: Some(column),
+                        message: error.to_string(),
+                    });
+                    continue;
+                }
+            }
+        };
+        let subject_fields = vec![
+            code.clone(),
+            name.clone(),
+            area_id,
+            periods,
+            required_kind.slug().to_string(),
+        ];
+        match subjects.get(&code) {
+            Some((first_line, existing)) if *existing != subject_fields => {
+                errors.push(ImportIssue {
+                    row: Some(record.line),
+                    column: Some(code_label.clone()),
+                    message: format!(
+                        "Los datos de la materia «{code}» no coinciden con los de la fila {first_line}."
+                    ),
+                });
+            }
+            Some(_) => {}
+            None => {
+                subjects.insert(code.clone(), (record.line, subject_fields));
+                subject_provenance.push(("subject", code.clone(), record.line));
+                subject_by_id.insert(normalize_key(&code), code.clone());
+                subject_by_name
+                    .entry(normalize_key(&name))
+                    .or_insert_with(|| code.clone());
+            }
+        }
+
+        let entry_key = (program_id.clone(), code.clone());
+        if let Some(first_line) = seen_entries.get(&entry_key) {
+            errors.push(ImportIssue {
+                row: Some(record.line),
+                column: Some(code_label.clone()),
+                message: format!(
+                    "La materia «{code}» está repetida en la carrera «{raw_career}» (ya aparece en la fila {first_line})."
+                ),
+            });
+            continue;
+        }
+        seen_entries.insert(entry_key, record.line);
+
+        if level == 0 {
+            errors.push(ImportIssue {
+                row: Some(record.line),
+                column: Some(schema_field_label("curriculum", "periodo").unwrap_or_else(|| "Período".to_string())),
+                message: "El período debe ser un número mayor que 0.".to_string(),
+            });
+            continue;
+        }
+
+        pending.push(PendingCurriculumRecord {
+            line: record.line,
+            program_id,
+            subject_id: code,
+            level,
+            prerequisites_raw: record
+                .values
+                .get("prerrequisitos")
+                .cloned()
+                .unwrap_or_default(),
+        });
+    }
+
+    let mut plan_subjects: BTreeMap<String, std::collections::BTreeSet<String>> = BTreeMap::new();
+    for entry in &workspace.institution.curriculum {
+        plan_subjects
+            .entry(entry.program_id.clone())
+            .or_default()
+            .insert(entry.subject_id.clone());
+    }
+    for record in &pending {
+        plan_subjects
+            .entry(record.program_id.clone())
+            .or_default()
+            .insert(record.subject_id.clone());
+    }
+
+    let mut curriculum_rows = Vec::new();
+    let mut curriculum_provenance: Vec<(&'static str, String, usize)> = Vec::new();
+    for record in &pending {
+        let mut prerequisites = Vec::new();
+        for token in split_list(&record.prerequisites_raw) {
+            let normalized = normalize_key(&token);
+            let resolved = subject_by_id
+                .get(&normalized)
+                .or_else(|| subject_by_name.get(&normalized))
+                .cloned();
+            let Some(prerequisite_id) = resolved else {
+                errors.push(ImportIssue {
+                    row: Some(record.line),
+                    column: Some(prerequisite_label.clone()),
+                    message: format!(
+                        "El prerrequisito «{token}» no corresponde a ninguna materia del catálogo ni de la planilla."
+                    ),
+                });
+                continue;
+            };
+            if prerequisite_id == record.subject_id {
+                errors.push(ImportIssue {
+                    row: Some(record.line),
+                    column: Some(prerequisite_label.clone()),
+                    message: format!(
+                        "La materia «{}» no puede ser su propio prerrequisito.",
+                        record.subject_id
+                    ),
+                });
+                continue;
+            }
+            let belongs = plan_subjects
+                .get(&record.program_id)
+                .is_some_and(|subjects| subjects.contains(&prerequisite_id));
+            if !belongs {
+                errors.push(ImportIssue {
+                    row: Some(record.line),
+                    column: Some(prerequisite_label.clone()),
+                    message: format!(
+                        "El prerrequisito «{token}» no pertenece al plan de la carrera."
+                    ),
+                });
+                continue;
+            }
+            if !prerequisites.contains(&prerequisite_id) {
+                prerequisites.push(prerequisite_id);
+            }
+        }
+        curriculum_rows.push(TableRow {
+            line: record.line,
+            fields: vec![
+                record.program_id.clone(),
+                record.subject_id.clone(),
+                record.level.to_string(),
+                prerequisites.join(";"),
+            ],
+        });
+        curriculum_provenance.push((
+            "curriculum",
+            format!("{}:{}", record.program_id, record.subject_id),
+            record.line,
+        ));
+    }
+
+    let mut commands = Vec::new();
+    if !new_areas.is_empty() {
+        commands.push(ResolvedCommand {
+            target: ImportTarget::Areas,
+            headers: vec!["id", "name"],
+            rows: new_areas
+                .iter()
+                .map(|area| TableRow {
+                    line: area.row,
+                    fields: vec![area.id.clone(), area.name.clone()],
+                })
+                .collect(),
+            provenance: new_areas
+                .iter()
+                .map(|area| ("area", area.id.clone(), area.row))
+                .collect(),
+        });
+    }
+    if !subjects.is_empty() {
+        commands.push(ResolvedCommand {
+            target: ImportTarget::Subjects,
+            headers: vec!["id", "name", "area_id", "weekly_periods", "required_kind"],
+            rows: subjects
+                .values()
+                .map(|(line, fields)| TableRow {
+                    line: *line,
+                    fields: fields.clone(),
+                })
+                .collect(),
+            provenance: subject_provenance,
+        });
+    }
+    if !programs_in_import.is_empty() {
+        let program_rows: Vec<TableRow> = programs_in_import
+            .values()
+            .map(|program| TableRow {
+                line: program.row,
+                fields: vec![
+                    program.id.clone(),
+                    program.name.clone(),
+                    program.plan_name.clone(),
+                    program.term_label.clone(),
+                    program.term_count.to_string(),
+                ],
+            })
+            .collect();
+        let program_provenance: Vec<(&'static str, String, usize)> = programs_in_import
+            .values()
+            .map(|program| ("program", program.id.clone(), program.row))
+            .collect();
+        commands.push(ResolvedCommand {
+            target: ImportTarget::Programs,
+            headers: vec!["id", "name", "plan_name", "term_label", "term_count"],
+            rows: program_rows,
+            provenance: program_provenance,
+        });
+    }
+    if !curriculum_rows.is_empty() {
+        commands.push(ResolvedCommand {
+            target: ImportTarget::Curriculum,
+            headers: vec!["program_id", "subject_id", "level", "prerequisites"],
+            rows: curriculum_rows,
+            provenance: curriculum_provenance,
         });
     }
 

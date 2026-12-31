@@ -31,6 +31,22 @@ const TARGETS: ImportTargetSpec[] = [
       "id,name,area_id,weekly_periods,required_kind\nmate-1,Matemática I,mat,4,aula\nprog-1,Programación I,comp,3,salon-computo",
   },
   {
+    id: "programs",
+    label: "Carreras",
+    description:
+      "Carreras con su plan activo (id, name, plan_name, term_label, term_count). Al importar una malla se crean automáticamente.",
+    sample:
+      "id,name,plan_name,term_label,term_count\nime,Ingeniería Electromecánica,2026,Cuatrimestre,12",
+  },
+  {
+    id: "curriculum",
+    label: "Malla curricular",
+    description:
+      "Ubicación de materias por nivel y prerrequisitos (program_id, subject_id, level, prerequisites). Los prerrequisitos se separan con | o ; y no puede haber ciclos.",
+    sample:
+      "program_id,subject_id,level,prerequisites\nime,mate-1,1,\nime,mate-2,2,mate-1",
+  },
+  {
     id: "teachers",
     label: "Docentes",
     description:
@@ -198,8 +214,9 @@ export function ImportPage() {
 
         <p className="text-xs leading-relaxed text-ink-muted">{target.description}</p>
         <p className="rounded-lg border border-line bg-surface px-3 py-2 text-[11px] leading-relaxed text-ink-faint">
-          Orden sugerido de carga: Áreas → Materias → Docentes → Espacios → Demanda. Las filas se insertan
-          o actualizan por clave; no se borran elementos ausentes.
+          Orden sugerido de carga: Áreas → Materias → Carreras → Malla curricular → Docentes →
+          Espacios → Demanda. Las filas se insertan o actualizan por clave; no se borran elementos
+          ausentes.
         </p>
 
         <div className="flex flex-wrap items-center gap-2">

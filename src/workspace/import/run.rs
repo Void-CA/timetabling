@@ -5,8 +5,8 @@ use crate::workspace::model::Workspace;
 use crate::workspace::provenance::ProvenanceRecord;
 
 use super::apply::{
-    apply_area, apply_availability, apply_demand, apply_enrollment, apply_space, apply_subject,
-    apply_teacher,
+    apply_area, apply_availability, apply_curriculum_entry, apply_demand, apply_enrollment,
+    apply_program, apply_space, apply_subject, apply_teacher,
 };
 use super::options::{ImportIssue, ImportOptions};
 use super::outcome::ImportOutcome;
@@ -127,6 +127,10 @@ pub(crate) fn import_rows(
         let result = match target {
             ImportTarget::Areas => apply_area(&mut candidate, &row.fields, columns, record),
             ImportTarget::Subjects => apply_subject(&mut candidate, &row.fields, columns, record),
+            ImportTarget::Programs => apply_program(&mut candidate, &row.fields, columns, record),
+            ImportTarget::Curriculum => {
+                apply_curriculum_entry(&mut candidate, &row.fields, columns, record)
+            }
             ImportTarget::Spaces => apply_space(&mut candidate, &row.fields, columns, record),
             ImportTarget::Teachers => apply_teacher(&mut candidate, &row.fields, columns, record),
             ImportTarget::Demands => apply_demand(&mut candidate, &row.fields, columns, record),

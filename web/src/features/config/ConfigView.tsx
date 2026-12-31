@@ -1,8 +1,7 @@
 import { cx } from "../../ui/cx";
 import { PageHeading } from "../../ui/PageHeading";
 import { panelClass } from "../../ui/Panel";
-import { AreasPage } from "../academic/pages/AreasPage";
-import { SubjectsPage } from "../academic/pages/SubjectsPage";
+import { AcademicPage } from "../academic/AcademicPage";
 import { CalendarView } from "../calendar/CalendarView";
 import { TeachersPage } from "../resources/pages/TeachersPage";
 import { SpacesView } from "../spaces/SpacesView";
@@ -21,12 +20,14 @@ export function ConfigView({ tab, onTabChange }: ConfigViewProps) {
       <PageHeading
         eyebrow="07 · Configuración"
         title="Configuración"
-        description="Catálogo, docentes, espacios, calendario e importación de datos de la oferta."
+        description="Catálogo académico, docentes, espacios, calendario e importación de datos de la oferta."
       />
 
       <Subnav items={CONFIG_TABS} active={tab} onChange={onTabChange} label="Configuración" />
 
-      {tab === "spaces" ? (
+      {tab === "academic" ? (
+        <AcademicPage />
+      ) : tab === "spaces" ? (
         <SpacesView />
       ) : tab === "calendar" ? (
         <CalendarView />
@@ -34,8 +35,6 @@ export function ConfigView({ tab, onTabChange }: ConfigViewProps) {
         <DataView embedded />
       ) : (
         <div className={cx(panelClass, "min-w-0 p-5 sm:p-6")}>
-          {tab === "subjects" ? <SubjectsPage /> : null}
-          {tab === "areas" ? <AreasPage /> : null}
           {tab === "teachers" ? <TeachersPage /> : null}
         </div>
       )}

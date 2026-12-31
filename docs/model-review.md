@@ -20,6 +20,12 @@ no administra inscripción ni estructura académica.
 La materia aporta `weekly_periods` y `required_kind`; el docente y el aula se
 asignan en el plan.
 
+El catálogo académico agrega `Program { id, name, plan_name, term_label,
+term_count }` y `CurriculumEntry { program_id, subject_id, level,
+prerequisites }`. `Subject` es único y compartido entre carreras; una carrera
+tiene un solo plan activo. Los prerrequisitos forman un DAG por carrera y no
+intervienen en la generación de grupos ni en la asignación de horarios.
+
 `Group` es la oferta: `id`, `subject_id`, `shift`, `students` (cupo),
 `weekly_periods`, `teacher_id` opcional, `required_kind`, `enrolled_students`
 opcional (inscriptos reales), excepciones de sesión. Ya no existen sección,
@@ -44,7 +50,9 @@ se admiten excepciones declaradas por grupo (`session_layout_override`,
   `max_group_size` inválido, IDs/names duplicados, referencias a materias/áreas/
   docentes inexistentes, demanda inválida o duplicada, grupos sin turno o con
   cupo cero, carga de materia o grupo no soportada, layout inválido, ventanas o
-  reservas inválidas.
+  reservas inválidas, plan de carrera vacío o inválido, entradas curriculares
+  duplicadas, niveles fuera de rango, prerrequisitos inexistentes o repetidos y
+  ciclos de prerrequisitos (se reporta el camino del ciclo).
 - Violaciones duras del plan (`Violation`): solapes de docente y espacio,
   disponibilidad, capacidad de aula, tipo de espacio, habilitación docente, docente fijo o
   inconsistente, reglas de sesión, reservas y tope de carga.
@@ -58,17 +66,18 @@ se admiten excepciones declaradas por grupo (`session_layout_override`,
 ## 5. Procedencia
 
 Metadata sidecar en `Workspace.provenance`, indexada por entidades
-(`area:`, `subject:`, `space:`, `teacher:`, `group:`, `demand:<materia>:<turno>`)
-y parámetros (`parameter:calendar.pattern`, `parameter:calendar.excluded_weekdays`,
-`parameter:calendar.reserved`, `parameter:max_group_size`, `parameter:plan`). Cada registro separa `source` (tipo y referencia) y
-`confidence`, con nota opcional. El seed ULSA se registra como `assumption` de
-confianza `low`.
+(`area:`, `subject:`, `program:`, `curriculum:<carrera>:<materia>`, `space:`,
+`teacher:`, `group:`, `demand:<materia>:<turno>`) y parámetros
+(`parameter:calendar.pattern`, `parameter:calendar.excluded_weekdays`,
+`parameter:calendar.reserved`, `parameter:max_group_size`, `parameter:plan`).
+Cada registro separa `source` (tipo y referencia) y `confidence`, con nota
+opcional. El seed ULSA se registra como `assumption` de confianza `low`.
 
 ## 6. Persistencia y migración
 
-- `CURRENT_SCHEMA_VERSION = 4`; v0/v1 se migran al modelo ULSA, v2 migra al
-  plano en cuadrícula y v<4 convierte los tags libres en `SpaceKind` (ver
-  `domain-spec.md` §7).
+- `CURRENT_SCHEMA_VERSION = 5`; v0/v1 se migran al modelo ULSA, v2 migra al
+  plano en cuadrícula, v<4 convierte los tags libres en `SpaceKind` y v4 agrega
+  carreras y malla curricular vacías (ver `domain-spec.md` §7).
 - La migración preserva el catálogo, recursos, calendario y plan; convierte
   secciones en grupos, deriva demandas, descarta el grafo académico y el layout
   espacial de canvas anterior (los espacios quedan sin ubicar en la cuadrícula).
@@ -81,7 +90,8 @@ confianza `low`.
 
 ## 7. Límites conocidos
 
-- Sin carreras, planes, prerrequisitos ni inscripción.
+- La malla curricular y los prerrequisitos son de captura y referencia; sin
+  cohortes, avance de estudiantes, elegibilidad ni inscripción.
 - Sin identidad de estudiantes ni validación de choques entre materias.
 - Sin calendario por turno ni múltiples períodos simultáneos.
 - Sin optimización de horarios más allá de la asignación constructiva.

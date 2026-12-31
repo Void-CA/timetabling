@@ -5,7 +5,7 @@ mod demands;
 mod institution;
 mod resources;
 
-pub(crate) use self::academic::{AreaDto, SubjectDto};
+pub(crate) use self::academic::{AreaDto, CurriculumEntryDto, ProgramDto, SubjectDto};
 pub(crate) use self::availability::AvailabilityWindowDto;
 pub(crate) use self::calendar::{
     CalendarDto, DayPatternDto, PauseDto, PauseStartWindowDto, ReservedWindowDto,

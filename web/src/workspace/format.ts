@@ -94,6 +94,7 @@ export function humanizeMessage(institution: InstitutionDto, message: string): s
     ...institution.spaces.map((space): [string, string] => [space.id, space.name]),
     ...institution.teachers.map((teacher): [string, string] => [teacher.id, teacher.name]),
     ...institution.areas.map((area): [string, string] => [area.id, area.name]),
+    ...institution.programs.map((program): [string, string] => [program.id, program.name]),
   ].sort((left, right) => right[0].length - left[0].length);
 
   let result = message;

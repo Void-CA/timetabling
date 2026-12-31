@@ -14,7 +14,9 @@ use super::model::Workspace;
 ///     reglas de sesión fijas (sin estructura académica ni política configurable).
 /// v3: plano espacial en cuadrícula de celdas (sin canvas geométrico).
 /// v4: tipo de espacio cerrado (`SpaceKind`) en lugar de tags libres.
-pub const CURRENT_SCHEMA_VERSION: u32 = 4;
+/// v5: carreras (`Program`) y malla curricular con prerrequisitos
+///     (`CurriculumEntry`); los documentos v4 migran con ambas colecciones vacías.
+pub const CURRENT_SCHEMA_VERSION: u32 = 5;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -288,6 +290,33 @@ fn migrate_space_kinds(workspace: &mut Value) -> Result<(), WorkspaceError> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::workspace::seed::blank_workspace;
+
+    #[test]
+    fn migra_documento_v4_con_carreras_y_malla_vacias() {
+        let workspace = blank_workspace();
+        let mut document = serde_json::json!({
+            "schemaVersion": 4,
+            "revision": 3,
+            "workspace": workspace,
+        });
+        let institution = document["workspace"]["institution"]
+            .as_object_mut()
+            .unwrap();
+        institution.remove("programs");
+        institution.remove("curriculum");
+
+        let decoded =
+            decode_workspace_document(4, &document.to_string()).expect("v4 migra a v5");
+        assert!(decoded.institution.programs.is_empty());
+        assert!(decoded.institution.curriculum.is_empty());
+        assert_eq!(decoded.institution.subjects.len(), workspace.institution.subjects.len());
+    }
 }
 
 fn legacy_tags_to_kind(tags: &Value) -> SpaceKind {

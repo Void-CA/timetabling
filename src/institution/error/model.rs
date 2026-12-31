@@ -22,6 +22,52 @@ pub enum ModelError {
         teacher_id: String,
         area_id: String,
     },
+    EmptyProgramPlan {
+        program_id: String,
+    },
+    EmptyProgramTermLabel {
+        program_id: String,
+    },
+    InvalidProgramTermCount {
+        program_id: String,
+        term_count: u32,
+    },
+    UnknownCurriculumProgram {
+        program_id: String,
+        subject_id: String,
+    },
+    UnknownCurriculumSubject {
+        program_id: String,
+        subject_id: String,
+    },
+    DuplicateCurriculumEntry {
+        program_id: String,
+        subject_id: String,
+    },
+    InvalidCurriculumLevel {
+        program_id: String,
+        subject_id: String,
+        level: u32,
+        term_count: u32,
+    },
+    UnknownPrerequisite {
+        program_id: String,
+        subject_id: String,
+        prerequisite_id: String,
+    },
+    SelfPrerequisite {
+        program_id: String,
+        subject_id: String,
+    },
+    DuplicatePrerequisite {
+        program_id: String,
+        subject_id: String,
+        prerequisite_id: String,
+    },
+    PrerequisiteCycle {
+        program_id: String,
+        path: Vec<String>,
+    },
     ZeroSpaceCapacity {
         space_id: String,
     },

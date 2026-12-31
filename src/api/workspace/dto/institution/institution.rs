@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    AreaDto, CalendarDto, DemandDto, GroupDto, SpaceDto, SubjectDto, TeacherDto,
+    AreaDto, CalendarDto, CurriculumEntryDto, DemandDto, GroupDto, ProgramDto, SpaceDto,
+    SubjectDto, TeacherDto,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -14,6 +15,10 @@ pub struct InstitutionDto {
     pub areas: Vec<AreaDto>,
     #[serde(default)]
     pub subjects: Vec<SubjectDto>,
+    #[serde(default)]
+    pub programs: Vec<ProgramDto>,
+    #[serde(default)]
+    pub curriculum: Vec<CurriculumEntryDto>,
     #[serde(default)]
     pub spaces: Vec<SpaceDto>,
     #[serde(default)]

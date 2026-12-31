@@ -1,7 +1,8 @@
 use crate::temporal::WeekCalendar;
 
 use super::model::{
-    Area, Demand, Group, Institution, Space, Subject, Teacher, default_max_group_size,
+    Area, CurriculumEntry, Demand, Group, Institution, Program, Space, Subject, Teacher,
+    default_max_group_size,
 };
 use super::validation::{ModelError, Validator};
 
@@ -14,6 +15,8 @@ pub struct InstitutionBuilder {
     max_group_size: u32,
     areas: Vec<Area>,
     subjects: Vec<Subject>,
+    programs: Vec<Program>,
+    curriculum: Vec<CurriculumEntry>,
     spaces: Vec<Space>,
     teachers: Vec<Teacher>,
     demands: Vec<Demand>,
@@ -27,6 +30,8 @@ impl InstitutionBuilder {
             max_group_size: default_max_group_size(),
             areas: Vec::new(),
             subjects: Vec::new(),
+            programs: Vec::new(),
+            curriculum: Vec::new(),
             spaces: Vec::new(),
             teachers: Vec::new(),
             demands: Vec::new(),
@@ -46,6 +51,16 @@ impl InstitutionBuilder {
 
     pub fn subject(mut self, subject: Subject) -> Self {
         self.subjects.push(subject);
+        self
+    }
+
+    pub fn program(mut self, program: Program) -> Self {
+        self.programs.push(program);
+        self
+    }
+
+    pub fn curriculum_entry(mut self, entry: CurriculumEntry) -> Self {
+        self.curriculum.push(entry);
         self
     }
 
@@ -75,6 +90,8 @@ impl InstitutionBuilder {
             max_group_size: self.max_group_size,
             areas: self.areas,
             subjects: self.subjects,
+            programs: self.programs,
+            curriculum: self.curriculum,
             spaces: self.spaces,
             teachers: self.teachers,
             demands: self.demands,

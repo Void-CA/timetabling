@@ -1,7 +1,9 @@
 use crate::api::error::ApiError;
 use crate::institution::model::Institution;
 
-use super::academic::{area_from_dto, subject_from_dto};
+use super::academic::{
+    area_from_dto, curriculum_entry_from_dto, program_from_dto, subject_from_dto,
+};
 use super::calendar::calendar_from_dto;
 use super::demands::{demand_from_dto, group_from_dto};
 use super::resources::{space_from_dto, teacher_from_dto};
@@ -17,6 +19,14 @@ pub(crate) fn institution_from_dto(dto: InstitutionDto) -> Result<Institution, A
 
     for subject in dto.subjects {
         builder = builder.subject(subject_from_dto(subject)?);
+    }
+
+    for program in dto.programs {
+        builder = builder.program(program_from_dto(program)?);
+    }
+
+    for entry in dto.curriculum {
+        builder = builder.curriculum_entry(curriculum_entry_from_dto(entry));
     }
 
     for space in dto.spaces {

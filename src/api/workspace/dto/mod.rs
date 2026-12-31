@@ -25,9 +25,9 @@ pub(crate) use self::dataset::{
 };
 pub(crate) use self::import::{ImportIssueResponse, ImportRequestDto, ImportResponse};
 pub(crate) use self::institution::{
-    AreaDto, AvailabilityWindowDto, CalendarDto, DayPatternDto, DemandDto, GroupDto,
-    InstitutionDto, PauseDto, PauseStartWindowDto, ReservedWindowDto, SpaceDto, SubjectDto,
-    TeacherDto,
+    AreaDto, AvailabilityWindowDto, CalendarDto, CurriculumEntryDto, DayPatternDto, DemandDto,
+    GroupDto, InstitutionDto, PauseDto, PauseStartWindowDto, ProgramDto, ReservedWindowDto,
+    SpaceDto, SubjectDto, TeacherDto,
 };
 pub(crate) use self::plan::{SessionAssignmentDto, WeeklyPlanDto};
 pub(crate) use self::provenance::{DataSourceResponse, ProvenanceRecordResponse};

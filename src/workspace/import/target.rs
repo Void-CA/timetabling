@@ -2,6 +2,8 @@
 pub enum ImportTarget {
     Areas,
     Subjects,
+    Programs,
+    Curriculum,
     Spaces,
     Teachers,
     Demands,
@@ -14,13 +16,15 @@ impl ImportTarget {
         match value.trim().to_ascii_lowercase().as_str() {
             "areas" => Ok(Self::Areas),
             "subjects" => Ok(Self::Subjects),
+            "programs" | "programas" => Ok(Self::Programs),
+            "curriculum" | "malla" => Ok(Self::Curriculum),
             "spaces" => Ok(Self::Spaces),
             "teachers" => Ok(Self::Teachers),
             "demands" => Ok(Self::Demands),
             "enrollments" | "inscripciones" => Ok(Self::Enrollments),
             "availability" | "disponibilidad" => Ok(Self::Availability),
             other => Err(format!(
-                "destino de importación inválido: '{other}' (usá areas, subjects, spaces, teachers, demands, enrollments o availability)"
+                "destino de importación inválido: '{other}' (usá areas, subjects, programs, curriculum, spaces, teachers, demands, enrollments o availability)"
             )),
         }
     }
@@ -29,6 +33,8 @@ impl ImportTarget {
         match self {
             Self::Areas => "areas",
             Self::Subjects => "subjects",
+            Self::Programs => "programs",
+            Self::Curriculum => "curriculum",
             Self::Spaces => "spaces",
             Self::Teachers => "teachers",
             Self::Demands => "demands",
@@ -41,6 +47,8 @@ impl ImportTarget {
         match self {
             Self::Areas => &["id", "name"],
             Self::Subjects => &["id", "name", "area_id", "weekly_periods"],
+            Self::Programs => &["id", "name", "plan_name", "term_label", "term_count"],
+            Self::Curriculum => &["program_id", "subject_id", "level"],
             Self::Spaces => &["id", "name", "capacity", "kind"],
             Self::Teachers => &["id", "name", "areas", "max_weekly_periods"],
             Self::Demands => &["subject_id", "shift", "students"],

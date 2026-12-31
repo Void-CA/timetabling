@@ -14,12 +14,17 @@ async fn catalogo_y_plantilla_de_conjuntos() {
     let (status, catalog) = request(&app, Method::GET, "/import/datasets", None).await;
     assert_eq!(status, StatusCode::OK, "{catalog}");
     let datasets = catalog["datasets"].as_array().unwrap();
-    assert_eq!(datasets.len(), 7);
+    assert_eq!(datasets.len(), 8);
     let subjects = datasets
         .iter()
         .find(|dataset| dataset["id"] == "subjects")
         .unwrap();
     assert_eq!(subjects["title"], "Materias");
+    let curriculum = datasets
+        .iter()
+        .find(|dataset| dataset["id"] == "curriculum")
+        .unwrap();
+    assert_eq!(curriculum["title"], "Malla curricular");
     let teachers = datasets
         .iter()
         .find(|dataset| dataset["id"] == "teachers")

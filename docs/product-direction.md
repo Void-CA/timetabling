@@ -26,14 +26,16 @@ sobrecupo y subocupación en el diagnóstico.
 
 | Capa | Contenido |
 |---|---|
-| Catálogo institucional | Áreas, materias (carga semanal y tipo de espacio), docentes (áreas habilitadas, tope y disponibilidad), espacios (capacidad, tipo y disponibilidad), calendario y parámetro global de cupo recomendado |
+| Catálogo institucional | Áreas, materias (carga semanal y tipo de espacio), carreras con su plan activo y malla curricular (materias por nivel y prerrequisitos en DAG), docentes (áreas habilitadas, tope y disponibilidad), espacios (capacidad, tipo y disponibilidad), calendario y parámetro global de cupo recomendado |
 | Planificación (workspace = período) | Demanda por materia y turno, grupos ofertados, plan semanal, validación y evaluación |
 | Salida | Oferta XLSX: código y nombre de materia, grupo, turno, docente, día, hora inicio, hora fin, aula, cupo |
 
-La carrera no se modela por ahora; el turno es un atributo de demanda y grupo y
-no tiene calendario propio en esta etapa. Un workspace representa un período;
-la acción **Nuevo período** conserva catálogo, disponibilidad y demanda y limpia
-grupos y plan para planificar el siguiente.
+La carrera y su malla curricular se capturan en el catálogo como referencia y
+apoyo a la carga; la demanda y los grupos siguen siendo por materia y turno. El
+turno es un atributo de demanda y grupo y no tiene calendario propio en esta
+etapa. Un workspace representa un período; la acción **Nuevo período** conserva
+catálogo, disponibilidad y demanda y limpia grupos y plan para planificar el
+siguiente.
 
 ## 3. Flujo de trabajo
 
@@ -49,21 +51,24 @@ La UI es un flujo guiado de **Oferta** en cinco pasos:
    incidencias y ajustar manualmente solo si hace falta.
 5. **Exportar**: descargar `oferta-ulsa.xlsx`; solo con oferta completa y válida.
 
-`Configuración` (Materias, Áreas, Docentes, Espacios, Calendario, Datos y
-período) queda como capa secundaria para edición avanzada, importación por
-conjuntos, importación avanzada, `Nuevo período` y reset.
+`Configuración` (Académico, Docentes, Espacios, Calendario, Datos y período)
+queda como capa secundaria para edición avanzada, importación por conjuntos,
+importación avanzada, `Nuevo período` y reset. **Académico** reúne la **Malla
+curricular** (carrera, vista cuatrimestral/semestral y vista DAG) y el
+**Catálogo de materias y áreas**.
 
 ## 4. Adquisición de datos
 
 - Catálogo de conjuntos con esquema único: **Materias y demanda** (planilla
-  combinada), **Docentes**, **Espacios**, **Materias**, **Demanda**,
-  **Disponibilidad** e **Inscripción real**.
+  combinada), **Malla curricular**, **Docentes**, **Espacios**, **Materias**,
+  **Demanda**, **Disponibilidad** e **Inscripción real**.
   Generación de plantilla XLSX con hojas `Datos`, `Ejemplo` e `Instrucciones`;
   mismo esquema en CSV/TSV.
 - Las plantillas de Docentes y Materias crean áreas faltantes en la misma
   transacción.
-- La importación por tabla mantiene `areas`, `subjects`, `spaces`, `teachers`,
-  `demands`, `enrollments` y `availability` como vía avanzada, dentro de Datos.
+- La importación por tabla mantiene `areas`, `subjects`, `programs`,
+  `curriculum`, `spaces`, `teachers`, `demands`, `enrollments` y `availability`
+  como vía avanzada, dentro de Datos.
 - Toda importación valida, previsualiza, aplica atómicamente y registra
   procedencia por fila; no borra entidades ausentes.
 - Arranque vacío: catálogo vacío sin materias, demanda ni grupos, conservando el
@@ -77,8 +82,11 @@ conjuntos, importación avanzada, `Nuevo período` y reset.
   ajustes finos quedan colapsados.
 - El diagnóstico y la inscripción real se muestran dentro de Horario/Exportar,
   con acceso al diagnóstico detallado desde ahí.
-- La edición de Materias/Demanda y Grupos valida en línea duplicados, cupos y
-  layouts antes de disparar el guardado.
+- La edición de Materias/Demanda, Grupos y Malla curricular valida en línea
+  duplicados, cupos, layouts y ciclos de prerrequisitos antes de guardar.
+- En Académico la captura se hace desde la malla: cada nivel (cuatrimestre o
+  semestre) muestra sus materias, el editor lateral permite crear áreas,
+  materias y prerrequisitos en el momento, y la vista DAG valida el grafo.
 - El diagnóstico de validación habla de grupos, materias, docentes y espacios
   (no de secciones/cohortes).
 - La exportación muestra un error accionable si la oferta todavía tiene
@@ -86,8 +94,9 @@ conjuntos, importación avanzada, `Nuevo período` y reset.
 
 ## 6. Fuera de alcance de esta etapa
 
-- Planes de estudio, currículo, cohortes, matrícula nominal, carrera,
-  prerrequisitos y reglas de inscripción.
+- Cohortes, matrícula nominal, avance de estudiantes, elegibilidad y reglas de
+  inscripción. La malla curricular y los prerrequisitos se capturan como
+  referencia, pero no derivan demanda ni restringen grupos u horarios.
 - Validación de solapamiento estudiantil entre materias.
 - Calendarios por turno.
 - Múltiples períodos simultáneos e histórico/comparación entre períodos.

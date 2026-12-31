@@ -1,7 +1,7 @@
 use crate::institution::error::ModelError;
 use crate::institution::model::Institution;
 
-use super::{catalog, demands, groups, identity, reserved};
+use super::{catalog, curriculum, demands, groups, identity, reserved};
 
 pub(crate) fn validate_model(institution: &Institution) -> Vec<ModelError> {
     let mut errors = Vec::new();
@@ -17,6 +17,7 @@ pub(crate) fn validate_model(institution: &Institution) -> Vec<ModelError> {
     reserved::validate_reserved_windows(institution, &mut errors);
     identity::validate_ids_and_names(institution, &mut errors);
     catalog::validate_catalog(institution, &mut errors);
+    curriculum::validate_curriculum(institution, &mut errors);
     demands::validate_demands(institution, &mut errors);
     groups::validate_groups(institution, &mut errors);
 
