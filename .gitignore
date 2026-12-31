@@ -8,3 +8,4 @@ docs/as-is/sources/students/*.csv
 # Base local del workspace
 /timetabling.sqlite*
 
+.codegraph/
