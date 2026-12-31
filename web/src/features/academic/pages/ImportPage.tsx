@@ -53,6 +53,21 @@ const TARGETS: ImportTargetSpec[] = [
       "Estudiantes esperados por materia y turno (subject_id, shift, students). Después generá la oferta de grupos.",
     sample: "subject_id,shift,students\nmate-1,Diurno,58\nmate-1,Sabatino,24",
   },
+  {
+    id: "availability",
+    label: "Disponibilidad",
+    description:
+      "Disponibilidad de docentes y espacios por día y horario (resource_type, code, windows). Reemplaza la del recurso; vacío = sin restricción.",
+    sample:
+      "resource_type,code,windows\nteacher,t-comp,Lunes 09:00-12:00; Martes 14:00-16:40\nspace,a101,",
+  },
+  {
+    id: "enrollments",
+    label: "Inscripción real",
+    description:
+      "Inscriptos reales por grupo para revisar sobrecupo o subocupación (group_id, enrolled_students).",
+    sample: "group_id,enrolled_students\nmate-1-G1,29\nprog-1-G1,24",
+  },
 ];
 
 export function ImportPage() {

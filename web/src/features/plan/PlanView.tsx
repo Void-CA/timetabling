@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { downloadOfferFile } from "../../workspace/api";
-import { PreviewNotice } from "../../shared/GenerationPreview";
+import { assignSchedule, downloadOfferFile } from "../../workspace/api";
+import { GenerationPreview, PreviewNotice } from "../../shared/GenerationPreview";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { cx } from "../../ui/cx";
@@ -11,6 +11,7 @@ import { ScheduleView } from "./components/ScheduleView";
 import { ValidationPanel } from "../../shared/ValidationPanel";
 import { WeeklyBoard } from "./components/WeeklyBoard";
 import { Subnav } from "../../shared/Subnav";
+import type { GenerationPreviewDto } from "../../workspace/types";
 import { useWorkspace } from "../../workspace/WorkspaceContext";
 
 type PlanTab = "editor" | "assignment" | "validation";
@@ -25,6 +26,7 @@ export function PlanView() {
   const {
     workspace,
     updatePlan,
+    replaceWorkspace,
     focusGroupId,
     focusGroup,
     clearFocusGroup,
@@ -32,7 +34,13 @@ export function PlanView() {
   const [tab, setTab] = useState<PlanTab>("editor");
   const [exporting, setExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState<{
-    tone: "danger" | "success";
+    tone: "danger" | "success" | "neutral";
+    text: string;
+  } | null>(null);
+  const [assignBusy, setAssignBusy] = useState<"preview" | "apply" | null>(null);
+  const [assignPreview, setAssignPreview] = useState<GenerationPreviewDto | null>(null);
+  const [assignNotice, setAssignNotice] = useState<{
+    tone: "danger" | "success" | "neutral";
     text: string;
   } | null>(null);
 
@@ -76,6 +84,44 @@ export function PlanView() {
     }
   };
 
+  const runAssign = async (dryRun: boolean) => {
+    setAssignBusy(dryRun ? "preview" : "apply");
+    setAssignNotice(null);
+    try {
+      const response = await assignSchedule({
+        expectedRevision: workspace.revision,
+        dryRun,
+      });
+      setAssignPreview(response.preview);
+      if (dryRun) {
+        setAssignNotice({
+          tone: "neutral",
+          text:
+            response.preview.changes.length === 0
+              ? "No hay sesiones pendientes para asignar."
+              : `Previsualización: ${response.preview.changes.length} cambio(s); revisá y aplicá.`,
+        });
+      } else {
+        replaceWorkspace(response.workspace);
+        setAssignPreview(null);
+        setAssignNotice({
+          tone: "success",
+          text:
+            response.preview.changes.length === 0
+              ? "Sin cambios: no había sesiones pendientes."
+              : `Asignación aplicada: ${response.preview.changes.length} cambio(s).`,
+        });
+      }
+    } catch (cause) {
+      setAssignNotice({
+        tone: "danger",
+        text: cause instanceof Error ? cause.message : "No se pudieron asignar las sesiones.",
+      });
+    } finally {
+      setAssignBusy(null);
+    }
+  };
+
   const incidenceCount =
     validation.modelErrors.length + validation.violations.length + validation.unplaced.length;
 
@@ -108,6 +154,25 @@ export function PlanView() {
               Ver incidencias
             </Button>
           ) : null}
+          {assignPreview && assignPreview.changes.length > 0 ? (
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={assignBusy !== null}
+              onClick={() => void runAssign(false)}
+            >
+              {assignBusy === "apply" ? "Aplicando…" : "Aplicar asignación"}
+            </Button>
+          ) : (
+            <Button
+              variant="soft"
+              size="sm"
+              disabled={assignBusy !== null}
+              onClick={() => void runAssign(true)}
+            >
+              {assignBusy === "preview" ? "Asignando…" : "Asignar automáticamente"}
+            </Button>
+          )}
           <Button
             variant="primary"
             size="sm"
@@ -127,6 +192,10 @@ export function PlanView() {
       {exportNotice ? (
         <PreviewNotice tone={exportNotice.tone}>{exportNotice.text}</PreviewNotice>
       ) : null}
+      {assignNotice ? (
+        <PreviewNotice tone={assignNotice.tone}>{assignNotice.text}</PreviewNotice>
+      ) : null}
+      {assignPreview ? <GenerationPreview preview={assignPreview} /> : null}
 
       <Subnav items={TABS} active={tab} onChange={setTab} label="Plan semanal" />
 

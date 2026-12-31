@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CheckCircle2,
   DoorOpen,
+  Plus,
   Download,
   FileSpreadsheet,
   FileUp,
@@ -20,7 +21,7 @@ import { Field, inputClass } from "../../ui/Field";
 import { PageHeading } from "../../ui/PageHeading";
 import { panelClass } from "../../ui/Panel";
 import { cx } from "../../ui/cx";
-import { blankWorkspace, fetchDatasets, importDataset } from "../../workspace/api";
+import { blankWorkspace, fetchDatasets, importDataset, newPeriod } from "../../workspace/api";
 import { ImportPage } from "../academic/pages/ImportPage";
 import type {
   DatasetImportResponse,
@@ -38,6 +39,15 @@ function entityCount(workspace: WorkspaceResponse, entity: string): number | nul
       return institution.spaces.length;
     case "demand":
       return institution.demands.length;
+    case "subject":
+      return institution.subjects.length;
+    case "enrollment":
+      return institution.groups.filter((group) => group.enrolledStudents !== null).length;
+    case "availability":
+      return (
+        institution.teachers.filter((teacher) => teacher.availability !== null).length +
+        institution.spaces.filter((space) => space.availability !== null).length
+      );
     default:
       return null;
   }
@@ -51,6 +61,12 @@ function entityPlural(entity: string): string {
       return "espacios";
     case "demand":
       return "demandas";
+    case "subject":
+      return "materias";
+    case "enrollment":
+      return "grupos con inscripción";
+    case "availability":
+      return "recursos con disponibilidad";
     default:
       return "registros";
   }
@@ -64,6 +80,10 @@ function entityRoute(entity: string): Route | null {
       return { page: "config", tab: "spaces" };
     case "demand":
       return { page: "demand" };
+    case "subject":
+      return { page: "config", tab: "subjects" };
+    case "enrollment":
+      return { page: "groups" };
     default:
       return null;
   }
@@ -73,7 +93,12 @@ function DatasetIcon({ entity, className }: { entity: string; className?: string
   if (entity === "space") {
     return <DoorOpen className={className} aria-hidden="true" />;
   }
-  if (entity === "demand") {
+  if (
+    entity === "demand" ||
+    entity === "subject" ||
+    entity === "enrollment" ||
+    entity === "availability"
+  ) {
     return <FileSpreadsheet className={className} aria-hidden="true" />;
   }
   return <Users className={className} aria-hidden="true" />;
@@ -87,7 +112,7 @@ export function DataView() {
   const [file, setFile] = useState<File | null>(null);
   const [sourceReference, setSourceReference] = useState("");
   const [result, setResult] = useState<DatasetImportResponse | null>(null);
-  const [busy, setBusy] = useState<"preview" | "apply" | "blank" | null>(null);
+  const [busy, setBusy] = useState<"preview" | "apply" | "blank" | "newPeriod" | null>(null);
   const [notice, setNotice] = useState<{
     tone: "neutral" | "danger" | "success";
     text: string;
@@ -198,6 +223,29 @@ export function DataView() {
     }
   };
 
+  const startNewPeriod = async () => {
+    setBusy("newPeriod");
+    setNotice(null);
+    try {
+      const response = await newPeriod(workspace.revision);
+      replaceWorkspace(response);
+      setResult(null);
+      setFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setNotice({
+        tone: "neutral",
+        text: "Se preparó un nuevo período: se conservan catálogo, disponibilidad y demanda; los grupos y el plan semanal quedaron vacíos.",
+      });
+    } catch (cause) {
+      setNotice({
+        tone: "danger",
+        text: cause instanceof Error ? cause.message : "No se pudo preparar el nuevo período.",
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const startBlank = async () => {
     setBusy("blank");
     setNotice(null);
@@ -252,6 +300,22 @@ export function DataView() {
             <RotateCcw className="size-3.5" aria-hidden="true" />
           )}
           Empezar de cero
+        </ConfirmButton>
+        <ConfirmButton
+          variant="outline"
+          size="sm"
+          disabled={busy === "newPeriod"}
+          onConfirm={() => void startNewPeriod()}
+          confirmTitle="Preparar un nuevo período"
+          confirmMessage="Se conservarán materias, docentes, espacios, disponibilidad y demanda; se vaciarán los grupos y el plan semanal para planificar el próximo período."
+          confirmLabel="Nuevo período"
+        >
+          {busy === "newPeriod" ? (
+            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Plus className="size-3.5" aria-hidden="true" />
+          )}
+          Nuevo período
         </ConfirmButton>
       </section>
 

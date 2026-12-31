@@ -12,6 +12,7 @@ import { ANALYSIS_TABS, type AnalysisTab } from "./tabs";
 import { Subnav } from "../../shared/Subnav";
 import { useWorkspace } from "../../workspace/WorkspaceContext";
 import { navigate } from "../../app/routes";
+import { groupLabel } from "../../workspace/format";
 
 interface AnalysisViewProps {
   tab: AnalysisTab;
@@ -56,6 +57,27 @@ export function AnalysisView({ tab, onTabChange }: AnalysisViewProps) {
                 </p>
               </div>
             </div>
+            {evaluation.occupancy.some(
+              (item) => item.status === "overCapacity" || item.status === "underCapacity",
+            ) ? (
+              <section className="grid gap-2">
+                <h4 className="text-sm font-semibold text-ink">Ajustes por inscripción real</h4>
+                <ul className="m-0 grid list-disc gap-1.5 pl-5 text-[13px] text-ink-muted marker:text-ink-faint">
+                  {evaluation.occupancy
+                    .filter(
+                      (item) =>
+                        item.status === "overCapacity" || item.status === "underCapacity",
+                    )
+                    .map((item) => (
+                      <li key={item.groupId}>
+                        {groupLabel(institution, item.groupId)}:{" "}
+                        {item.status === "overCapacity" ? "sobrecupo" : "subocupado"} —{" "}
+                        {item.enrolledStudents} inscriptos para un cupo de {item.plannedStudents}
+                      </li>
+                    ))}
+                </ul>
+              </section>
+            ) : null}
           </div>
         ) : null}
 

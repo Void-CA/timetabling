@@ -34,15 +34,51 @@ export function OfferPage() {
   const [preview, setPreview] = useState<GenerationPreviewDto | null>(null);
   const [busy, setBusy] = useState<"preview" | "apply" | "export" | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [shiftFilter, setShiftFilter] = useState("all");
 
   if (!workspace) return null;
   const { institution } = workspace.parameters;
   const validation = workspace.results.validation;
+  const occupancyByGroup = new Map(
+    workspace.results.evaluation.occupancy.map((item) => [item.groupId, item]),
+  );
 
   const setGroups = (groups: GroupDto[]) => updateInstitution({ ...institution, groups });
 
   const updateGroup = (id: string, patch: Partial<GroupDto>) => {
-    setGroups(institution.groups.map((group) => (group.id === id ? { ...group, ...patch } : group)));
+    const current = institution.groups.find((group) => group.id === id);
+    if (!current) return;
+    const next = { ...current, ...patch };
+
+    if (next.students < 1) {
+      setNotice({ tone: "danger", text: "El cupo del grupo debe ser mayor que cero." });
+      return;
+    }
+    if (next.weeklyPeriods < 1 || next.weeklyPeriods > 12) {
+      setNotice({ tone: "danger", text: "La carga semanal debe estar entre 1 y 12 períodos." });
+      return;
+    }
+    if (!next.shift.trim()) {
+      setNotice({ tone: "danger", text: "El turno del grupo no puede estar vacío." });
+      return;
+    }
+    if (next.sessionLayoutOverride) {
+      const valid =
+        next.sessionLayoutOverride.length > 0 &&
+        next.sessionLayoutOverride.every((periods) => periods >= 1 && periods <= 3) &&
+        next.sessionLayoutOverride.reduce((sum, periods) => sum + periods, 0) ===
+          next.weeklyPeriods;
+      if (!valid) {
+        setNotice({
+          tone: "danger",
+          text: "El layout manual debe usar sesiones de 1 a 3 períodos y sumar la carga semanal del grupo.",
+        });
+        return;
+      }
+    }
+
+    setNotice(null);
+    setGroups(institution.groups.map((group) => (group.id === id ? next : group)));
   };
 
   const runGenerate = async (dryRun: boolean) => {
@@ -164,6 +200,22 @@ export function OfferPage() {
       <section className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold tracking-tight text-ink">Grupos ofertados</h3>
+          <div className="flex flex-wrap items-center gap-2">
+          <select
+            className={inputClass}
+            aria-label="Filtrar grupos por turno"
+            value={shiftFilter}
+            onChange={(event) => setShiftFilter(event.target.value)}
+          >
+            <option value="all">Todos los turnos</option>
+            {Array.from(new Set(institution.groups.map((group) => group.shift)))
+              .sort()
+              .map((shift) => (
+                <option key={shift} value={shift}>
+                  {shift}
+                </option>
+              ))}
+          </select>
           <Button
             variant="soft"
             size="sm"
@@ -186,6 +238,7 @@ export function OfferPage() {
                   weeklyPeriods: subject.weeklyPeriods,
                   teacherId: null,
                   requiredKind: subject.requiredKind,
+                  enrolledStudents: null,
                   sessionLayoutOverride: null,
                   allowSameDaySessions: false,
                   exceptionReason: null,
@@ -195,6 +248,7 @@ export function OfferPage() {
           >
             Grupo manual
           </Button>
+          </div>
         </div>
 
         {institution.groups.length === 0 ? (
@@ -203,7 +257,19 @@ export function OfferPage() {
           </p>
         ) : (
           <div className="grid gap-3">
-            {institution.groups.map((group) => (
+            {institution.groups
+              .filter((group) => shiftFilter === "all" || group.shift === shiftFilter)
+              .map((group) => {
+                const occupancy = occupancyByGroup.get(group.id);
+                const occupancyBadge =
+                  occupancy?.status === "overCapacity"
+                    ? { tone: "danger" as const, label: "Sobrecupo real" }
+                    : occupancy?.status === "underCapacity"
+                      ? { tone: "warning" as const, label: "Subocupado" }
+                      : occupancy?.status === "balanced"
+                        ? { tone: "success" as const, label: "Inscripción balanceada" }
+                        : null;
+                return (
               <section
                 key={group.id}
                 className="grid gap-3 rounded-xl border border-line bg-surface p-3"
@@ -216,6 +282,11 @@ export function OfferPage() {
                     <span className="text-[11px] text-ink-faint">
                       {groupLayout(group)?.join(" + ") ?? "layout inválido"} ·{" "}
                       {teacherName(institution, group.teacherId)}
+                      {occupancyBadge ? (
+                        <>
+                          {" "}· <Badge tone={occupancyBadge.tone}>{occupancyBadge.label}</Badge>
+                        </>
+                      ) : null}
                     </span>
                   </div>
                   <ConfirmButton
@@ -300,6 +371,25 @@ export function OfferPage() {
                       ))}
                     </select>
                   </Field>
+                  <Field label="Inscriptos reales">
+                    <input
+                      type="number"
+                      min={0}
+                      className={inputClass}
+                      placeholder="sin dato"
+                      value={group.enrolledStudents ?? ""}
+                      onChange={(event) => {
+                        const raw = event.target.value.trim();
+                        if (raw === "") {
+                          updateGroup(group.id, { enrolledStudents: null });
+                          return;
+                        }
+                        const value = Number(raw);
+                        if (!Number.isFinite(value) || value < 0) return;
+                        updateGroup(group.id, { enrolledStudents: Math.floor(value) });
+                      }}
+                    />
+                  </Field>
                   <Field label="Layout manual (ej. 2+2)">
                     <input
                       className={inputClass}
@@ -335,7 +425,8 @@ export function OfferPage() {
                   </div>
                 </div>
               </section>
-            ))}
+                );
+              })}
           </div>
         )}
       </section>

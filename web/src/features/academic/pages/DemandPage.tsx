@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { navigate } from "../../../app/routes";
 import { subjectName } from "../../../workspace/format";
@@ -18,6 +19,7 @@ function demandKey(demand: DemandDto): string {
 
 export function DemandPage() {
   const { workspace, updateInstitution } = useWorkspace();
+  const [formError, setFormError] = useState<string | null>(null);
   if (!workspace) return null;
   const { institution } = workspace.parameters;
   const maxGroupSize = Math.max(1, institution.maxGroupSize);
@@ -25,11 +27,32 @@ export function DemandPage() {
   const setDemands = (demands: DemandDto[]) => updateInstitution({ ...institution, demands });
 
   const updateDemand = (index: number, patch: Partial<DemandDto>) => {
-    setDemands(
-      institution.demands.map((demand, current) =>
-        current === index ? { ...demand, ...patch } : demand,
-      ),
+    const next = institution.demands.map((demand, current) =>
+      current === index ? { ...demand, ...patch } : demand,
     );
+    const updated = next[index];
+
+    if (!updated.shift.trim()) {
+      setFormError("El turno no puede estar vacío.");
+      return;
+    }
+    if (updated.students < 1) {
+      setFormError("Los estudiantes deben ser mayores que cero.");
+      return;
+    }
+    const duplicate = next.some(
+      (demand, current) =>
+        current !== index &&
+        demand.subjectId === updated.subjectId &&
+        demand.shift.trim() === updated.shift.trim(),
+    );
+    if (duplicate) {
+      setFormError("Ya existe una demanda para esa materia y turno.");
+      return;
+    }
+
+    setFormError(null);
+    setDemands(next);
   };
 
   const addDemand = () => {
@@ -42,6 +65,7 @@ export function DemandPage() {
     );
     let shift = "Diurno";
     if (usedShifts.has(shift)) shift = usedShifts.has("Sabatino") ? "Nocturno" : "Sabatino";
+    setFormError(null);
     setDemands([
       ...institution.demands,
       { subjectId: subject.id, shift, students: maxGroupSize },
@@ -56,6 +80,14 @@ export function DemandPage() {
         description="Estudiantes esperados por materia y turno: la entrada para generar la oferta."
       />
       <div className={cx(panelClass, "grid min-w-0 gap-5 p-5 sm:p-6")}>
+      {formError ? (
+        <p
+          className="rounded-lg border border-danger-line bg-danger-bg px-3 py-2 text-xs text-danger"
+          role="alert"
+        >
+          {formError}
+        </p>
+      ) : null}
       <section className="grid gap-3 rounded-xl border border-line bg-surface-soft p-4">
         <SectionHeading
           title="Demanda esperada"
@@ -159,9 +191,10 @@ export function DemandPage() {
                       variant="ghostDanger"
                       size="iconSm"
                       aria-label="Eliminar demanda"
-                      onConfirm={() =>
-                        setDemands(institution.demands.filter((_, item) => item !== index))
-                      }
+                      onConfirm={() => {
+                        setFormError(null);
+                        setDemands(institution.demands.filter((_, item) => item !== index));
+                      }}
                       confirmTitle="Eliminar demanda"
                       confirmMessage={`Se quitará la demanda de ${subjectName(institution, demand.subjectId)} en turno ${demand.shift}. Los grupos ya generados no se borran automáticamente.`}
                       confirmLabel="Eliminar demanda"

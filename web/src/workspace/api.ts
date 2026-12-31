@@ -89,6 +89,29 @@ export async function generateGroups(request: {
   return (await response.json()) as GenerationResponse;
 }
 
+export async function newPeriod(expectedRevision: number): Promise<WorkspaceResponse> {
+  const response = await fetch("/api/v1/workspace/new-period", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ expectedRevision }),
+  });
+  if (!response.ok) throw await parseError(response, "No se pudo preparar el nuevo período");
+  return (await response.json()) as WorkspaceResponse;
+}
+
+export async function assignSchedule(request: {
+  expectedRevision: number;
+  dryRun: boolean;
+}): Promise<GenerationResponse> {
+  const response = await fetch("/api/v1/workspace/assign", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  if (!response.ok) throw await parseError(response, "No se pudo asignar las sesiones");
+  return (await response.json()) as GenerationResponse;
+}
+
 export async function downloadOffer(): Promise<Blob> {
   const response = await fetch("/api/v1/workspace/offer.xlsx");
   if (!response.ok) throw await parseError(response, "No se pudo exportar la oferta");

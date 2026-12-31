@@ -193,6 +193,7 @@ export interface GroupDto {
   weeklyPeriods: number;
   teacherId: string | null;
   requiredKind: SpaceKind;
+  enrolledStudents: number | null;
   sessionLayoutOverride: number[] | null;
   allowSameDaySessions: boolean;
   exceptionReason: string | null;
@@ -262,6 +263,7 @@ export interface EvaluationDto {
   demand: DemandSummaryDto;
   teacherLoads: TeacherLoadDto[];
   coverage: GroupCoverageDto[];
+  occupancy: GroupOccupancyDto[];
   spaceUtilization: SpaceUtilizationDto[];
   teacherUtilization: TeacherUtilizationDto[];
   slotUsage: SlotUsageDto[];
@@ -294,6 +296,14 @@ export interface GroupCoverageDto {
   scheduledPeriods: number;
   unplacedPeriods: number;
   completionRatio: number;
+}
+
+export interface GroupOccupancyDto {
+  groupId: string;
+  subjectId: string;
+  plannedStudents: number;
+  enrolledStudents: number | null;
+  status: "pending" | "balanced" | "overCapacity" | "underCapacity";
 }
 
 export interface SpaceUtilizationDto {
